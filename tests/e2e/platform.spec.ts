@@ -1,0 +1,108 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { queryLocal } from './db';
+import { PERSONA, openWorkspace, signIn } from './helpers';
+import { totp } from './totp';
+
+const admin = (project: string) => `platform.${project}@serviceops.test`;
+
+/** Signs in a platform test admin (no authenticator at the start of each run) and enrols one. */
+async function enrolPlatformAdmin(page: Page, email: string) {
+  if (!/^platform\.(desktop|mobile)@serviceops\.test$/.test(email)) throw new Error('test admins only');
+  await queryLocal(
+    'delete from auth.mfa_factors where user_id = (select id from auth.users where email = $1)',
+    [email],
+  );
+  await signIn(page, email);
+  // AC-008-03: without an authenticator the console only offers the set-up page.
+  await expect(page).toHaveURL(/\/platform\/security$/);
+  await page.goto('/platform/tenants');
+  await expect(page).toHaveURL(/\/platform\/security$/);
+  await page.getByRole('button', { name: 'Set up two-step verification' }).click();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('Authentication code').fill(totp(secret));
+  await page.getByRole('button', { name: 'Turn on two-step verification' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Two-step verification is on' })).toBeVisible();
+  return secret;
+}
+
+test.describe('FEAT-008a platform console', () => {
+  test('AC-008-03/04: set-up gate, then overview and business directory', async ({ page }, info) => {
+    await enrolPlatformAdmin(page, admin(info.project.name));
+    await page.goto('/platform');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Platform overview');
+    await expect(page.locator('.workspace-name')).toHaveText('ServiceOps Platform');
+
+    await page.goto('/platform/tenants');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Business directory');
+    const directory = page.getByRole('region', { name: 'Business directory' });
+    const elmwood = directory.getByRole('row', { name: /Elmwood Dental Studio/ });
+    await expect(elmwood).toContainText('owner@elmwood.test');
+    await expect(elmwood).toContainText('Growth');
+    await page.getByLabel('Search businesses').fill('physio');
+    await expect(directory.getByRole('row')).toHaveCount(2); // header + Momentum
+    await expect(directory).toContainText('Momentum Physio');
+
+    // Placeholder sections keep the prototype navigation.
+    await page.goto('/platform/support');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Support desk');
+    await expect(page.getByText('Coming soon')).toBeVisible();
+  });
+
+  test('AC-008-05/06: suspend with a reason blocks members, reactivating restores access', async ({
+    page,
+    browser,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop', 'changes shared tenant state: one project only');
+    await enrolPlatformAdmin(page, admin(info.project.name));
+    await page.goto('/platform/tenants');
+    const row = page
+      .getByRole('region', { name: 'Business directory' })
+      .getByRole('row', { name: /Momentum Physio/ });
+    await row.getByRole('button', { name: 'Manage Momentum Physio & Rehab' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Manage Momentum Physio & Rehab' });
+    await dialog.getByLabel('Account status').selectOption('suspended');
+    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await dialog.getByLabel(/Reason/).fill('Unpaid invoice (test)');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('status')).toContainText('Momentum Physio & Rehab updated');
+    await expect(row).toContainText('suspended');
+
+    const audit = await queryLocal<{ metadata: { reason: string; status: string } }>(
+      "select metadata from public.audit_events where action = 'platform.tenant.updated' order by id desc limit 1",
+    );
+    expect(audit[0]?.metadata).toMatchObject({ reason: 'Unpaid invoice (test)', status: 'suspended' });
+
+    const ctx = await browser.newContext();
+    const member = await ctx.newPage();
+    await signIn(member, 'owner@momentum.test');
+    await expect(member).toHaveURL(/\/account\/unavailable$/);
+
+    await row.getByRole('button', { name: 'Manage Momentum Physio & Rehab' }).click();
+    await dialog.getByLabel('Account status').selectOption('active');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toContainText('active');
+    await member.goto('/app');
+    await expect(member).toHaveURL(/\/app\/momentum-physio$/);
+    await ctx.close();
+  });
+
+  test('AC-008-07: business members get "not found" for the console', async ({ page }) => {
+    await openWorkspace(page, PERSONA.owner);
+    const response = await page.goto('/platform/tenants');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByText('Page not found')).toBeVisible();
+  });
+
+  test('console pages have no detectable accessibility violations', async ({ page }, info) => {
+    await enrolPlatformAdmin(page, admin(info.project.name));
+    for (const path of ['/platform', '/platform/tenants']) {
+      await page.goto(path);
+      // TD-14: prototype muted-text contrast is known debt (same exclusion as the other suites).
+      const results = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+      expect(results.violations, path).toEqual([]);
+    }
+  });
+});
