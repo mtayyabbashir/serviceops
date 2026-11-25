@@ -73,7 +73,8 @@ select is(
       and p.proname not in (select unnest(array[
         'my_assurance', 'my_permissions', 'my_workspaces',  -- FEAT-003, reviewed: answer only about auth.uid()
         'my_grantable_permissions', 'role_assignment_counts', 'save_custom_role', 'set_custom_role_status',  -- FEAT-004, reviewed: role.view / role.manage checked inside
-        'my_platform_access', 'platform_tenant_directory', 'platform_update_tenant'  -- FEAT-008, reviewed: aal2 platform grant checked inside
+        'my_platform_access', 'platform_tenant_directory', 'platform_update_tenant',  -- FEAT-008, reviewed: aal2 platform grant checked inside
+        'my_catalog_access', 'save_service', 'remove_service', 'save_resource', 'remove_resource'  -- FEAT-011, reviewed: service.manage / resource.manage with branch scope checked inside
       ]::text[]))),
   null::text[],
   'no public function is executable by authenticated users unless listed as a reviewed RPC'

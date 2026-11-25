@@ -157,6 +157,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"resource_types": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resource_types_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"resources": {
+                  Row: {
+                    "branch_id": string,"capacity": number,"created_at": string,"created_by": string | null,"id": string,"name": string,"notes": string | null,"resource_type_id": string,"status": string,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"capacity"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"notes"?: string | null,"resource_type_id": string,"status"?: string,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "branch_id"?: string,"capacity"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"notes"?: string | null,"resource_type_id"?: string,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resources_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "resources_tenant_id_resource_type_id_fkey"
+      columns: ["tenant_id","resource_type_id"]
+isOneToOne: false
+      referencedRelation: "resource_types"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"role_permissions": {
                   Row: {
                     "permission_code": string,"role_id": string
@@ -203,6 +249,104 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"service_branches": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"service_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"service_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"service_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_branches_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "service_branches_tenant_id_service_id_fkey"
+      columns: ["tenant_id","service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"service_categories": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_categories_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"service_resource_requirements": {
+                  Row: {
+                    "created_at": string,"quantity": number,"resource_type_id": string,"service_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"quantity"?: number,"resource_type_id": string,"service_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"quantity"?: number,"resource_type_id"?: string,"service_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_resource_requirements_tenant_id_resource_type_id_fkey"
+      columns: ["tenant_id","resource_type_id"]
+isOneToOne: false
+      referencedRelation: "resource_types"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "service_resource_requirements_tenant_id_service_id_fkey"
+      columns: ["tenant_id","service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"services": {
+                  Row: {
+                    "buffer_after_minutes": number,"buffer_before_minutes": number,"category_id": string,"created_at": string,"created_by": string | null,"currency": string,"deposit_paisa": number | null,"description": string | null,"duration_minutes": number,"id": string,"name": string,"online_bookable": boolean,"price_paisa": number,"status": string,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "buffer_after_minutes"?: number,"buffer_before_minutes"?: number,"category_id": string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"deposit_paisa"?: number | null,"description"?: string | null,"duration_minutes": number,"id"?: string,"name": string,"online_bookable"?: boolean,"price_paisa": number,"status"?: string,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "buffer_after_minutes"?: number,"buffer_before_minutes"?: number,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"deposit_paisa"?: number | null,"description"?: string | null,"duration_minutes"?: number,"id"?: string,"name"?: string,"online_bookable"?: boolean,"price_paisa"?: number,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "services_tenant_id_category_id_fkey"
+      columns: ["tenant_id","category_id"]
+isOneToOne: false
+      referencedRelation: "service_categories"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "services_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tenants": {
                   Row: {
                     "created_at": string,"created_by": string | null,"currency": string,"id": string,"industry": string,"name": string,"name_normalized": string | null,"plan": string,"settings": NonNullable<Json>,"slug": string,"status": string,"time_zone": string,"updated_at": string
@@ -232,6 +376,11 @@ isOneToOne: false
 "my_assurance":
 { Args: { "p_tenant_id"?: string }; Returns: {
               "aal": string,"has_verified_factor": boolean,"mfa_setup_required": boolean
+            }[]
+                           },
+"my_catalog_access":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "resource_branch_ids": (string)[],"service_branch_ids": (string)[]
             }[]
                            },
 "my_grantable_permissions":
@@ -284,6 +433,12 @@ isOneToOne: false
 "record_audit_event":
 { Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
                            },
+"remove_resource":
+{ Args: { "p_expected_version": number,"p_resource_id": string }; Returns: string
+                           },
+"remove_service":
+{ Args: { "p_expected_version": number,"p_service_id": string }; Returns: string
+                           },
 "role_assignment_counts":
 { Args: { "p_tenant_id": string }; Returns: {
               "assigned": number,"role_id": string
@@ -306,6 +461,53 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "roles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_resource":
+{ Args: { "p_branch_id": string,"p_capacity": number,"p_expected_version": number,"p_name": string,"p_notes": string,"p_resource_id": string,"p_resource_type": string,"p_status": string,"p_tenant_id": string }; Returns: {
+              "branch_id": string,
+"capacity": number,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"name": string,
+"notes": string | null,
+"resource_type_id": string,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "resources"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_service":
+{ Args: { "p_branch_ids": (string)[],"p_buffer_after_minutes": number,"p_buffer_before_minutes": number,"p_category": string,"p_deposit_paisa": number,"p_description": string,"p_duration_minutes": number,"p_expected_version": number,"p_name": string,"p_online_bookable": boolean,"p_price_paisa": number,"p_resource_types": (string)[],"p_service_id": string,"p_status": string,"p_tenant_id": string }; Returns: {
+              "buffer_after_minutes": number,
+"buffer_before_minutes": number,
+"category_id": string,
+"created_at": string,
+"created_by": string | null,
+"currency": string,
+"deposit_paisa": number | null,
+"description": string | null,
+"duration_minutes": number,
+"id": string,
+"name": string,
+"online_bookable": boolean,
+"price_paisa": number,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "services"
         isOneToOne: true
         isSetofReturn: false
       } },
