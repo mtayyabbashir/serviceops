@@ -171,6 +171,67 @@ select m.tenant_id, m.id, r.id, x.branch_id::uuid
   join public.memberships m on m.id = x.membership_id::uuid
   join public.roles r on r.tenant_id is null and r.key = x.role_key;
 
+-- Service catalogue and resources (FEAT-011), from the prototype's demo data ---------------------
+insert into public.resource_types (tenant_id, name) values
+  ('11111111-1111-4111-8111-111111111111', 'Chair'),
+  ('11111111-1111-4111-8111-111111111111', 'Equipment'),
+  ('22222222-2222-4222-8222-222222222222', 'Room'),
+  ('22222222-2222-4222-8222-222222222222', 'Laser'),
+  ('33333333-3333-4333-8333-333333333333', 'Room');
+
+insert into public.service_categories (tenant_id, name) values
+  ('11111111-1111-4111-8111-111111111111', 'Consultations'),
+  ('11111111-1111-4111-8111-111111111111', 'Treatments'),
+  ('11111111-1111-4111-8111-111111111111', 'Cosmetic'),
+  ('22222222-2222-4222-8222-222222222222', 'Consultations'),
+  ('22222222-2222-4222-8222-222222222222', 'Laser treatments'),
+  ('22222222-2222-4222-8222-222222222222', 'Facials'),
+  ('33333333-3333-4333-8333-333333333333', 'Consultations'),
+  ('33333333-3333-4333-8333-333333333333', 'Physiotherapy');
+
+with svc(id, tenant_id, category, name, description, duration, buffer_after, price_rupees, deposit_rupees, online, resource_type) as (values
+  ('51111111-0000-4000-8000-000000000001'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Consultations', 'Dental Consultation', 'Check-up, examination and treatment plan.', 30, 0, 2500, null::bigint, true, 'Chair'),
+  ('51111111-0000-4000-8000-000000000002'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Treatments', 'Scaling & Polishing', 'Professional cleaning and polishing.', 45, 10, 7000, null, true, 'Chair'),
+  ('51111111-0000-4000-8000-000000000003'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Cosmetic', 'Teeth Whitening', 'In-chair whitening session.', 60, 10, 14000, 5000, true, 'Chair'),
+  ('51111111-0000-4000-8000-000000000004'::uuid, '11111111-1111-4111-8111-111111111111'::uuid, 'Treatments', 'Root Canal Session', 'One root canal treatment session.', 60, 15, 11000, 3000, false, 'Chair'),
+  ('52222222-0000-4000-8000-000000000005'::uuid, '22222222-2222-4222-8222-222222222222'::uuid, 'Consultations', 'Skin Consultation', 'Skin assessment with a dermatologist.', 30, 0, 3000, null, true, 'Room'),
+  ('52222222-0000-4000-8000-000000000006'::uuid, '22222222-2222-4222-8222-222222222222'::uuid, 'Laser treatments', 'Laser Hair Removal', 'Diode laser session, one area.', 45, 10, 10000, 2000, true, 'Laser'),
+  ('52222222-0000-4000-8000-000000000007'::uuid, '22222222-2222-4222-8222-222222222222'::uuid, 'Facials', 'HydraFacial', 'Cleanse, exfoliate and hydrate.', 60, 10, 12000, null, true, 'Room'),
+  ('52222222-0000-4000-8000-000000000008'::uuid, '22222222-2222-4222-8222-222222222222'::uuid, 'Facials', 'Chemical Peel', 'Medium-depth peel.', 45, 10, 8000, null, true, 'Room'),
+  ('53333333-0000-4000-8000-000000000009'::uuid, '33333333-3333-4333-8333-333333333333'::uuid, 'Consultations', 'Physio Assessment', 'First assessment and exercise plan.', 45, 0, 2500, null, true, 'Room'),
+  ('53333333-0000-4000-8000-000000000010'::uuid, '33333333-3333-4333-8333-333333333333'::uuid, 'Physiotherapy', 'Rehabilitation Session', 'Follow-up rehabilitation session.', 45, 5, 3500, null, true, 'Room')
+), ins as (
+  insert into public.services (id, tenant_id, category_id, name, description, duration_minutes, buffer_after_minutes,
+                               price_paisa, deposit_paisa, online_bookable)
+  select s.id, s.tenant_id, c.id, s.name, s.description, s.duration, s.buffer_after, s.price_rupees * 100,
+         s.deposit_rupees * 100, s.online
+    from svc s join public.service_categories c on c.tenant_id = s.tenant_id and c.name = s.category
+  returning id
+)
+insert into public.service_resource_requirements (tenant_id, service_id, resource_type_id)
+select s.tenant_id, s.id, t.id
+  from svc s join public.resource_types t on t.tenant_id = s.tenant_id and t.name = s.resource_type
+ where s.id in (select id from ins);
+
+-- Every service is offered at every branch of its business.
+insert into public.service_branches (tenant_id, service_id, branch_id)
+select s.tenant_id, s.id, b.id from public.services s join public.branches b on b.tenant_id = s.tenant_id;
+
+insert into public.resources (tenant_id, branch_id, resource_type_id, name, capacity, status, notes)
+select b.tenant_id, b.id, t.id, x.name, x.capacity, x.status, x.notes
+  from (values
+    ('11111111-0000-4000-8000-0000000000b1'::uuid, 'Chair', 'Dental Chair A', 1, 'active', null),
+    ('11111111-0000-4000-8000-0000000000b1'::uuid, 'Chair', 'Dental Chair B', 1, 'active', null),
+    ('11111111-0000-4000-8000-0000000000b1'::uuid, 'Equipment', 'Intraoral X-ray Unit', 1, 'maintenance', 'Annual calibration by the supplier'),
+    ('11111111-0000-4000-8000-0000000000b2'::uuid, 'Chair', 'Dental Chair C', 1, 'active', null),
+    ('22222222-0000-4000-8000-0000000000b3'::uuid, 'Laser', 'Laser Machine 01', 1, 'active', null),
+    ('22222222-0000-4000-8000-0000000000b3'::uuid, 'Room', 'Treatment Room A', 1, 'active', null),
+    ('22222222-0000-4000-8000-0000000000b3'::uuid, 'Room', 'Treatment Room B', 1, 'active', null),
+    ('33333333-0000-4000-8000-0000000000b4'::uuid, 'Room', 'Therapy Room 1', 1, 'active', null),
+    ('33333333-0000-4000-8000-0000000000b4'::uuid, 'Room', 'Therapy Room 2', 2, 'active', null)
+  ) as x(branch_id, type_name, name, capacity, status, notes)
+  join public.branches b on b.id = x.branch_id
+  join public.resource_types t on t.tenant_id = b.tenant_id and t.name = x.type_name;
 -- Invitations (FEAT-006): synthetic examples for the Team page. Their tokens are random and unknown, so they
 -- can't be accepted; the e2e tests create their own invitations.
 insert into public.invitations (tenant_id, email, first_name, last_name, role_id, branch_id, invited_by, token_hash,
