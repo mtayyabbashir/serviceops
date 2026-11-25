@@ -76,7 +76,8 @@ select is(
         'audit_events_search',  -- FEAT-009, reviewed: SECURITY INVOKER, RLS on audit_events decides
         'audit_actor_names', 'export_audit_events',  -- FEAT-009, reviewed: audit.view checked inside (definer)
         'my_platform_access', 'platform_tenant_directory', 'platform_update_tenant',  -- FEAT-008, reviewed: aal2 platform grant checked inside
-        'search_customers', 'create_customer', 'update_customer', 'set_customer_status', 'anonymise_customer', 'export_customers'  -- FEAT-013, reviewed: customer.* permission (and aal2 for erasure) checked inside; rate-limited; audited
+        'search_customers', 'create_customer', 'update_customer', 'set_customer_status', 'anonymise_customer', 'export_customers',  -- FEAT-013, reviewed: customer.* permission (and aal2 for erasure) checked inside; rate-limited; audited
+        'update_business_settings', 'save_branch', 'my_branch_scope'  -- FEAT-010, reviewed: settings.manage / branch.manage (business-wide) checked inside; my_branch_scope answers only about auth.uid()
       ]::text[]))),
   null::text[],
   'no public function is executable by authenticated users unless listed as a reviewed RPC'

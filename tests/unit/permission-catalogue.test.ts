@@ -2,17 +2,25 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HIGH_PRIVILEGE, PERMISSIONS } from '@/modules/access/permissions';
 
-// AC-002-14: the SQL catalogue (migration) and the TypeScript catalogue must never drift.
+// AC-002-14: the SQL catalogue (migrations) and the TypeScript catalogue must never drift. The base
+// catalogue is in *_permission_catalogue_and_system_roles.sql; later migrations add codes in their own
+// `-- BEGIN/END PERMISSION CATALOGUE` blocks (FEAT-010 onwards).
+function catalogueBlocks(): string {
+  const files = readdirSync('supabase/migrations')
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+  const blocks = files.flatMap((file) => {
+    const sql = readFileSync(`supabase/migrations/${file}`, 'utf8');
+    const start = sql.indexOf('-- BEGIN PERMISSION CATALOGUE');
+    if (start < 0) return [];
+    return [sql.slice(start, sql.indexOf('-- END PERMISSION CATALOGUE', start))];
+  });
+  if (blocks.length === 0) throw new Error('permission catalogue migration not found');
+  return blocks.join('\n');
+}
+
 function sqlCatalogue() {
-  const file = readdirSync('supabase/migrations').find((f) =>
-    f.endsWith('_permission_catalogue_and_system_roles.sql'),
-  );
-  if (!file) throw new Error('permission catalogue migration not found');
-  const sql = readFileSync(`supabase/migrations/${file}`, 'utf8');
-  const block = sql.slice(
-    sql.indexOf('-- BEGIN PERMISSION CATALOGUE'),
-    sql.indexOf('-- END PERMISSION CATALOGUE'),
-  );
+  const block = catalogueBlocks();
   const rows = [
     ...block.matchAll(/\('([a-z_.]+)',\s*'[a-z]+',\s*'(?:[^']|'')*',\s*(true|false),\s*'(tenant|branch)'\)/g),
   ];
@@ -36,14 +44,7 @@ describe('permission catalogue sync (SQL ↔ TypeScript)', () => {
   });
 
   it('parses every catalogue row (guards against a silently skipped row)', () => {
-    const file = readdirSync('supabase/migrations').find((f) =>
-      f.endsWith('_permission_catalogue_and_system_roles.sql'),
-    )!;
-    const sqlText = readFileSync(`supabase/migrations/${file}`, 'utf8');
-    const block = sqlText.slice(
-      sqlText.indexOf('-- BEGIN PERMISSION CATALOGUE'),
-      sqlText.indexOf('-- END PERMISSION CATALOGUE'),
-    );
+    const block = catalogueBlocks();
     const rowLines = block.split('\n').filter((l) => /^\s*\('/.test(l));
     expect(sql).toHaveLength(rowLines.length);
   });

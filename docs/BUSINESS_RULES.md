@@ -65,15 +65,17 @@ stateDiagram-v2
 
 ## Workforce and configuration
 
-| ID       | Rule                                                                                                                  | Status |
-| -------- | --------------------------------------------------------------------------------------------------------------------- | ------ |
-| BR-WF-01 | Shift end > shift start; break inside the shift; one date roster per provider per date.                               | O      |
-| BR-WF-02 | Extended shifts only when medical extended shifts are enabled in settings, and they must end after the regular shift. | O      |
-| BR-WF-03 | Leave end ≥ start; approved leave blocks bookings. Providers can request leave only for themselves.                   | O      |
-| BR-WF-04 | Medical extra patient capacity is 0–30.                                                                               | O      |
-| BR-WF-05 | Staff, services and resources referenced by appointments are **deactivated, not deleted**.                            | O      |
-| BR-WF-06 | Branch closing time > opening time.                                                                                   | O      |
-| BR-WF-07 | Service duration and price > 0; package sessions and validity > 0.                                                    | O      |
+| ID       | Rule                                                                                                                                                                                                                                                                     | Status                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| BR-WF-01 | Shift end > shift start; break inside the shift; one date roster per provider per date.                                                                                                                                                                                  | O                                      |
+| BR-WF-02 | Extended shifts only when medical extended shifts are enabled in settings, and they must end after the regular shift.                                                                                                                                                    | O                                      |
+| BR-WF-03 | Leave end ≥ start; approved leave blocks bookings. Providers can request leave only for themselves.                                                                                                                                                                      | O                                      |
+| BR-WF-04 | Medical extra patient capacity is 0–30.                                                                                                                                                                                                                                  | O                                      |
+| BR-WF-05 | Staff, services and resources referenced by appointments are **deactivated, not deleted**.                                                                                                                                                                               | O                                      |
+| BR-WF-06 | Branch closing time > opening time.                                                                                                                                                                                                                                      | A (FEAT-010: DB check + `save_branch`) |
+| BR-WF-08 | A business keeps at least one active branch; branch names are unique per business (case and spaces ignored).                                                                                                                                                             | A (FEAT-010)                           |
+| BR-WF-09 | Business settings accept only known keys and ranges: hours HH:MM with close > open; slot 10/15/20/30/45/60 min; cancellation and lead time 0–168 h; deposit 0–100 % (≥ 1 % if required); daily capacity 1–100; extra patients 0–30; extended shifts for healthcare only. | A (FEAT-010)                           |
+| BR-WF-07 | Service duration and price > 0; package sessions and validity > 0.                                                                                                                                                                                                       | O                                      |
 
 ## Customers
 

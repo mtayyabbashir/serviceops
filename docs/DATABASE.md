@@ -43,11 +43,11 @@ erDiagram
 
 ### `tenants`
 
-`id`, `slug citext unique not null` (URL-safe), `name text not null`, `name_normalized` unique (BR-TN-01), `industry text not null`, `plan text check in ('starter','growth','enterprise')`, `status text check in ('trial','active','suspended','closed')`, `time_zone text default 'Asia/Karachi'`, `currency char(3) default 'PKR'`, `settings jsonb not null default '{}'` (validated by check + Zod; moves to typed columns when stable), `created_by uuid`, timestamps.
+`id`, `slug citext unique not null` (URL-safe), `name text not null`, `name_normalized` unique (BR-TN-01), `industry text not null`, `plan text check in ('starter','growth','enterprise')`, `status text check in ('trial','active','suspended','closed')`, `time_zone text default 'Asia/Karachi'`, `currency char(3) default 'PKR'`, `settings jsonb not null default '{}'` (validated by check + Zod; moves to typed columns when stable), `created_by uuid`, timestamps. FEAT-010 adds `contact_phone`, `contact_email citext`, `address`, `settings_version` and the CHECK `tenants_settings_valid` (`private.tenant_settings_error`: known keys and ranges only, BR-WF-09).
 
 ### `branches`
 
-`id`, `tenant_id`, `name`, `city`, `address`, `phone`, `time_zone`, `opens_at time`, `closes_at time` with `check (closes_at > opens_at)`, `status check in ('active','suspended')`, `unique (tenant_id, name)`, `unique (tenant_id, id)` (target for composite FKs).
+`id`, `tenant_id`, `name`, `city`, `address`, `phone`, `time_zone`, `opens_at time`, `closes_at time` with `check (closes_at > opens_at)`, `status check in ('active','suspended')`, `unique (tenant_id, name)`, `unique (tenant_id, id)` (target for composite FKs). FEAT-010: `version`, unique index on `(tenant_id, lower(collapsed name))`; writes only through `public.save_branch` (direct insert/update revoked).
 
 ### `profiles` (1:1 with `auth.users`)
 

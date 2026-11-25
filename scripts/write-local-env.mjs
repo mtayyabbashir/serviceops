@@ -22,8 +22,8 @@ const lines = [
   `NEXT_PUBLIC_APP_URL=${appUrl}`,
   `SUPABASE_SECRET_KEY=${status.SECRET_KEY}`,
   'EMAIL_PROVIDER=mailpit',
-  // The local stack's Mailpit (its port moves when several local stacks run side by side).
-  ...(/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(status.MAILPIT_URL ?? '')
+  // The stack's own Mailpit (ports differ when several local stacks run side by side).
+  ...(/^http:\/\/(127\.0\.0\.1|localhost):/.test(status.MAILPIT_URL ?? '')
     ? [`MAILPIT_URL=${status.MAILPIT_URL}`]
     : []),
   '',

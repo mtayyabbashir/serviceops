@@ -83,7 +83,7 @@ select is((select codes from role_codes where key = 'branch_manager'), pg_temp.s
   'calendar.view','frontdesk.view','customer.search_minimal','customer.view','customer.create','customer.update','customer.export',
   'payment.record','payment.refund','finance.view','staff.view','staff.manage','roster.manage','leave.request','leave.approve',
   'service.manage','resource.manage','lead.manage','inventory.manage','package.manage','package.sell','analytics.view',
-  'user.view','user.invite','user.manage','user.suspend','role.view','role.assign','task.manage','task.view_own']),
+  'branch.view','user.view','user.invite','user.manage','user.suspend','role.view','role.assign','task.manage','task.view_own']),
   'Branch Manager grants match the approved matrix (no messaging.manage)');
 select is((select codes from role_codes where key = 'receptionist'), pg_temp.sorted(array[
   'appointment.view','appointment.create','appointment.update','appointment.cancel','appointment.status.update','availability.view',
@@ -139,8 +139,8 @@ select ok(not private.has_branch_permission('a2000000-0000-0000-0000-00000000000
 select set_config('request.jwt.claims', '{"sub":"a1000000-0000-0000-0000-000000000006","role":"authenticated","aal":"aal1"}', true);
 select throws_ok($$update public.branches set tenant_id = 'a2000000-0000-0000-0000-00000000000b' where id = 'a3000000-0000-0000-0000-0000000000a2'$$,
   '42501', null, 'm1: a branch cannot be moved to another tenant, even by an admin of both');
-select lives_ok($$update public.branches set name = 'SA Two Renamed' where id = 'a3000000-0000-0000-0000-0000000000a2'$$,
-  'm1: business fields of a branch remain editable');
+select throws_ok($$update public.branches set name = 'SA Two Renamed' where id = 'a3000000-0000-0000-0000-0000000000a2'$$,
+  '42501', null, 'm1 (FEAT-010): business fields change only through save_branch (tested in 080), never directly');
 
 -- m7: role_permissions RLS ----------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"a1000000-0000-0000-0000-000000000007","role":"authenticated","aal":"aal1"}', true);

@@ -33,13 +33,15 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'auth.mfa.enroll': 'Set up two-step verification',
   'auth.mfa.verify': 'Completed two-step verification',
   'auth.mfa.remove': 'Removed two-step verification',
-  // Refused attempts (FEAT-004, FEAT-008, FEAT-009)
+  // Refused attempts (FEAT-004, FEAT-008, FEAT-009, FEAT-010)
   'access.role_change.denied': 'Role change refused',
   'access.role_status.denied': 'Role archive/restore refused',
   'access.platform_tenant.denied': 'Platform change to a business refused',
   'access.audit_export.denied': 'Audit log export refused',
   'access.customer_export.denied': 'Customer export refused',
   'access.customer_erase.denied': 'Customer data erasure refused',
+  'access.settings_change.denied': 'Business settings change refused',
+  'access.branch_change.denied': 'Branch change refused',
   // Email (FEAT-007)
   'email.delivery.failed': 'Email could not be delivered',
   'email.webhook.rejected': 'Email provider notification rejected',
@@ -57,6 +59,12 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'customer.restored': 'Restored a customer',
   'customer.anonymised': 'Erased a customer’s personal data',
   'customer.exported': 'Exported customers',
+  // Business settings & branches (FEAT-010)
+  'settings.updated': 'Updated business settings',
+  'branch.created': 'Added a branch',
+  'branch.updated': 'Updated a branch',
+  'branch.suspended': 'Suspended a branch',
+  'branch.reactivated': 'Reactivated a branch',
   // Platform (FEAT-002, FEAT-008)
   'system.seeded': 'Local data seeded',
   'platform.admin.bootstrapped': 'Platform administrator set up',
