@@ -1,0 +1,32 @@
+# FEAT-003: Technical Specification (increment 3a)
+
+- **Clients** (`src/lib/supabase/`):
+  - `server.ts`: `createServerClient` with `getAll`/`setAll` on `next/headers` cookies.
+  - `browser.ts`.
+  - `admin.ts`: `server-only`, secret key, no session persistence. Used only for rate limiting and audit, as listed in PERMISSIONS.md §Privileged operations.
+- **`src/proxy.ts`** (Next 16, Node runtime):
+  - Builds a nonce CSP and passes it to Next via request headers.
+  - Refreshes the session (official `updateSession` pattern with `getClaims()`).
+  - Redirects signed-out requests for `/app` to `/login?next=…`.
+  - Matcher excludes static assets.
+  - The root layout reads headers, so pages render dynamically and every script carries the nonce.
+- **Identity module** (`src/modules/identity/`):
+  - `schema.ts`: Zod login schema.
+  - `actions.ts`: `login`, `logout` Server Actions.
+  - `rate-limit.ts`: keys built from the IP and a SHA-256 of the normalised email, via `public.check_rate_limit` (service_role).
+  - Audit via a new service_role-only RPC `public.record_audit_event`.
+- **Tenancy module** (`src/modules/tenancy/`):
+  - `my_workspaces()` (new RPC, authenticated) returns the caller's own memberships with tenant summary and status.
+  - `my_permissions(tenant)` (new RPC, authenticated) returns the caller's effective codes; it wraps `private.delegable_permissions`.
+  - Both are definer functions with `search_path = ''` and answer only about `auth.uid()`. They are added to the reviewed-RPC allow-list in the guard test.
+- **Safe redirect** (`src/lib/http/safe-redirect.ts`): only same-origin paths under `/app` (after one decode), with no `//`, backslash, control characters or schemes.
+- **Pages:**
+  - `(auth)` route group with AuthShell: `/login`, `/select-organization`, `/account/unavailable`, `/auth/error`.
+  - The workspace layout resolves the tenant by slug under RLS, loads permissions, and filters navigation.
+  - Unauthorized sections render an in-shell "No access" page.
+  - The preview module is removed.
+- **E2E in CI:**
+  - The job starts the local Supabase stack, writes `.env.local` from `supabase status`, and builds.
+  - It runs Playwright in the Playwright image with `--network host`.
+  - The tests use the seeded personas.
+- **Migration:** `…_feat003_auth_rpcs.sql` adds `my_workspaces`, `my_permissions` and `record_audit_event`.

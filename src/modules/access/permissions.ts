@@ -74,5 +74,5 @@ export function isPermissionCode(value: string): value is PermissionCode {
   return (PERMISSIONS as readonly string[]).includes(value);
 }
 
-/** Business Admin holds every tenant permission (PERMISSIONS.md §2). Used by the Wave 0 preview only. */
+/** Business Admin holds every tenant permission (PERMISSIONS.md §2). Used in tests. */
 export const BUSINESS_ADMIN_PERMISSIONS: ReadonlySet<PermissionCode> = new Set(PERMISSIONS);

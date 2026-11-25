@@ -225,6 +225,20 @@ isOneToOne: false
           Functions: {
             "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"my_permissions":
+{ Args: { "p_tenant_id": string }; Returns: string[]
+                           },
+"my_workspaces":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "can_access": boolean,"industry": string,"membership_status": string,"name": string,"plan": string,"slug": string,"tenant_id": string,"tenant_status": string
+            }[]
+                           },
+"rate_limit_count":
+{ Args: { "p_key": string,"p_window_seconds": number }; Returns: number
+                           },
+"record_audit_event":
+{ Args: { "p_action": string,"p_actor_user_id"?: string,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
                            }
           }
           Enums: {

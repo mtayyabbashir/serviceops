@@ -1,0 +1,113 @@
+import 'server-only';
+import { redirect } from 'next/navigation';
+import { cache } from 'react';
+import { isPermissionCode, type PermissionCode } from '@/modules/access/permissions';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+
+export interface WorkspaceSummary {
+  tenantId: string;
+  slug: string;
+  name: string;
+  industry: string;
+  plan: string;
+  canAccess: boolean;
+  membershipStatus: string;
+  tenantStatus: string;
+}
+
+export interface Workspace {
+  tenant: { id: string; slug: string; name: string; industry: string; plan: string; logo: string };
+  user: { id: string; email: string; name: string; roleLabel: string };
+  permissions: ReadonlySet<PermissionCode>;
+}
+
+/** Verified identity for this request (JWT signature checked by getClaims). */
+export const getClaims = cache(async () => {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims ?? null;
+});
+
+export async function requireClaims(nextPath = '/app') {
+  const claims = await getClaims();
+  if (!claims?.sub) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  return claims;
+}
+
+export const getMyWorkspaces = cache(async (): Promise<WorkspaceSummary[]> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('my_workspaces');
+  if (error) throw new Error(`my_workspaces failed: ${error.code}`);
+  return (data ?? []).map((w) => ({
+    tenantId: w.tenant_id,
+    slug: w.slug,
+    name: w.name,
+    industry: w.industry,
+    plan: w.plan,
+    canAccess: w.can_access,
+    membershipStatus: w.membership_status,
+    tenantStatus: w.tenant_status,
+  }));
+});
+
+const PLAN_LABEL: Record<string, string> = { starter: 'Starter', growth: 'Growth', enterprise: 'Enterprise' };
+
+function logoFor(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter((w) => /^[A-Za-z]/.test(w))
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join('') || 'SO'
+  );
+}
+
+/**
+ * Resolves a workspace by slug under RLS: returns null when the caller is not an active member of an
+ * active tenant (the tenant row is simply invisible to them). FR-003-06/07.
+ */
+export const getWorkspace = cache(async (slug: string): Promise<Workspace | null> => {
+  const claims = await getClaims();
+  if (!claims?.sub) return null;
+  const supabase = await createSupabaseServerClient();
+
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('id, slug, name, industry, plan')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (!tenant) return null;
+
+  const [{ data: codes }, { data: profile }, { data: membership }] = await Promise.all([
+    supabase.rpc('my_permissions', { p_tenant_id: tenant.id }),
+    supabase.from('profiles').select('first_name, last_name').eq('id', claims.sub).maybeSingle(),
+    supabase
+      .from('memberships')
+      .select('id, membership_roles(roles(name))')
+      .eq('tenant_id', tenant.id)
+      .eq('user_id', claims.sub)
+      .eq('status', 'active')
+      .maybeSingle(),
+  ]);
+  if (!membership) return null;
+
+  const roleNames = (membership.membership_roles ?? [])
+    .map((mr) => (mr.roles as { name: string } | null)?.name)
+    .filter((n): n is string => Boolean(n));
+  const email = typeof claims.email === 'string' ? claims.email : '';
+  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || email;
+
+  return {
+    tenant: {
+      id: tenant.id,
+      slug: tenant.slug,
+      name: tenant.name,
+      industry: tenant.industry,
+      plan: PLAN_LABEL[tenant.plan] ?? tenant.plan,
+      logo: logoFor(tenant.name),
+    },
+    user: { id: claims.sub, email, name, roleLabel: roleNames.join(', ') || 'Member' },
+    permissions: new Set((codes ?? []).filter(isPermissionCode)),
+  };
+});

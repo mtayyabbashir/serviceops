@@ -60,13 +60,8 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Same image as scripts/e2e-docker.sh so visual snapshots match local runs.
-    container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --ipc=host --init
+    timeout-minutes: 30
     env:
-      HOME: /root
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -78,8 +73,16 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Real local Supabase stack (Auth, Postgres, Mailpit) with migrations + synthetic seed.
+      - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
+      - run: node scripts/write-local-env.mjs http://127.0.0.1:3100
       - run: pnpm build
-      - run: pnpm test:e2e
+      # Playwright runs in the same image as local runs (identical snapshots), on the host network
+      # so it reaches the app and the local Supabase stack.
+      - run: bash scripts/e2e-docker.sh
+        env:
+          E2E_DOCKER_REUSE_HOST: '1'
+          CI: 'true'
       - run: pnpm baseline:compare
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: failure()
@@ -89,3 +92,5 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+      - run: pnpm exec supabase stop --no-backup
+        if: always()

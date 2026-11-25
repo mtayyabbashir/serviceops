@@ -1,22 +1,29 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { PERSONA, openWorkspace } from './helpers';
 
-test.describe('FEAT-001 application shell', () => {
-  test('AC-001-01: root redirects to the preview workspace', async ({ page }) => {
+const HOME = '/app/elmwood-dental';
+
+test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () => {
+  test.beforeEach(async ({ page }) => {
+    await openWorkspace(page, PERSONA.owner);
+  });
+
+  test('AC-001-01: root redirects a signed-in user to their workspace', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveURL(/\/app\/preview$/);
+    await expect(page).toHaveURL(/\/app\/elmwood-dental$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workspace foundation');
-    await expect(page.getByRole('note')).toContainText('Foundation preview');
+    await expect(page.getByRole('note')).toContainText('signed in to your real workspace');
   });
 
   test('AC-001-04: navigation opens a placeholder, marks it active and updates the breadcrumb', async ({
     page,
     isMobile,
   }) => {
-    await page.goto('/app/preview');
+    await page.goto(HOME);
     if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
     await page.getByRole('link', { name: 'Customers', exact: true }).click();
-    await expect(page).toHaveURL(/\/app\/preview\/customers$/);
+    await expect(page).toHaveURL(/\/app\/elmwood-dental\/customers$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Customers');
     await expect(page.locator('.breadcrumb strong')).toHaveText('Customers');
     await expect(page.getByRole('link', { name: 'Customers', exact: true })).toHaveAttribute(
@@ -28,7 +35,7 @@ test.describe('FEAT-001 application shell', () => {
 
   test('AC-001-05: mobile menu opens and closes via overlay and Escape', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'mobile only');
-    await page.goto('/app/preview');
+    await page.goto(HOME);
     const menu = page.getByRole('button', { name: 'Open menu' });
     await menu.click();
     await expect(page.locator('aside.sidebar')).toHaveClass(/open/);
@@ -44,7 +51,7 @@ test.describe('FEAT-001 application shell', () => {
     isMobile,
   }) => {
     test.skip(!isMobile, 'mobile only');
-    await page.goto('/app/preview');
+    await page.goto(HOME);
     const sidebar = page.locator('aside.sidebar');
     await expect(sidebar).toHaveAttribute('inert', '');
     // Tab through the start of the page: focus must never land inside the closed sidebar.
@@ -63,13 +70,13 @@ test.describe('FEAT-001 application shell', () => {
 
   test('desktop sidebar is never inert', async ({ page, isMobile }) => {
     test.skip(!!isMobile, 'desktop only');
-    await page.goto('/app/preview');
+    await page.goto(HOME);
     await expect(page.locator('aside.sidebar')).not.toHaveAttribute('inert', '');
   });
 
   test('tapping the current page in the mobile menu closes it', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'mobile only');
-    await page.goto('/app/preview');
+    await page.goto(HOME);
     await page.getByRole('button', { name: 'Open menu' }).click();
     await page.getByRole('link', { name: 'Overview', exact: true }).click();
     await expect(page.locator('aside.sidebar')).not.toHaveClass(/open/);
@@ -77,7 +84,7 @@ test.describe('FEAT-001 application shell', () => {
 
   test('mobile top bar keeps the user menu on screen (deviation D-UI-01)', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'mobile only');
-    await page.goto('/app/preview');
+    await page.goto(HOME);
     const box = await page.locator('.role-trigger').boundingBox();
     const width = page.viewportSize()!.width;
     expect(box).not.toBeNull();
@@ -85,7 +92,7 @@ test.describe('FEAT-001 application shell', () => {
   });
 
   test('AC-001-07: no serious or critical accessibility violations', async ({ page }) => {
-    for (const path of ['/app/preview', '/app/preview/customers']) {
+    for (const path of [HOME, `${HOME}/customers`]) {
       await page.goto(path);
       const results = await new AxeBuilder({ page })
         // TD-14: prototype muted-text contrast is tracked as known debt and fixed in a documented decision.
@@ -97,7 +104,7 @@ test.describe('FEAT-001 application shell', () => {
   });
 
   test('unknown tenant, unknown section and dev gallery (production build) return 404', async ({ page }) => {
-    for (const path of ['/app/other-business', '/app/preview/not-a-module', '/dev/ui']) {
+    for (const path of ['/app/other-business', `${HOME}/not-a-module`, '/dev/ui']) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(404);
     }
@@ -107,7 +114,7 @@ test.describe('FEAT-001 application shell', () => {
   test('AC-001-09: baseline security headers are present and the framework is not advertised', async ({
     request,
   }) => {
-    const res = await request.get('/app/preview');
+    const res = await request.get(HOME);
     const h = res.headers();
     expect(h['x-content-type-options']).toBe('nosniff');
     expect(h['x-frame-options']).toBe('DENY');
@@ -117,7 +124,7 @@ test.describe('FEAT-001 application shell', () => {
   });
 
   test('AC-001-06: visual snapshot of the shell', async ({ page }) => {
-    await page.goto('/app/preview');
+    await page.goto(HOME);
     await expect(page).toHaveScreenshot('overview.png', { fullPage: false, animations: 'disabled' });
     // Fresh render of this build for scripts/compare-baseline.mjs (prototype parity check).
     await page.screenshot({

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Icon } from '@/components/ui/Icon';
 import type { NavGroup } from '@/modules/access/navigation';
 import { initials } from '@/lib/format';
+import { logout } from '@/modules/identity/actions';
 
 export interface ShellTenant {
   slug: string;
@@ -15,6 +16,7 @@ export interface ShellTenant {
 }
 
 export interface ShellUser {
+  email: string;
   name: string;
   roleLabel: string;
 }
@@ -44,6 +46,7 @@ export function AppShell({
   navigation,
   pageTitles,
   canCreateBooking,
+  canSwitchBusiness = false,
   children,
 }: {
   tenant: ShellTenant;
@@ -51,6 +54,7 @@ export function AppShell({
   navigation: NavGroup[];
   pageTitles: Record<string, string>;
   canCreateBooking: boolean;
+  canSwitchBusiness?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -62,6 +66,8 @@ export function AppShell({
   const activeId = pathname === base ? '' : (pathname.slice(base.length + 1).split('/')[0] ?? '');
   const pageTitle = pageTitles[activeId] ?? 'Workspace';
 
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  const menuOpen = menuOpenOn === pathname;
   const isMobileLayout = useIsMobileLayout();
   // D-UI-02: off-canvas and closed = inert (removed from the tab order and accessibility tree).
   const sidebarInert = isMobileLayout && !mobileOpen;
@@ -193,7 +199,15 @@ export function AppShell({
             >
               <Icon name="bell" size={17} />
             </button>
-            <div className="role-trigger">
+            <button
+              type="button"
+              className="role-trigger"
+              onClick={() => setMenuOpenOn(menuOpen ? null : pathname)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls="user-menu"
+              aria-label={`Account menu for ${user.name}`}
+            >
               <span className="mini-avatar" aria-hidden="true">
                 {initials(user.name)}
               </span>
@@ -203,8 +217,28 @@ export function AppShell({
                 <span className="small">{user.roleLabel}</span>
               </span>
               <Icon name="down" size={13} />
-            </div>
+            </button>
           </div>
+          {menuOpen ? (
+            <div className="popover" id="user-menu" role="menu" aria-label="Account">
+              <h4>Signed in as</h4>
+              <div className="popover-item" style={{ cursor: 'default' }}>
+                <Icon name="user" size={15} />
+                <span>{user.email}</span>
+              </div>
+              <div className="role-section" />
+              {canSwitchBusiness ? (
+                <Link className="popover-item" role="menuitem" href="/select-organization">
+                  <Icon name="building" size={15} /> Switch business
+                </Link>
+              ) : null}
+              <form action={logout}>
+                <button type="submit" className="popover-item" role="menuitem">
+                  <Icon name="logout" size={15} /> Sign out
+                </button>
+              </form>
+            </div>
+          ) : null}
         </header>
         <main className="content" id="page-content" tabIndex={-1}>
           {children}

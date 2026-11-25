@@ -18,19 +18,20 @@ Preview deployments **never** receive production credentials: Vercel env vars ar
 
 See [../.env.example](../.env.example). Summary:
 
-| Variable                               | Exposure                | Environments                   | Purpose                                                              |
-| -------------------------------------- | ----------------------- | ------------------------------ | -------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Public                  | all                            | Supabase project URL                                                 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS)  | all                            | Client/server user-scoped access                                     |
-| `NEXT_PUBLIC_APP_URL`                  | Public                  | all                            | Absolute links, redirects                                            |
-| `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests       | Privileged admin operations (see PERMISSIONS §Privileged operations) |
-| `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional) | Application email                                                    |
-| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                  | Webhook verification                                                 |
-| `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                            | Sender identity                                                      |
-| `EMAIL_PROVIDER`                       | Config                  | all                            | `resend` \| `mailpit` \| `console` \| `fake`                         |
-| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                       | Comma-separated patterns; empty = block all except Mailpit           |
-| `CRON_SECRET`                          | **Secret**              | staging, prod                  | Protects job routes (Vercel sends it as a Bearer token)              |
-| `INVITATION_TTL_HOURS`                 | Config                  | all                            | Default 168                                                          |
+| Variable                               | Exposure                | Environments                   | Purpose                                                                                      |
+| -------------------------------------- | ----------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Public                  | all                            | Supabase project URL                                                                         |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS)  | all                            | Client/server user-scoped access                                                             |
+| `NEXT_PUBLIC_APP_URL`                  | Public                  | all                            | Absolute links, redirects                                                                    |
+| `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests       | Privileged admin operations (see PERMISSIONS §Privileged operations)                         |
+| `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional) | Application email                                                                            |
+| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                  | Webhook verification                                                                         |
+| `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                            | Sender identity                                                                              |
+| `EMAIL_PROVIDER`                       | Config                  | all                            | `resend` \| `mailpit` \| `console` \| `fake`                                                 |
+| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                       | Comma-separated patterns; empty = block all except Mailpit                                   |
+| `CRON_SECRET`                          | **Secret**              | staging, prod                  | Protects job routes (Vercel sends it as a Bearer token)                                      |
+| `INVITATION_TTL_HOURS`                 | Config                  | all                            | Default 168                                                                                  |
+| `LOGIN_MAX_ATTEMPTS_PER_IP`            | Config                  | all                            | Sign-in attempts per IP per 15 min (default 100). The per-email limit is fixed at 5 failures |
 
 Supabase SMTP credentials are entered in the **Supabase dashboard** (Auth → SMTP), not in the app's environment. `DATABASE_URL` is not needed by the app (it uses the Supabase client); it is only used locally by the CLI.
 
@@ -47,7 +48,8 @@ cp .env.example .env.local   # from FEAT-002: fill local values from `pnpm db:st
 pnpm dev                     # http://localhost:3000
 pnpm check                   # format, lint, typecheck, unit tests
 pnpm test:db                 # pgTAP database tests (needs db:start)
-pnpm build && pnpm test:e2e:docker                  # Playwright in the CI image (renderer-consistent snapshots)
+pnpm env:local http://127.0.0.1:3100               # write .env.local from the running local stack
+pnpm build && E2E_DOCKER_REUSE_HOST=1 pnpm test:e2e:docker   # Playwright in the CI image, signing in as seeded personas
 pnpm test:e2e:docker --update-snapshots             # after an intentional visual change (review the diff)
 pnpm baseline:compare        # shell regions vs the prototype baseline
 pnpm db:stop

@@ -27,9 +27,12 @@
     "baseline:compare": "node scripts/compare-baseline.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "test:e2e:docker": "bash scripts/e2e-docker.sh",
-    "baseline:capture:docker": "docker run --rm --ipc=host --init -v \"$PWD\":/work -w /work -e HOME=/tmp mcr.microsoft.com/playwright:v1.63.0-noble node scripts/capture-baseline.mjs"
+    "baseline:capture:docker": "docker run --rm --ipc=host --init -v \"$PWD\":/work -w /work -e HOME=/tmp mcr.microsoft.com/playwright:v1.63.0-noble node scripts/capture-baseline.mjs",
+    "env:local": "node scripts/write-local-env.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -40,11 +43,13 @@
     "@axe-core/playwright": "4.11.0",
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.5",
+    "@types/pg": "8.23.1",
     "@types/pngjs": "6.0.5",
     "@types/react": "19.3.1",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "pg": "8.23.1",
     "pixelmatch": "7.2.0",
     "pngjs": "7.0.0",
     "prettier": "3.6.2",
