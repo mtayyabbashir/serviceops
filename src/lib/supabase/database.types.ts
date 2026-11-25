@@ -231,6 +231,9 @@ isOneToOne: false
               "aal": string,"has_verified_factor": boolean,"mfa_setup_required": boolean
             }[]
                            },
+"my_grantable_permissions":
+{ Args: { "p_tenant_id": string }; Returns: string[]
+                           },
 "my_permissions":
 { Args: { "p_tenant_id": string }; Returns: string[]
                            },
@@ -247,7 +250,52 @@ isOneToOne: false
                            },
 "record_audit_event":
 { Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
-                           }
+                           },
+"role_assignment_counts":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "assigned": number,"role_id": string
+            }[]
+                           },
+"save_custom_role":
+{ Args: { "p_description": string,"p_expected_version": number,"p_name": string,"p_permissions": (string)[],"p_role_id": string,"p_scope": string,"p_tenant_id": string,"p_view_mode": string }; Returns: {
+              "created_at": string,
+"description": string | null,
+"id": string,
+"key": string | null,
+"name": string,
+"scope": string,
+"status": string,
+"tenant_id": string | null,
+"updated_at": string,
+"version": number,
+"view_mode": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "roles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_custom_role_status":
+{ Args: { "p_expected_version": number,"p_role_id": string,"p_status": string }; Returns: {
+              "created_at": string,
+"description": string | null,
+"id": string,
+"key": string | null,
+"name": string,
+"scope": string,
+"status": string,
+"tenant_id": string | null,
+"updated_at": string,
+"version": number,
+"view_mode": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "roles"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             [_ in never]: never

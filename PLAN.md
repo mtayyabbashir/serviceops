@@ -4,12 +4,12 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 
 ## Current status
 
-| Field                 | Value                                                                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Phase                 | **Phase 3: implementation. Wave 0 merged; Wave 1 in progress (FEAT-002 in PR #2, FEAT-003 on branch, review in progress)** |
-| Last updated          | 2026-11-25                                                                                                                 |
-| Current task          | FEAT-003 Stage 8 independent review                                                                                        |
-| Next recommended task | FEAT-004 Roles & permissions (custom roles, delegation RPCs, aal2 for high-privilege actions)                              |
+| Field                 | Value                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| Phase                 | **Phase 3: implementation. Wave 0, FEAT-002 and FEAT-003 merged to `main`; FEAT-004 in review** |
+| Last updated          | 2026-11-25                                                                                      |
+| Current task          | FEAT-004 Roles & permissions: Stage 8 independent review, then PR and staging                   |
+| Next recommended task | FEAT-008 platform bootstrap and tenant provisioning, then FEAT-007 email (Resend)               |
 
 ## Phase checklist
 
@@ -38,19 +38,19 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 1. [x] FEAT-001 Next.js shell + ported design system + components; local Supabase via CLI/Docker; CI (quality, db, e2e, gitleaks, codeql); visual-regression harness
 2. [x] FEAT-002 Database foundation migrations: tenants, branches, profiles, memberships, permissions, roles, audit, rate limits, RLS helpers + pgTAP
 3. [x] FEAT-003 Authentication: login, logout, recovery, account-state pages, `proxy.ts`, profile, change password, TOTP MFA
-4. [ ] FEAT-004 Roles & permissions: catalogue seed, system roles, custom role CRUD (port of prototype screen), delegation RPCs
+4. [~] FEAT-004 Roles & permissions: catalogue seed, system roles, custom role CRUD (port of prototype screen), delegation RPCs
 5. [ ] FEAT-008 Platform admin bootstrap script + tenant provisioning wizard (ported)
 6. [ ] FEAT-007 Email platform: provider interface, templates, outbox, worker, webhooks, Mailpit locally, Supabase SMTP config docs
 7. [ ] FEAT-006 Invitations: invite/resend/revoke, accept flows (new + existing user), expiry & reconciliation jobs
 8. [ ] FEAT-005 User management: members list, status changes, last-admin guard, role changes
 9. [ ] FEAT-009 Audit viewer (port of Activity & audit)
 10. [ ] Security verification pass (cross-tenant suite, escalation, revocation, redirects), independent review
-11. [ ] Staging setup (with PO): Supabase staging, Resend test domain/keys, Vercel preview
+11. [x] Staging setup: Supabase staging + Vercel (https://serviceops-staging.vercel.app); Resend keys pending (FEAT-007)
 12. [ ] Wave 2 business modules, one feature at a time (FEAT-010 … FEAT-018)
 13. [ ] Production release plan (separate approval)
 
 ## Outstanding blockers
 
-- PR #2 (FEAT-002) is waiting for Product Owner review/merge; FEAT-003 is stacked on it.
+- Merges to `main` are delegated to the engineering agent (D-13), with green CI and an independent review.
 - D-08 sending domain is provisional (`notify.btapinc.com`); DNS changes need approval before staging email tests (FEAT-007).
 - PO accounts (Supabase staging/production, Vercel, Resend) are needed from the staging step.
