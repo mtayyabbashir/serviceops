@@ -66,6 +66,10 @@ const STATUS_CLASS: Record<string, 'green' | 'blue' | 'purple' | 'amber' | 'red'
   maintenance: 'amber',
   retired: 'slate',
   archived: 'slate',
+  // audit outcomes (FEAT-009)
+  success: 'green',
+  denied: 'red',
+  failure: 'amber',
 };
 
 export function statusClass(status: string): string {

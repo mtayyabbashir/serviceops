@@ -421,7 +421,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "bootstrap_platform_admin":
+            "audit_actor_names":
+{ Args: { "p_tenant_id": string,"p_user_ids"?: (string)[] }; Returns: {
+              "display_name": string,"user_id": string
+            }[]
+                           },
+"audit_events_search":
+{ Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_after_id"?: number,"p_before_id"?: number,"p_from"?: string,"p_limit"?: number,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: {
+              "action": string,"actor_type": string,"actor_user_id": string,"id": number,"ip": unknown,"metadata": Json,"occurred_at": string,"outcome": string,"request_id": string,"resource_id": string,"resource_type": string
+            }[]
+                           },
+"bootstrap_platform_admin":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
 "check_rate_limit":
@@ -455,6 +465,9 @@ isOneToOne: false
                            },
 "email_webhook_rejected":
 { Args: { "p_reason": string }; Returns: boolean
+                           },
+"export_audit_events":
+{ Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_from"?: string,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: Json
                            },
 "my_assurance":
 { Args: { "p_tenant_id"?: string }; Returns: {

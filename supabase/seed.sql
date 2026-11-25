@@ -228,3 +228,17 @@ select b.tenant_id, b.id, t.id, x.name, x.capacity, x.status, x.notes
   join public.resource_types t on t.tenant_id = b.tenant_id and t.name = x.type_name;
 
 select private.log_audit_event('system.seeded', null, 'database', 'local', 'success', '{"note":"synthetic local seed"}'::jsonb, null, 'system');
+
+-- FEAT-009: synthetic activity for the Activity & audit screen (Elmwood and Aura). The database stamps
+-- every audit row with now() (no backdating), so these all share the seed time.
+select private.log_audit_event('role.created', '11111111-1111-4111-8111-111111111111', 'role', 'seed-role-front-desk-lead', 'success',
+  '{"name":"Front Desk Lead","scope":"branch","view_mode":"full","version":1,"permissions":["appointment.view","customer.view"]}'::jsonb,
+  null, 'user', 'aaaaaaaa-0000-4000-8000-000000000002');
+select private.log_audit_event('role.updated', '11111111-1111-4111-8111-111111111111', 'role', 'seed-role-front-desk-lead', 'success',
+  '{"name":"Front Desk Lead","version":2,"permissions":["appointment.view","customer.view","payment.record"],"previous":{"name":"Front Desk Lead","version":1}}'::jsonb,
+  null, 'user', 'aaaaaaaa-0000-4000-8000-000000000002');
+select private.log_audit_event('access.role_change.denied', '11111111-1111-4111-8111-111111111111', 'access', null, 'denied',
+  '{"reason":"forbidden"}'::jsonb, null, 'user', 'aaaaaaaa-0000-4000-8000-000000000003');
+select private.log_audit_event('role.created', '22222222-2222-4222-8222-222222222222', 'role', 'seed-role-aura-therapist', 'success',
+  '{"name":"Senior Therapist","scope":"branch","view_mode":"full","version":1,"permissions":["appointment.view"]}'::jsonb,
+  null, 'user', 'aaaaaaaa-0000-4000-8000-000000000007');
