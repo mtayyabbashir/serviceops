@@ -22,7 +22,7 @@
     "db:stop": "supabase stop",
     "db:status": "supabase status",
     "db:reset": "node scripts/db-reset-local.mjs",
-    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
+    "db:types": "supabase gen types typescript > src/lib/supabase/database.types.ts",
     "baseline:capture": "node scripts/capture-baseline.mjs",
     "baseline:compare": "node scripts/compare-baseline.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",

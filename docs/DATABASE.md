@@ -97,30 +97,36 @@ See [EMAIL_ARCHITECTURE.md §6](EMAIL_ARCHITECTURE.md#6-data-model). `email_mess
 
 ## 4. Authorization helper functions (`private` schema)
 
-All are `stable`, `security definer`, `set search_path = ''`, with `execute` granted only to `authenticated`. They are wrapped in `(select …)` inside policies so Postgres evaluates them once per statement. Justification for `security definer`: they read membership/role tables that are themselves protected by RLS, and doing so as the caller would recurse.
+Implemented in `supabase/migrations/*_authorization_helpers.sql`. All are `stable`, `security definer`, `set search_path = ''`, with `execute` granted only to `authenticated` and `service_role`. `authenticated` has `usage` on `private` only so policies can evaluate them; the schema is not exposed through the Data API. Why definer: they read membership/role tables that are themselves protected by RLS, and doing so as the caller would recurse. Each answers questions only about the calling user (`auth.uid()`).
 
-| Function                                                             | Returns                                                                                  |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `private.is_active_member(tenant uuid)`                              | caller has an `active` membership and the tenant is not suspended/closed                 |
-| `private.has_permission(tenant uuid, perm text)`                     | active membership with a role granting `perm` (any branch)                               |
-| `private.has_branch_permission(tenant uuid, branch uuid, perm text)` | organization-scoped grant, or a grant scoped to that branch                              |
-| `private.is_platform_admin()`                                        | row in `platform_admins` with `revoked_at is null` **and** `auth.jwt()->>'aal' = 'aal2'` |
-| `private.delegable_permissions(tenant uuid)`                         | the caller's own permission set (role assignment is limited to it)                       |
+| Function                                                                      | Returns                                                                                           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `private.active_tenant_ids()`                                                 | setof tenant ids where the caller has an `active` membership and the tenant is `trial`/`active`   |
+| `private.tenant_ids_with_permission(perm)`                                    | setof tenant ids where the caller holds `perm` through an active role (any branch)                |
+| `private.is_active_member(tenant)` / `private.has_permission(tenant, perm)`   | boolean forms for RPCs                                                                            |
+| `private.has_branch_permission(tenant, branch, perm)`                         | organization-scoped grant, or a grant scoped to that branch                                       |
+| `private.delegable_permissions(tenant)`                                       | the caller's own permission codes (role assignment is limited to this set)                        |
+| `private.is_platform_admin()`                                                 | active `platform_admins` row **and** `auth.jwt()->>'aal' = 'aal2'`                                |
+| `private.visible_profile_ids()`                                               | self + members of tenants where the caller has `user.view`                                        |
+| `private.log_audit_event(...)`                                                | audit writer; **service_role only** (users cannot forge entries; trusted RPCs call it internally) |
+| `private.rate_limit_hit(key, max, window_s)` / `public.check_rate_limit(...)` | atomic fixed-window limiter; the public wrapper is **service_role only**                          |
 
-Because membership status is read **live** on every query, suspending a member takes effect on the next request even though their access token stays valid until it expires (Supabase bans do not revoke issued tokens).
+Because membership and tenant status are read **live** on every query, suspending a member or a tenant takes effect on the next request even though access tokens stay valid until they expire (Supabase bans do not revoke issued tokens). Verified by pgTAP (AC-002-04/05).
 
 ## 5. RLS policy pattern
 
 Every `public` table: `alter table … enable row level security;` plus explicit policies per command. There is no `for all` and no `using (true)`. Example:
 
 ```sql
-create policy "branches_select" on public.branches for select to authenticated
-  using ((select private.is_active_member(tenant_id)));
-create policy "branches_insert" on public.branches for insert to authenticated
-  with check ((select private.has_permission(tenant_id, 'branch.manage')));
-create policy "branches_update" on public.branches for update to authenticated
-  using ((select private.has_permission(tenant_id, 'branch.manage')))
-  with check ((select private.has_permission(tenant_id, 'branch.manage')));
+-- The permitted tenant set is computed once per statement (Supabase RLS performance guidance),
+-- instead of calling a function per row.
+create policy branches_select on public.branches for select to authenticated
+  using (tenant_id in (select private.active_tenant_ids()) or (select private.is_platform_admin()));
+create policy branches_insert on public.branches for insert to authenticated
+  with check (tenant_id in (select private.tenant_ids_with_permission('branch.manage')));
+create policy branches_update on public.branches for update to authenticated
+  using (tenant_id in (select private.tenant_ids_with_permission('branch.manage')))
+  with check (tenant_id in (select private.tenant_ids_with_permission('branch.manage')));
 -- no delete policy: branches are suspended, not deleted
 ```
 

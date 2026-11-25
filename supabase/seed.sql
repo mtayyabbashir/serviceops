@@ -1,1 +1,93 @@
--- Synthetic local data only. Never run against remote projects. Populated from FEAT-002 onward.
+-- Synthetic LOCAL development data only (docs/DATABASE.md §7). Applied by `pnpm db:reset` on the local
+-- stack; never run against staging or production. All businesses, people and addresses are fictional
+-- (from the prototype's demo data). Emails use the reserved .test TLD, so nothing can be delivered.
+--
+-- Local-only login for every persona below:  password = ServiceOps-local-1
+-- (documented in docs/ENVIRONMENTS.md; not a secret: the local stack is only reachable from this machine)
+
+-- Tenants ----------------------------------------------------------------------------------------
+insert into public.tenants (id, slug, name, industry, plan, status, settings) values
+  ('11111111-1111-4111-8111-111111111111', 'elmwood-dental', 'Elmwood Dental Studio', 'Dental Clinic', 'growth', 'active',
+   '{"slot_minutes":30,"cancel_hours":12,"lead_hours":1,"allow_online":true}'),
+  ('22222222-2222-4222-8222-222222222222', 'aura-skin', 'Aura Skin & Wellness', 'Aesthetic Clinic', 'growth', 'active',
+   '{"slot_minutes":30,"cancel_hours":8,"lead_hours":2,"allow_online":true}'),
+  ('33333333-3333-4333-8333-333333333333', 'momentum-physio', 'Momentum Physio & Rehab', 'Physiotherapy', 'starter', 'trial',
+   '{"slot_minutes":30,"cancel_hours":6,"lead_hours":1,"allow_online":true}');
+
+insert into public.branches (id, tenant_id, name, city, address, phone, opens_at, closes_at) values
+  ('11111111-0000-4000-8000-0000000000b1', '11111111-1111-4111-8111-111111111111', 'DHA Phase 5', 'Lahore', 'Sector C, DHA Phase 5, Lahore', '042-30011001', '09:00', '20:00'),
+  ('11111111-0000-4000-8000-0000000000b2', '11111111-1111-4111-8111-111111111111', 'Gulberg', 'Lahore', 'Main Boulevard, Gulberg III, Lahore', '042-30011002', '10:00', '20:00'),
+  ('22222222-0000-4000-8000-0000000000b3', '22222222-2222-4222-8222-222222222222', 'Johar Town', 'Lahore', 'Block G, Johar Town, Lahore', '042-30011003', '10:00', '21:00'),
+  ('33333333-0000-4000-8000-0000000000b4', '33333333-3333-4333-8333-333333333333', 'Model Town', 'Lahore', 'Model Town, Lahore', '042-30011004', '08:00', '19:00');
+
+-- Users (auth.users + email identities) ----------------------------------------------------------
+with people(id, email, first_name, last_name) as (values
+  ('aaaaaaaa-0000-4000-8000-000000000001'::uuid, 'platform@serviceops.test', 'Platform', 'Operator'),
+  ('aaaaaaaa-0000-4000-8000-000000000002'::uuid, 'owner@elmwood.test', 'Hassan', 'Malik'),
+  ('aaaaaaaa-0000-4000-8000-000000000003'::uuid, 'reception@elmwood.test', 'Sana', 'Javed'),
+  ('aaaaaaaa-0000-4000-8000-000000000004'::uuid, 'provider@elmwood.test', 'Hamza', 'Qureshi'),
+  ('aaaaaaaa-0000-4000-8000-000000000005'::uuid, 'booking@elmwood.test', 'Amna', 'Tariq'),
+  ('aaaaaaaa-0000-4000-8000-000000000006'::uuid, 'suspended@elmwood.test', 'Bilal', 'Ahmed'),
+  ('aaaaaaaa-0000-4000-8000-000000000007'::uuid, 'owner@aura.test', 'Mariam', 'Siddiqui'),
+  ('aaaaaaaa-0000-4000-8000-000000000008'::uuid, 'multi@serviceops.test', 'Zainab', 'Raza'),
+  ('aaaaaaaa-0000-4000-8000-000000000009'::uuid, 'owner@momentum.test', 'Ayesha', 'Khan')
+), new_users as (
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, recovery_token, email_change_token_new, email_change)
+  select '00000000-0000-0000-0000-000000000000', id, 'authenticated', 'authenticated', email,
+         extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')), now(),
+         '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
+    from people
+  returning id, email
+)
+insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), id, jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), 'email', id::text, now(), now(), now()
+  from new_users;
+
+-- Profiles are created by trigger; fill display names.
+update public.profiles p set first_name = v.first_name, last_name = v.last_name
+  from (values
+    ('aaaaaaaa-0000-4000-8000-000000000001'::uuid, 'Platform', 'Operator'),
+    ('aaaaaaaa-0000-4000-8000-000000000002'::uuid, 'Hassan', 'Malik'),
+    ('aaaaaaaa-0000-4000-8000-000000000003'::uuid, 'Sana', 'Javed'),
+    ('aaaaaaaa-0000-4000-8000-000000000004'::uuid, 'Hamza', 'Qureshi'),
+    ('aaaaaaaa-0000-4000-8000-000000000005'::uuid, 'Amna', 'Tariq'),
+    ('aaaaaaaa-0000-4000-8000-000000000006'::uuid, 'Bilal', 'Ahmed'),
+    ('aaaaaaaa-0000-4000-8000-000000000007'::uuid, 'Mariam', 'Siddiqui'),
+    ('aaaaaaaa-0000-4000-8000-000000000008'::uuid, 'Zainab', 'Raza'),
+    ('aaaaaaaa-0000-4000-8000-000000000009'::uuid, 'Ayesha', 'Khan')
+  ) as v(id, first_name, last_name)
+ where p.id = v.id;
+
+insert into public.platform_admins (user_id) values ('aaaaaaaa-0000-4000-8000-000000000001');
+
+-- Memberships and roles --------------------------------------------------------------------------
+insert into public.memberships (id, tenant_id, user_id, status, activated_at, suspended_at, status_reason) values
+  ('cccccccc-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000003', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000004', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000005', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000006', 'suspended', now(), now(), 'Synthetic example of a suspended account'),
+  ('cccccccc-0000-4000-8000-000000000007', '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-0000-4000-8000-000000000007', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000081', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000008', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000082', '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-0000-4000-8000-000000000008', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000009', '33333333-3333-4333-8333-333333333333', 'aaaaaaaa-0000-4000-8000-000000000009', 'active', now(), null, null);
+
+insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
+select m.tenant_id, m.id, r.id, x.branch_id::uuid
+  from (values
+    ('cccccccc-0000-4000-8000-000000000002', 'business_admin', null),
+    ('cccccccc-0000-4000-8000-000000000003', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000004', 'service_provider', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000005', 'mobile_booking_agent', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000006', 'receptionist', '11111111-0000-4000-8000-0000000000b2'),
+    ('cccccccc-0000-4000-8000-000000000007', 'business_admin', null),
+    ('cccccccc-0000-4000-8000-000000000081', 'receptionist', '11111111-0000-4000-8000-0000000000b2'),
+    ('cccccccc-0000-4000-8000-000000000082', 'cashier', '22222222-0000-4000-8000-0000000000b3'),
+    ('cccccccc-0000-4000-8000-000000000009', 'business_admin', null)
+  ) as x(membership_id, role_key, branch_id)
+  join public.memberships m on m.id = x.membership_id::uuid
+  join public.roles r on r.tenant_id is null and r.key = x.role_key;
+
+select private.log_audit_event('system.seeded', null, 'database', 'local', 'success', '{"note":"synthetic local seed"}'::jsonb, null, 'system');

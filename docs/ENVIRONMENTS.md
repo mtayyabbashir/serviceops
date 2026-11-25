@@ -61,6 +61,22 @@ Notes:
 - Visual snapshots must be generated in the Playwright image (`test:e2e:docker`); snapshots from a desktop OS will differ in font rendering.
 - Local auth settings in `supabase/config.toml` mirror production intent: sign-ups disabled (invitation-only), 10-character passwords, 15-minute access tokens, email confirmations, secure password change, TOTP MFA enabled.
 
+### Local test logins (synthetic seed, local stack only)
+
+All use the password `ServiceOps-local-1` (local-only; the seed never runs on staging or production). Emails use the reserved `.test` domain.
+
+| Email                      | Persona                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `platform@serviceops.test` | Platform admin (needs MFA/aal2 for platform access)                |
+| `owner@elmwood.test`       | Business Admin, Elmwood Dental Studio                              |
+| `reception@elmwood.test`   | Receptionist, Elmwood DHA Phase 5                                  |
+| `provider@elmwood.test`    | Service Provider, Elmwood DHA Phase 5                              |
+| `booking@elmwood.test`     | Mobile Booking Agent, Elmwood DHA Phase 5                          |
+| `suspended@elmwood.test`   | Suspended member of Elmwood                                        |
+| `owner@aura.test`          | Business Admin, Aura Skin & Wellness                               |
+| `multi@serviceops.test`    | Receptionist at Elmwood Gulberg **and** Cashier at Aura Johar Town |
+| `owner@momentum.test`      | Business Admin, Momentum Physio (trial)                            |
+
 ## 4. Data separation rules
 
 No production data in local, CI or staging. Synthetic seeds only. Production database access is limited to the Product Owner and named operators; any access to production customer data by an AI agent needs explicit approval per occasion.

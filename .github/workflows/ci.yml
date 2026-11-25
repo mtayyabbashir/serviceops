@@ -52,6 +52,8 @@ jobs:
       # Applies every migration from scratch on a fresh local stack, then runs pgTAP tests.
       - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
       - run: pnpm test:db
+      # Generated types must match the migrations (regenerate with `pnpm db:types` and commit).
+      - run: pnpm db:types && git diff --exit-code -- src/lib/supabase/database.types.ts
       - run: pnpm exec supabase stop --no-backup
         if: always()
 
