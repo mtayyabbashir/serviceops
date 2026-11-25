@@ -18,21 +18,21 @@ Preview deployments **never** receive production credentials: Vercel env vars ar
 
 See [../.env.example](../.env.example). Summary:
 
-| Variable                               | Exposure                | Environments                   | Purpose                                                                                      |
-| -------------------------------------- | ----------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Public                  | all                            | Supabase project URL                                                                         |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS)  | all                            | Client/server user-scoped access                                                             |
-| `NEXT_PUBLIC_APP_URL`                  | Public                  | all                            | Absolute links, redirects                                                                    |
-| `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests       | Privileged admin operations (see PERMISSIONS §Privileged operations)                         |
-| `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional) | Application email                                                                            |
-| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                  | Webhook verification                                                                         |
-| `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                            | Sender identity                                                                              |
-| `EMAIL_PROVIDER`                       | Config                  | all                            | `resend` \| `mailpit` \| `console` \| `fake`                                                 |
-| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                       | Comma-separated patterns; empty = block all except Mailpit                                   |
-| `CRON_SECRET`                          | **Secret**              | staging, prod                  | Protects job routes (Vercel sends it as a Bearer token)                                      |
-| `INVITATION_TTL_HOURS`                 | Config                  | all                            | Default 168                                                                                  |
-| `LOGIN_MAX_ATTEMPTS_PER_IP`            | Config                  | all                            | Sign-in attempts per IP per 15 min (default 100). The per-email limit is fixed at 5 failures |
-| `AUTH_HASH_PEPPER` | **Secret** | staging, prod (required on Vercel) | Keyed hashing of emails in rate-limit keys and audit metadata |
+| Variable                               | Exposure                | Environments                       | Purpose                                                                                      |
+| -------------------------------------- | ----------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Public                  | all                                | Supabase project URL                                                                         |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS)  | all                                | Client/server user-scoped access                                                             |
+| `NEXT_PUBLIC_APP_URL`                  | Public                  | all                                | Absolute links, redirects                                                                    |
+| `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests           | Privileged admin operations (see PERMISSIONS §Privileged operations)                         |
+| `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional)     | Application email                                                                            |
+| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                      | Webhook verification                                                                         |
+| `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                                | Sender identity                                                                              |
+| `EMAIL_PROVIDER`                       | Config                  | all                                | `resend` \| `mailpit` \| `console` \| `fake`                                                 |
+| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                           | Comma-separated patterns; empty = block all except Mailpit                                   |
+| `CRON_SECRET`                          | **Secret**              | staging, prod                      | Protects job routes (Vercel sends it as a Bearer token)                                      |
+| `INVITATION_TTL_HOURS`                 | Config                  | all                                | Default 168                                                                                  |
+| `LOGIN_MAX_ATTEMPTS_PER_IP`            | Config                  | all                                | Sign-in attempts per IP per 15 min (default 100). The per-email limit is fixed at 5 failures |
+| `AUTH_HASH_PEPPER`                     | **Secret**              | staging, prod (required on Vercel) | Keyed hashing of emails in rate-limit keys and audit metadata                                |
 
 Supabase SMTP credentials are entered in the **Supabase dashboard** (Auth → SMTP), not in the app's environment. `DATABASE_URL` is not needed by the app (it uses the Supabase client); it is only used locally by the CLI.
 

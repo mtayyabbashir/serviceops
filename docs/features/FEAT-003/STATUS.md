@@ -2,8 +2,8 @@
 
 | Field      | Value                                                        |
 | ---------- | ------------------------------------------------------------ |
-| Stage      | 8: independent review in progress                            |
-| Readiness  | Locally verified                                             |
+| Stage      | 10: complete (review findings fixed)                         |
+| Readiness  | Locally verified (including review fixes)                    |
 | Branch     | `feat/FEAT-003-authentication` (stacked on FEAT-002 / PR #2) |
 | Migrations | `…_feat003_auth_rpcs.sql`                                    |
 
