@@ -57,11 +57,29 @@ export function isRecipientAllowed(email: string, policy: RecipientPolicy): bool
 
 /** Parses `Name <address>` or a bare address. Refuses CR/LF and anything that is not one address. */
 export function parseMailbox(value: string): EmailAddress | null {
-  if (/[\r\n\u0000-\u001f\u007f]/.test(value)) return null;
-  const match = /^\s*(?:"?([^"<>]*?)"?\s*)?<([^<>\s]+)>\s*$/.exec(value);
-  const email = normalizeEmail(match ? match[2]! : value);
+  // Linear parsing (no backtracking regex: CodeQL js/polynomial-redos) with a hard length cap.
+  if (value.length > 512 || /[\r\n\u0000-\u001f\u007f]/.test(value)) return null;
+  const trimmed = value.trim();
+  let address = trimmed;
+  let name: string | undefined;
+  if (trimmed.endsWith('>')) {
+    const open = trimmed.lastIndexOf('<');
+    if (open < 0) return null;
+    address = trimmed.slice(open + 1, -1);
+    if (/[<>\s]/.test(address)) return null;
+    const display = trimmed.slice(0, open).trim();
+    if (/[<>]/.test(display)) return null;
+    const unquoted =
+      display.startsWith('"') && display.endsWith('"') && display.length >= 2
+        ? display.slice(1, -1)
+        : display;
+    if (unquoted.includes('"')) return null;
+    name = unquoted.trim() || undefined;
+  } else if (/[<>]/.test(trimmed)) {
+    return null;
+  }
+  const email = normalizeEmail(address);
   if (!isValidEmailAddress(email)) return null;
-  const name = match?.[1]?.trim();
   return name ? { email, name } : { email };
 }
 
