@@ -1,0 +1,52 @@
+# Deployment, GitHub & CI/CD (proposed)
+
+## 1. Branching
+
+`main` is protected and always deployable. Work happens on `feat/FEAT-xxx-short-name`, `fix/…` and `chore/…` branches, delivered as pull requests with required checks and one approving review (the Product Owner, or an independent reviewer agent plus the Product Owner for security-sensitive changes). Squash merge, Conventional Commits. No force pushes to `main`.
+
+## 2. GitHub repository settings (manual, Product Owner)
+
+1. Create a **private** repository (e.g. `serviceops`), and push this repo once it's approved.
+2. Settings → Branches → rule for `main`: require PR, 1 approval, required status checks (`ci / quality`, `ci / db`, `ci / e2e`, `security / gitleaks`, `security / codeql`), dismiss stale approvals, block force pushes and deletions.
+3. Settings → Code security: enable Dependabot alerts + security updates, secret scanning + push protection, CodeQL default setup.
+4. Actions → General: workflow permissions "Read repository contents"; require approval for workflows from outside collaborators.
+
+## 3. CI pipeline (GitHub Actions, built in Phase 3)
+
+| Job | Steps | Blocks merge |
+|---|---|---|
+| `quality` | `pnpm install --frozen-lockfile`, Prettier check, ESLint, `tsc --noEmit`, Vitest (unit, coverage), `next build` | yes |
+| `db` | Start the Supabase local stack (Docker on runner), apply migrations from scratch, `supabase test db` (pgTAP: schema, RLS, RPC), check that generated types are up to date | yes |
+| `e2e` | Build + start app against the local stack, Playwright (auth, invitation, RBAC, visual regression vs baseline), with Mailpit for email assertions | yes |
+| `gitleaks` | Secret scan of the diff/history | yes |
+| `codeql` | JS/TS static analysis | yes (high/critical) |
+| `audit` | `pnpm audit --prod --audit-level=high` | yes |
+| Dependabot | Weekly npm + actions updates | — |
+
+Workflow hardening: `permissions: contents: read` by default; third-party actions pinned to a commit SHA; no secrets needed for PR jobs (the local stack uses generated local keys); `pull_request` (not `pull_request_target`) for untrusted code.
+
+## 4. Vercel
+
+| Setting | Value |
+|---|---|
+| Plan | **Pro** for production (Hobby is limited to non-commercial use under Vercel's terms) |
+| Git integration | Preview deployments for PRs; **production deploys only from `main`** |
+| Production promotion | Recommended: disable auto-assigning production domains (keep "staged" production deployments) and promote manually after smoke tests, which gives a Product Owner approval gate |
+| Env vars | Scoped: Preview → staging Supabase/Resend; Production → prod only |
+| Functions region | Closest to the Supabase region. Supabase region to choose: Singapore (`ap-southeast-1`) or Mumbai (`ap-south-1`), the nearest to Lahore (confirm availability at project creation) |
+| Cron | `vercel.json` crons: email outbox (every minute), invitation expiry + reconciliation (nightly) |
+| Security | Deployment Protection on previews (Vercel Authentication) |
+
+## 5. Release procedure (production)
+
+1. All checks green on `main`; CHANGELOG updated; release notes list migrations.
+2. Readiness: confirm the latest Supabase daily backup (Pro) and take a manual logical dump for risky migrations.
+3. Migrations: `supabase db push` to **staging**, then smoke test, then to **production** (operator-run, with Product Owner approval; never `db reset` remotely). Migrations are backward compatible with the currently deployed app (expand → migrate → contract).
+4. Deploy: promote the staged Vercel deployment.
+5. Smoke tests: login, invitation dry run to a test address, booking read, error rates.
+6. Monitor 30–60 min (Vercel logs, Supabase logs, Resend dashboard).
+7. Rollback: Vercel instant rollback for app code. **Database changes are not rolled back by Vercel**; use a forward-fix migration, or restore from backup as a last resort (documented in DISASTER_RECOVERY when production starts).
+
+## 6. Product Owner setup checklist (after approval; I will give click-by-click steps when we get there)
+
+GitHub private repo + protections · Supabase: staging + production projects, region, API keys (publishable/secret), Auth settings (AUTHENTICATION §8), SMTP → Resend · Resend: account, domain `notify.<domain>` + DNS records, API keys per environment (sending-only), webhook endpoint + secret · Vercel: project linked to GitHub, Pro plan, env vars, domain · Bootstrap the first platform admin (AUTHENTICATION §7).

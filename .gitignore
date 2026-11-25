@@ -1,0 +1,33 @@
+# dependencies & builds
+node_modules/
+.next/
+out/
+dist-app/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vercel/
+
+# environment & secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# local agent settings
+.claude/settings.local.json
+
+# python
+__pycache__/
+*.pyc

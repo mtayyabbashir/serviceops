@@ -1,0 +1,199 @@
+[
+  {
+    "file": "desktop-platform_admin-platform.png",
+    "role": "platform_admin",
+    "page": "platform",
+    "viewport": "desktop",
+    "h1": "Platform overview"
+  },
+  {
+    "file": "desktop-platform_admin-tenants.png",
+    "role": "platform_admin",
+    "page": "tenants",
+    "viewport": "desktop",
+    "h1": "Business directory"
+  },
+  {
+    "file": "desktop-business_admin-overview.png",
+    "role": "business_admin",
+    "page": "overview",
+    "viewport": "desktop",
+    "h1": "Business overview"
+  },
+  {
+    "file": "desktop-business_admin-calendar.png",
+    "role": "business_admin",
+    "page": "calendar",
+    "viewport": "desktop",
+    "h1": "Scheduling calendar"
+  },
+  {
+    "file": "desktop-business_admin-appointments.png",
+    "role": "business_admin",
+    "page": "appointments",
+    "viewport": "desktop",
+    "h1": "Appointment management"
+  },
+  {
+    "file": "desktop-business_admin-frontdesk.png",
+    "role": "business_admin",
+    "page": "frontdesk",
+    "viewport": "desktop",
+    "h1": "Front desk & live queue"
+  },
+  {
+    "file": "desktop-business_admin-customers.png",
+    "role": "business_admin",
+    "page": "customers",
+    "viewport": "desktop",
+    "h1": "Customers"
+  },
+  {
+    "file": "desktop-business_admin-staff.png",
+    "role": "business_admin",
+    "page": "staff",
+    "viewport": "desktop",
+    "h1": "Team & permissions"
+  },
+  {
+    "file": "desktop-business_admin-roster.png",
+    "role": "business_admin",
+    "page": "roster",
+    "viewport": "desktop",
+    "h1": "Roster & shift management"
+  },
+  {
+    "file": "desktop-business_admin-payments.png",
+    "role": "business_admin",
+    "page": "payments",
+    "viewport": "desktop",
+    "h1": "Payments & invoices"
+  },
+  {
+    "file": "desktop-business_admin-settings.png",
+    "role": "business_admin",
+    "page": "settings",
+    "viewport": "desktop",
+    "h1": "Business settings"
+  },
+  {
+    "file": "desktop-business_admin-permissions.png",
+    "role": "business_admin",
+    "page": "permissions",
+    "viewport": "desktop",
+    "h1": "User roles & permissions"
+  },
+  {
+    "file": "desktop-business_admin-marketing.png",
+    "role": "business_admin",
+    "page": "marketing",
+    "viewport": "desktop",
+    "h1": "Messaging & campaigns"
+  },
+  {
+    "file": "desktop-business_admin-analytics.png",
+    "role": "business_admin",
+    "page": "analytics",
+    "viewport": "desktop",
+    "h1": "Reports & analytics"
+  },
+  {
+    "file": "desktop-receptionist-frontdesk.png",
+    "role": "receptionist",
+    "page": "frontdesk",
+    "viewport": "desktop",
+    "h1": "Front desk & live queue"
+  },
+  {
+    "file": "desktop-service_provider-appointments.png",
+    "role": "service_provider",
+    "page": "appointments",
+    "viewport": "desktop",
+    "h1": "My appointments"
+  },
+  {
+    "file": "desktop-cashier-payments.png",
+    "role": "cashier",
+    "page": "payments",
+    "viewport": "desktop",
+    "h1": "Payments & invoices"
+  },
+  {
+    "file": "desktop-mobile_booking_agent-quickbook.png",
+    "role": "mobile_booking_agent",
+    "page": "quickbook",
+    "viewport": "desktop",
+    "h1": "Quick Booking"
+  },
+  {
+    "file": "desktop-customer-customer_home.png",
+    "role": "customer",
+    "page": "customer_home",
+    "viewport": "desktop",
+    "h1": "Welcome back, Ali"
+  },
+  {
+    "file": "desktop-customer-customer_book.png",
+    "role": "customer",
+    "page": "customer_book",
+    "viewport": "desktop",
+    "h1": "Book an appointment"
+  },
+  {
+    "viewport": "desktop",
+    "pageErrors": []
+  },
+  {
+    "file": "mobile-business_admin-overview.png",
+    "role": "business_admin",
+    "page": "overview",
+    "viewport": "mobile",
+    "h1": "Business overview"
+  },
+  {
+    "file": "mobile-business_admin-appointments.png",
+    "role": "business_admin",
+    "page": "appointments",
+    "viewport": "mobile",
+    "h1": "Appointment management"
+  },
+  {
+    "file": "mobile-business_admin-frontdesk.png",
+    "role": "business_admin",
+    "page": "frontdesk",
+    "viewport": "mobile",
+    "h1": "Front desk & live queue"
+  },
+  {
+    "file": "mobile-receptionist-frontdesk.png",
+    "role": "receptionist",
+    "page": "frontdesk",
+    "viewport": "mobile",
+    "h1": "Front desk & live queue"
+  },
+  {
+    "file": "mobile-service_provider-appointments.png",
+    "role": "service_provider",
+    "page": "appointments",
+    "viewport": "mobile",
+    "h1": "My appointments"
+  },
+  {
+    "file": "mobile-mobile_booking_agent-quickbook.png",
+    "role": "mobile_booking_agent",
+    "page": "quickbook",
+    "viewport": "mobile",
+    "h1": "Quick Booking"
+  },
+  {
+    "file": "mobile-customer-customer_book.png",
+    "role": "customer",
+    "page": "customer_book",
+    "viewport": "mobile",
+    "h1": "Book an appointment"
+  },
+  {
+    "viewport": "mobile",
+    "pageErrors": []
+  }
+]
