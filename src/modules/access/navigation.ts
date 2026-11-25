@@ -99,7 +99,9 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         label: 'Rosters & leave',
         title: 'Rosters & leave',
         icon: 'clock',
-        anyOf: ['roster.manage', 'leave.approve'],
+        // FEAT-012 D12-2: also everyone who can request leave (self-service "My roster & leave", the
+        // prototype's provider "My schedule") and staff viewers (staff profiles live on this page).
+        anyOf: ['roster.manage', 'leave.approve', 'staff.view', 'staff.manage', 'leave.request'],
         wave: 2,
       },
       {

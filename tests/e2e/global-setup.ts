@@ -40,6 +40,9 @@ export default async function globalSetup() {
     await client.query(
       "delete from public.roles where tenant_id is not null and name like 'E2E %' and not exists (select 1 from public.membership_roles mr where mr.role_id = roles.id)",
     );
+    // FEAT-012 tests: leave requests and date rosters they created (reason/note start with "E2E ").
+    await client.query("delete from public.leave_requests where reason like 'E2E %'");
+    await client.query("delete from public.roster_exceptions where note like 'E2E %'");
     await client.query(
       "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')) where email like 'password.%@elmwood.test' or email like 'mfa.%@elmwood.test'",
     );
