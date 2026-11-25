@@ -5,7 +5,7 @@
 | Stage      | 8: independent review findings fixed                                                    |
 | Readiness  | Locally verified (Mailpit only; no real email; not on staging)                          |
 | Branch     | `feat/FEAT-006-invitations` (FEAT-007 now merged into main and merged here)             |
-| Migrations | `20261125185401_feat006_invitations.sql`, `20261125192033_feat006_review_hardening.sql` |
+| Migrations | `20261125222409_feat006_invitations.sql`, `20261125222412_feat006_review_hardening.sql` |
 
 ## Known limitations
 

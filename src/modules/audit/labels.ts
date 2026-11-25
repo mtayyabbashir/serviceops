@@ -32,6 +32,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'auth.mfa.enroll': 'Set up two-step verification',
   'auth.mfa.verify': 'Completed two-step verification',
   'auth.mfa.remove': 'Removed two-step verification',
+  'auth.invitation.account_created': 'Account created from an invitation',
+  'auth.onboarding.password_set': 'Set a password after accepting an invitation',
   // Refused attempts (FEAT-004, FEAT-008, FEAT-009, FEAT-010)
   'access.role_change.denied': 'Role change refused',
   'access.role_status.denied': 'Role archive/restore refused',
@@ -39,10 +41,21 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'access.audit_export.denied': 'Audit log export refused',
   'access.settings_change.denied': 'Business settings change refused',
   'access.branch_change.denied': 'Branch change refused',
+  'access.invitation_accept.denied': 'Invitation opened with a different account',
   // Email (FEAT-007)
   'email.delivery.failed': 'Email could not be delivered',
   'email.webhook.rejected': 'Email provider notification rejected',
   'email.address.erased': 'Email address erased (privacy request)',
+  // Team & invitations (FEAT-006)
+  'invitation.created': 'Invited a team member',
+  'invitation.resent': 'Resent an invitation',
+  'invitation.revoked': 'Revoked an invitation',
+  'invitation.expired': 'Invitation expired',
+  'invitation.accepted': 'Accepted an invitation',
+  'invitation.accept_denied': 'Invitation acceptance refused',
+  'invitation.create_denied': 'Invitation refused',
+  'invitation.resend_denied': 'Invitation resend refused',
+  'invitation.revoke_denied': 'Invitation revoke refused',
   // Roles & permissions (FEAT-004)
   'role.created': 'Created a role',
   'role.updated': 'Updated a role',

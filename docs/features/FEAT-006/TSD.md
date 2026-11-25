@@ -1,6 +1,6 @@
 # FEAT-006: Technical Specification
 
-- **Migration** `20261125185401_feat006_invitations.sql`:
+- **Migration** `20261125222409_feat006_invitations.sql`:
   - `public.invitations` (tenant, `email citext` normalised, names, `role_id`, composite FK `(tenant_id, branch_id)`, `personal_message`, `invited_by`, `token_hash bytea(32) unique`, `status` pending/accepted/revoked/expired, `expires_at`, `send_count` 1–5, `last_sent_at`, accepted/revoked/expired timestamps, `membership_id`); partial unique index `(tenant_id, email) where status = 'pending'`; FK `memberships.invitation_id` added.
   - RLS: `invitations_select` (business-wide `user.view`/`user.invite`, or branch-scoped for the invitation's branch) + restrictive `invitations_mfa_satisfied`. No API write privileges; column-level `select` excludes `token_hash` and `personal_message`.
   - Private helpers: `invitation_refusal(tenant, role, branch)` (D6-1/D6-2 rule, returns the refusal key), `is_business_admin`, `invitation_new_token` (`gen_random_bytes(32)` → base64url, `sha256`), `invitation_enqueue_email` (calls `public.email_enqueue`, key `invitation:<id>:send:<n>`), `invitation_cancel_queued_emails`, `invitation_mark_expired`, `membership_status_for_email`, `invitation_clean_line`, `invitation_valid_origin`.
@@ -13,7 +13,7 @@
 - **Admin Auth API** (secret key, PERMISSIONS.md "Privileged operations"): `auth.admin.createUser({ email, email_confirm: true, app_metadata })`, `auth.admin.generateLink({ type: 'magiclink' })` → `verifyOtp({ token_hash, type: 'magiclink' })` with the cookie client. The generated link is never sent or logged.
 - **Config:** `INVITATION_TTL_HOURS` (existing), `INVITE_ACCEPT_MAX_PER_IP` (optional; E2E raises it). Local tooling: `write-local-env` writes the stack's `MAILPIT_URL`; `e2e-docker.sh` passes `E2E_PORT`, `E2E_DB_URL`, `E2E_MAILPIT_URL`, `MAILPIT_URL`.
 
-## After the Stage 8 review (migration `20261125192033_feat006_review_hardening.sql`)
+## After the Stage 8 review (migration `20261125222412_feat006_review_hardening.sql`)
 
 - `invitations.last_sent_by` (sender of the current link). Settings `invitation_link_origin` and `invitation_ttl_hours` in `private.app_settings`, written by `invitation_configure(origin, ttl_hours)` (service_role only; TTL ≤ 168 h).
 - Signed-in RPCs are now `create_invitation(tenant, email, first, last, role, branch, message)` → `(result, invitation_id)` with `result = 'created'` or a refusal key; `resend_invitation(id)` → `'resent'` or key; `revoke_invitation(id)` → `'revoked'` or key. Authority refusals are audited (`invitation.*_denied`). New key `not_configured`.

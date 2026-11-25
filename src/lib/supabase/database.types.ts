@@ -321,7 +321,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "audit_actor_names":
+            "accept_invitation":
+{ Args: { "p_token_hash": string,"p_user_id": string }; Returns: {
+              "membership_id": string,"result": string,"tenant_slug": string
+            }[]
+                           },
+"audit_actor_names":
 { Args: { "p_tenant_id": string,"p_user_ids"?: (string)[] }; Returns: {
               "display_name": string,"user_id": string
             }[]
@@ -371,8 +376,29 @@ isOneToOne: false
 "email_webhook_rejected":
 { Args: { "p_reason": string }; Returns: boolean
                            },
+"expire_invitations":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "export_audit_events":
 { Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_from"?: string,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: Json
+                           },
+"invitable_roles":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "branch_id": string,"branch_name": string,"role_id": string,"role_name": string,"scope": string
+            }[]
+                           },
+"invitation_configure":
+{ Args: { "p_app_origin": string,"p_ttl_hours": number }; Returns: undefined
+                           },
+"invitation_preview":
+{ Args: { "p_token_hash": string }; Returns: {
+              "account_state": string,"branch_name": string,"email": string,"expires_at": string,"invitation_id": string,"inviter_name": string,"role_name": string,"state": string,"tenant_name": string,"tenant_slug": string
+            }[]
+                           },
+"list_invitations":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "accepted_at": string,"branch_id": string,"branch_name": string,"can_manage": boolean,"created_at": string,"delivery_status": string,"email": string,"expires_at": string,"first_name": string,"id": string,"invited_by_name": string,"last_name": string,"last_sent_at": string,"revoked_at": string,"role_id": string,"role_name": string,"send_count": number,"status": string
+            }[]
                            },
 "my_assurance":
 { Args: { "p_tenant_id"?: string }; Returns: {
