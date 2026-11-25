@@ -21,6 +21,10 @@ for v in E2E_PORT E2E_DB_URL E2E_MAILPIT_URL PW_CHROMIUM_PATH; do
   [ -n "${!v:-}" ] && args+=(-e "$v")
 done
 # Pass through an outbound proxy and its CA when the host uses one (corporate networks, sandboxes).
+# Parallel local stacks: app port, database and Mailpit URLs can be overridden (defaults in the tests).
+for v in E2E_PORT E2E_DB_URL E2E_MAILPIT_URL; do
+  [ -n "${!v:-}" ] && args+=(-e "$v")
+done
 for v in HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
   [ -n "${!v:-}" ] && args+=(-e "$v")
 done
