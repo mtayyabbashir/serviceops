@@ -115,7 +115,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         label: 'Branches',
         title: 'Business branches',
         icon: 'building',
-        anyOf: ['branch.manage'],
+        anyOf: ['branch.manage', 'branch.view'],
         wave: 2,
       },
       {
