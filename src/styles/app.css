@@ -190,3 +190,13 @@ button.role-trigger {
   text-align: left;
   color: inherit;
 }
+
+/* FEAT-009 activity & audit: key/value details in the event dialog. */
+.audit-details {
+  margin: 0;
+}
+.audit-details dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

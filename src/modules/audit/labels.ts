@@ -1,0 +1,85 @@
+/**
+ * Human-readable labels for every audit action recorded by the product (FEAT-009, FR-009-04).
+ * tests/unit/audit-labels.test.ts scans the code for recorded actions and fails when one is missing here.
+ * Pure module: safe for server and client code.
+ */
+
+export const AUDIT_CATEGORIES = [
+  { id: 'signin', label: 'Sign-in & security', prefixes: ['auth.', 'access.'] },
+  { id: 'roles', label: 'Roles & permissions', prefixes: ['role.'] },
+  { id: 'team', label: 'Team & invitations', prefixes: ['member.', 'membership.', 'invitation.', 'user.'] },
+  { id: 'settings', label: 'Settings', prefixes: ['settings.', 'tenant.', 'branch.'] },
+  { id: 'platform', label: 'Platform', prefixes: ['platform.', 'system.'] },
+  { id: 'audit', label: 'Audit log', prefixes: ['audit.'] },
+] as const;
+
+export type AuditCategoryId = (typeof AUDIT_CATEGORIES)[number]['id'];
+export const AUDIT_CATEGORY_IDS = AUDIT_CATEGORIES.map((c) => c.id) as [
+  AuditCategoryId,
+  ...AuditCategoryId[],
+];
+
+export const ACTION_LABELS: Readonly<Record<string, string>> = {
+  // Sign-in & security (FEAT-003)
+  'auth.login': 'Signed in',
+  'auth.logout': 'Signed out',
+  'auth.password.change': 'Changed password',
+  'auth.password.recovery_requested': 'Requested a password reset',
+  'auth.password.recovery_verified': 'Opened a password reset link',
+  'auth.password.reset': 'Reset password',
+  'auth.email.change_verified': 'Confirmed a new email address',
+  'auth.mfa.enroll': 'Set up two-step verification',
+  'auth.mfa.verify': 'Completed two-step verification',
+  'auth.mfa.remove': 'Removed two-step verification',
+  // Refused attempts (FEAT-004, FEAT-008, FEAT-009)
+  'access.role_change.denied': 'Role change refused',
+  'access.role_status.denied': 'Role archive/restore refused',
+  'access.platform_tenant.denied': 'Platform change to a business refused',
+  'access.audit_export.denied': 'Audit log export refused',
+  // Roles & permissions (FEAT-004)
+  'role.created': 'Created a role',
+  'role.updated': 'Updated a role',
+  'role.archived': 'Archived a role',
+  'role.restored': 'Restored a role',
+  // Platform (FEAT-002, FEAT-008)
+  'system.seeded': 'Local data seeded',
+  'platform.admin.bootstrapped': 'Platform administrator set up',
+  'platform.tenant.updated': 'Business updated by the platform team',
+  // Audit (FEAT-009)
+  'audit.exported': 'Exported the activity log',
+};
+
+const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Label for an action; unknown actions get a readable fallback built from the code. */
+export function actionLabel(action: string): string {
+  return (
+    ACTION_LABELS[action] ??
+    titleCase(
+      action
+        .split('.')
+        .map((p) => p.replace(/_/g, ' '))
+        .join(' · '),
+    )
+  );
+}
+
+export function categoryOf(action: string): (typeof AUDIT_CATEGORIES)[number] | null {
+  return AUDIT_CATEGORIES.find((c) => c.prefixes.some((p) => action.startsWith(p))) ?? null;
+}
+
+export function categoryPrefixes(id: AuditCategoryId): string[] {
+  return [...(AUDIT_CATEGORIES.find((c) => c.id === id)?.prefixes ?? [])];
+}
+
+/** Action codes whose label contains the search text (so people can search for "signed in"). */
+export function actionsMatchingLabel(query: string): string[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return Object.entries(ACTION_LABELS)
+    .filter(([, label]) => label.toLowerCase().includes(q))
+    .map(([code]) => code);
+}
+
+export const OUTCOME_LABELS = { success: 'Success', denied: 'Refused', failure: 'Failed' } as const;
+export type AuditOutcome = keyof typeof OUTCOME_LABELS;

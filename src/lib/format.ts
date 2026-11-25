@@ -63,6 +63,10 @@ const STATUS_CLASS: Record<string, 'green' | 'blue' | 'purple' | 'amber' | 'red'
   delivered: 'green',
   bounced: 'red',
   delayed: 'amber',
+  // audit outcomes (FEAT-009)
+  success: 'green',
+  denied: 'red',
+  failure: 'amber',
 };
 
 export function statusClass(status: string): string {
