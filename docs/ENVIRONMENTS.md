@@ -93,7 +93,7 @@ All use the password `ServiceOps-local-1` (local-only; the seed never runs on st
 | Auth settings     | Invitation-only, 10-character passwords, 15-minute tokens, current password required to change it, TOTP enabled, redirects only to `/auth/confirm`, admin MFA required (D-07 default)  |
 | Env vars (Vercel) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`, `SUPABASE_SECRET_KEY` (sensitive), `AUTH_HASH_PEPPER` (sensitive), `EMAIL_PROVIDER=console` |
 | Migrations        | Applied through the Supabase Management API and recorded in `supabase_migrations.schema_migrations` (compatible with `supabase db push`)                                               |
-| Deploys           | Vercel CLI from a session (`vercel deploy --prod` on the staging project). Automatic deploys per push need the Vercel GitHub App on the repository                                     |
+| Deploys           | `pnpm deploy:staging` (`scripts/deploy-staging.sh`): deploys the committed HEAD from a clean export. Automatic deploys per push need the Vercel GitHub App on the repository           |
 
 Known staging limitations:
 
