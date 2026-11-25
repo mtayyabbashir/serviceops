@@ -16,6 +16,10 @@ HOST_GID="$(id -g 2>/dev/null || echo 0)"
 # --network host: the app and tests reach the local Supabase stack on 127.0.0.1 (Linux; on Docker Desktop
 # enable host networking in settings).
 args=(--rm --ipc=host --init --network host -v "$PWD":/work -w /work -e CI="${CI:-}" -e HOME=/tmp -e NEXT_TELEMETRY_DISABLED=1 -e npm_config_store_dir=/tmp/pnpm-store)
+# Pass through test settings for a local stack on non-default ports (parallel stacks on one machine).
+for v in E2E_PORT E2E_DB_URL E2E_MAILPIT_URL PW_CHROMIUM_PATH; do
+  [ -n "${!v:-}" ] && args+=(-e "$v")
+done
 # Pass through an outbound proxy and its CA when the host uses one (corporate networks, sandboxes).
 for v in HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
   [ -n "${!v:-}" ] && args+=(-e "$v")

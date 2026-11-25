@@ -11,6 +11,7 @@ export function CustomerLookup({ tenant, canCreate }: { tenant: string; canCreat
   return (
     <>
       <PageHead title="Customer lookup" subtitle="Find a customer by phone number or name before booking." />
+      <h2 className="sr-only">Customer search</h2>
       <Card title="Find a customer" subtitle="Results show the name and a masked phone number only">
         <CustomerPicker tenant={tenant} canCreate={canCreate} />
       </Card>
