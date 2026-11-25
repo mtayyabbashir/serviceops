@@ -1,7 +1,7 @@
 # FEAT-012: Plan
 
 1. [x] Migration: tables, constraints, helpers, RLS, RPCs, availability SQL function; seed; types.
-2. [x] pgTAP 080 (allow/deny, branch scope, cross-tenant, own leave, overlaps, MFA, audit, windows) + guard allow-list.
+2. [x] pgTAP 090 (allow/deny, branch scope, cross-tenant, own leave, overlaps, MFA, audit, windows) + guard allow-list.
 3. [x] Pure availability module + unit tests.
 4. [x] Zod schemas, Server Actions, repository, error map.
 5. [x] Roster page port (weekly grid, hours modal, date roster, leave list/approvals, staff profiles).

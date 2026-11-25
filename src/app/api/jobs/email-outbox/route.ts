@@ -1,0 +1,65 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { isAuthorizedCronRequest } from '@/modules/email/signatures';
+import { createEmailService, createOutboxRepository } from '@/modules/email/server';
+import type { DrainSummary } from '@/modules/email/service';
+
+/**
+ * Email outbox worker (EMAIL_ARCHITECTURE §2, FR-007-04). Called by Vercel Cron (GET, with
+ * `Authorization: Bearer ${CRON_SECRET}`) or manually with POST and the same header. Delivers a bounded
+ * number of due messages, then applies the retention purge. No user session; privileged client only
+ * after the secret check (PERMISSIONS.md "Privileged operations").
+ *
+ * Timing (review MJ-1): no send starts after 25 s; each send is capped at 8 s by the provider, so a run
+ * ends well inside maxDuration (60 s), and the 120 s lease outlives the function.
+ */
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+function logError(event: string, error: unknown) {
+  // Error class only: messages could contain configuration details.
+  console.error(JSON.stringify({ event, error: error instanceof Error ? error.name : 'unknown' }));
+}
+
+async function handle(request: NextRequest) {
+  if (!isAuthorizedCronRequest(request.headers.get('authorization'), process.env.CRON_SECRET)) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: NO_STORE });
+  }
+  let repository;
+  try {
+    repository = createOutboxRepository();
+  } catch (error) {
+    logError('email.outbox.error', error);
+    return NextResponse.json({ error: 'internal_error' }, { status: 500, headers: NO_STORE });
+  }
+
+  let summary: DrainSummary | null = null;
+  let drainFailed = false;
+  try {
+    summary = await createEmailService(repository).drainOutbox({
+      maxMessages: 25,
+      batchSize: 3,
+      timeBudgetMs: 25_000,
+    });
+  } catch (error) {
+    drainFailed = true;
+    logError('email.outbox.error', error);
+  }
+
+  // Retention runs even when delivery failed (MN-8).
+  let purged: number | null = null;
+  try {
+    purged = await repository.purgeExpired();
+  } catch (error) {
+    logError('email.outbox.purge_error', error);
+  }
+
+  if (drainFailed)
+    return NextResponse.json({ error: 'internal_error', purged }, { status: 500, headers: NO_STORE });
+  return NextResponse.json({ ok: true, ...summary, purged }, { headers: NO_STORE });
+}
+
+export const GET = handle;
+export const POST = handle;

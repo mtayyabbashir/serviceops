@@ -11,6 +11,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - Database-enforced rules: branch opening hours, no overlapping shifts or leave, one date roster per person per date, no approving your own leave, branch-scoped managers; audited and rate-limited database functions.
   - Availability building block (working windows in Asia/Karachi) in TypeScript and SQL for booking (FEAT-014).
 
+- 2026-11-25 · **FEAT-009 Activity & audit log viewer (Wave 1)**:
+  - Activity & audit screen (ported from the prototype) for `audit.view` holders: 50-event pages, filters (Asia/Karachi dates, type, outcome, person), search, readable labels and names, details dialog with masked values.
+  - Server-side CSV export of the current filter: permission-checked, rate-limited (10/hour), capped at 10,000 rows, formula-injection safe, and recorded as `audit.exported` in the same transaction.
+- 2026-11-25 · **FEAT-007 Email platform (Wave 1)**:
+  - Transactional outbox in the database: idempotent queueing, leased delivery that never sends twice, retries with backoff (1 m … 6 h), audited final failures, 180-day retention; template variables deleted once sent.
+  - EmailService with Resend (HTTP API), Mailpit (local), console and fake providers; escaped system-notice and invitation templates.
+  - Worker route for Vercel Cron (secret-protected, daily on Hobby) and a Resend webhook route with Svix signature checks, replay protection, delivery status and a suppression list.
+  - Recipient allow-list that fails closed, so staging can't email real people.
+  - Review hardening: no resend outside the provider's idempotency window, webhook/worker race closed, tenant-aware idempotency, column-level read access, explicit allow-all switch, erasure function.
+
 - 2026-11-25 · **FEAT-008a Platform admin bootstrap & console (Wave 1)**:
   - `pnpm bootstrap:platform-admin`: one-time, audited creation of the first platform admin (no passwords handled).
   - Platform console (ported from the prototype): overview, Business directory with owners, branches, team, plan and status.
