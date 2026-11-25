@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-013 Customers (Wave 2)**:
+  - Customers page ported from the prototype: stats, search by name, number or email, segment and status filters, profile, add and edit, archive and restore.
+  - Pakistani phone numbers stored in one format (+92…); families can share a number, and the same person on the same number is caught as a duplicate.
+  - Customer lookup for booking-only roles: name and masked phone only, rate-limited and audited, with inline creation.
+  - Audited, rate-limited CSV export (no internal notes, spreadsheet-formula safe) and irreversible erasure of personal data (two-step verification required).
+
 - 2026-11-25 · **FEAT-008a Platform admin bootstrap & console (Wave 1)**:
   - `pnpm bootstrap:platform-admin`: one-time, audited creation of the first platform admin (no passwords handled).
   - Platform console (ported from the prototype): overview, Business directory with owners, branches, team, plan and status.

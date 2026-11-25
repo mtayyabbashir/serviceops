@@ -80,7 +80,7 @@ stateDiagram-v2
 | ID       | Rule                                                                                                                   | Status |
 | -------- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
 | BR-CU-01 | Name and a valid phone are required. Several customers may share a phone number (families); each is a separate record. | O      |
-| BR-CU-02 | Phone numbers are normalized (`+92`/`0092` → `0…`) for matching.                                                       | O      |
+| BR-CU-02 | Phone numbers are normalized (`+92`/`0092`/`0…` → one stored form, E.164 `+92…` since FEAT-013 D13-2) for matching.    | O      |
 | BR-CU-03 | Marketing messages only go to opted-in customers.                                                                      | O      |
 | BR-CU-04 | Customer search returns minimal fields for booking-only roles; it is rate-limited and audited.                         | P      |
 

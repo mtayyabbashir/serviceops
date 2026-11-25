@@ -147,7 +147,9 @@ test.describe('FEAT-013 customers', () => {
     await add.getByLabel('Full name').fill(name);
     await add.getByLabel('Mobile number').fill('0300 1110001');
     await add.getByRole('button', { name: 'Create record' }).click();
-    await expect(add.getByRole('alert')).toContainText('This phone number already belongs to another customer.');
+    await expect(add.getByRole('alert')).toContainText(
+      'This phone number already belongs to another customer.',
+    );
     await expect(add.getByRole('alert')).toContainText('Ali Raza');
     await add.getByRole('button', { name: 'Save as a separate customer' }).click();
     await expect(add).toBeHidden();
@@ -220,7 +222,9 @@ test.describe('FEAT-013 customers', () => {
   }) => {
     await openCustomers(page, PERSONA.provider);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Customer lookup');
-    await expect(page.getByRole('button', { name: 'Add new customer without leaving booking' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add new customer without leaving booking' })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole('link', { name: 'Customers' })).toHaveCount(0);
   });
 });

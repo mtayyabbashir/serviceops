@@ -141,7 +141,7 @@ Sensitive writes (`memberships`, `membership_roles`, `invitations`, `roles`, `au
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Catalog    | `services`, `resources`                                                                                                                      | price `bigint` paisa; `resource_type` check                                                                                                                                     |
 | Workforce  | `staff_members` (optional `membership_id`, because not every provider has a login), `staff_weekly_shifts`, `roster_shifts`, `leave_requests` | `unique (staff_id, date)` on roster; break within shift                                                                                                                         |
-| Customers  | `customers`                                                                                                                                  | `phone_normalized` indexed, **not unique** (BR-CU-01); `pg_trgm` index for name search                                                                                          |
+| Customers  | `customers` (FEAT-013)                                                                                                                       | `phone_e164` (+92…) indexed, **not unique** alone (BR-CU-01); unique per tenant on phone + normalised name (D13-1); `pg_trgm` index for name search; writes only via RPCs       |
 | Scheduling | `appointments` (`starts_at`, `ends_at`, `blocked_until` = end + buffer), `appointment_resources`, `appointment_status_history`               | `exclude using gist (staff_id with =, tstzrange(starts_at, blocked_until) with &&) where status not in ('cancelled','no_show')`; the same for resources (requires `btree_gist`) |
 | Billing    | `invoices`, `payments`, `refunds`                                                                                                            | `unique (tenant_id, receipt_reference)`; balance checks under `select … for update`                                                                                             |
 | Packages   | `packages`, `customer_entitlements`, `entitlement_usages`                                                                                    | `check (remaining >= 0)`                                                                                                                                                        |
@@ -152,10 +152,11 @@ Sensitive writes (`memberships`, `membership_roles`, `invitations`, `roles`, `au
 
 ## 8. Data retention (proposed defaults; Product Owner to confirm)
 
-| Data                        | Retention                                                |
-| --------------------------- | -------------------------------------------------------- |
-| Audit events                | 2 years, then archive or delete                          |
-| Email messages / events     | 180 days (metadata only; bodies are not stored)          |
-| Expired/revoked invitations | 90 days after final status, then token hash nulled       |
-| Rate-limit rows             | 24 hours                                                 |
-| Deactivated memberships     | Kept for audit; profile PII erasable on verified request |
+| Data                        | Retention                                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audit events                | 2 years, then archive or delete                                                                                                              |
+| Email messages / events     | 180 days (metadata only; bodies are not stored)                                                                                              |
+| Expired/revoked invitations | 90 days after final status, then token hash nulled                                                                                           |
+| Rate-limit rows             | 24 hours                                                                                                                                     |
+| Deactivated memberships     | Kept for audit; profile PII erasable on verified request                                                                                     |
+| Customers                   | Kept while the business is active; archived, not deleted; erased on verified request by anonymisation (`anonymise_customer`, FEAT-013 D13-4) |

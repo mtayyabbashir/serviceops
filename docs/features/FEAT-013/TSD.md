@@ -1,0 +1,41 @@
+# FEAT-013: Technical Specification
+
+- **Migration** `20261125190805_feat013_customers.sql` (forward-only; adds `pg_trgm`).
+- **Table `public.customers`** columns:
+  - `tenant_id` (FK tenants), `full_name` (2–120, no control characters), `name_normalized` (generated).
+  - `phone_e164` (`^\+92[1-9][0-9]{8,9}$`; null only when anonymised), `email` (citext).
+  - `segment`, `tags text[]` (at most 10 × 30 characters), `notes` (at most 2000).
+  - `marketing_opt_in` + `marketing_opt_in_at` (a check requires both or neither).
+  - `preferred_branch_id` (composite FK `(tenant_id, preferred_branch_id)` → branches).
+  - `status` (`active | archived | anonymised`), `archived_at`, `anonymised_at`, `created_by`, `updated_by`, `version`, timestamps.
+  - `unique (tenant_id, id)` for future composite FKs, and a check that anonymised rows hold no personal data.
+  - Indexes: unique `(tenant_id, phone_e164, name_normalized)` (D13-1); `(tenant_id, phone_e164 text_pattern_ops)` for prefix search; GIN trigram on `name_normalized`; `(tenant_id, created_at desc)`; `(tenant_id, preferred_branch_id)`.
+  - RLS: `customers_select` = `tenant_id in private.tenant_ids_with_permission('customer.view')`, plus the restrictive `customers_mfa_satisfied`. There are no insert/update/delete policies, and `authenticated` has SELECT only.
+- **Private helpers:** `normalize_pk_phone` (mirrored by `src/modules/customers/phone.ts`), `mask_pk_phone`, `customer_tags_valid`, `customer_clean_tags`, `customer_validate` and `customer_phone_matches` (definer, minimal fields, not executable by API roles).
+- **RPCs** are `security definer` with `search_path = ''`, executable by `authenticated` and on the reviewed guard list. Errors are `P0001` with a stable key.
+  - `search_customers(p_tenant_id, p_query)` → `table(id, full_name, phone_masked)`.
+    - Needs `customer.search_minimal` or `customer.view`.
+    - Keys: `forbidden`, `invalid_query`, `query_too_short`, `rate_limited`.
+    - Audit: `customer.searched` `{mode, results}`.
+  - `create_customer(p_tenant_id, p_full_name, p_phone, p_email, p_segment, p_tags, p_notes, p_marketing_opt_in, p_preferred_branch_id, p_confirm_shared_phone)` → jsonb `{status: created|duplicate|phone_in_use, customer|matches}`.
+    - Needs `customer.create`; without `customer.view`, minimal fields only (`minimal_fields_only`).
+    - Limit: 200 writes per hour.
+    - Audit: `customer.created` `{mode, shared_phone, marketing_opt_in}`.
+  - `update_customer(p_customer_id, p_expected_version, …fields, p_confirm_shared_phone)` → jsonb `{status: updated|unchanged|duplicate|phone_in_use}`.
+    - Needs `customer.update` in the row's tenant.
+    - Keys: `customer_archived`, `customer_anonymised`, `customer_version_conflict`.
+    - Audit: `customer.updated` `{fields[], marketing_opt_in?}`.
+  - `set_customer_status(p_customer_id, p_status, p_expected_version)`: archive or restore with `customer.update`; audit `customer.archived|restored`.
+  - `anonymise_customer(p_customer_id, p_expected_version)`: needs `customer.delete` and `session_aal() = 'aal2'` (`mfa_required`); 20 per hour; audit `customer.anonymised` `{previous_status}`.
+  - `export_customers(p_tenant_id, p_include_archived)` → rows without notes.
+    - Needs `customer.export` (high privilege → aal2 under D-07 via the helpers).
+    - Limits: 5 per hour per user and tenant; at most 10,001 rows.
+    - Audit: `customer.exported` `{rows, truncated, include_archived}`.
+  - **Why definer:** the table has no API write privileges. These functions are the only write path; in one transaction they normalise phones, apply duplicate rules and versioning, enforce rate limits and audit. Search is definer so booking-only roles never get read access to the table.
+- **App:** `src/modules/customers/`
+  - `phone.ts`, `csv.ts`, `schema.ts` (Zod), `errors.ts`, `types.ts` (safe for client components).
+  - `repository.ts`: server-only, user-scoped client; exports `searchCustomersMinimal` and `createCustomerInline` for FEAT-014.
+  - `actions.ts`: Server Actions (Zod → `getUser()` → `getWorkspace` → RPC). Refused erasures and exports are recorded through `recordAccessDenied`.
+  - Page `src/app/app/[tenant]/customers/page.tsx` calls `requireWorkspace`. With `customer.view` it renders `CustomersManager`; otherwise, with `customer.search_minimal`, `CustomerLookup`; otherwise the no-access page.
+  - Components: `CustomersManager`, `CustomerPicker` (reusable), `CustomerLookup`.
+- **Directory search** uses RLS plus a PostgREST `or` filter (`directorySearchFilter`, unit-tested). The value is reduced to letters, digits, spaces and `. @ ' + -`, then quoted.
