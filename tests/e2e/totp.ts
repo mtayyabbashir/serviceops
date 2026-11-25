@@ -1,0 +1,20 @@
+import { createHmac } from 'node:crypto';
+
+/** RFC 6238 TOTP (SHA-1, 6 digits, 30 s): the test's stand-in for an authenticator app. */
+export function totp(base32Secret: string, at = Date.now(), stepSeconds = 30) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = base32Secret.replace(/=+$/, '').replace(/\s+/g, '').toUpperCase();
+  let bits = '';
+  for (const ch of clean) {
+    const v = alphabet.indexOf(ch);
+    if (v < 0) throw new Error('invalid base32 secret');
+    bits += v.toString(2).padStart(5, '0');
+  }
+  const bytes = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / stepSeconds)));
+  const hmac = createHmac('sha1', bytes).update(counter).digest();
+  const offset = hmac[hmac.length - 1]! & 0x0f;
+  const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return code.toString().padStart(6, '0');
+}

@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-003 Authentication (Wave 1)**:
+  - Login and logout with httpOnly sessions, a nonce CSP and safe redirects.
+  - Rate-limited, audited sign-in.
+  - Real workspaces from memberships, with choose-business, account-unavailable and no-access states.
+  - Password recovery: scanner-safe links, 6-digit codes, a password-changed notice, and all other sessions ended.
+  - Profile and change password.
+  - TOTP two-step verification with a mandatory gate for high-privilege roles (D-07).
+
 - 2026-11-25 · **FEAT-002 Tenancy & database foundation (Wave 1)**:
   - Tenants, branches, profiles, platform admins, memberships, a 45-code permission catalogue, 6 system roles, role assignments, an append-only audit log and a rate limiter.
   - Branch-aware RLS with live membership checks.

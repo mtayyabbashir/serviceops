@@ -18,6 +18,8 @@ export async function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set('x-nonce', nonce);
     headers.set('content-security-policy', csp);
+    // Lets server layouts know the current path (used for the admin MFA gate); not used for access.
+    headers.set('x-pathname', request.nextUrl.pathname);
     return headers;
   };
   let response = NextResponse.next({ request: { headers: withNonce() } });

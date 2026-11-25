@@ -19,6 +19,14 @@ export default async function globalSetup() {
     await client.query(
       "update auth.users set recovery_sent_at = null where email like 'recovery.%@elmwood.test'",
     );
+    // Dedicated MFA / change-password test accounts start each run without factors and with the seed
+    // password (those tests change both).
+    await client.query(
+      "delete from auth.mfa_factors where user_id in (select id from auth.users where email like 'mfa.%@elmwood.test')",
+    );
+    await client.query(
+      "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')) where email like 'password.%@elmwood.test'",
+    );
   } finally {
     await client.end().catch(() => {});
   }

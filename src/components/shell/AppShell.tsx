@@ -227,6 +227,9 @@ export function AppShell({
                 <span>{user.email}</span>
               </div>
               <div className="role-section" />
+              <Link className="popover-item" role="menuitem" href={`${base}/profile`}>
+                <Icon name="settings" size={15} /> My profile &amp; security
+              </Link>
               {canSwitchBusiness ? (
                 <Link className="popover-item" role="menuitem" href="/select-organization">
                   <Icon name="building" size={15} /> Switch business

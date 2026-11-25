@@ -1,8 +1,10 @@
+import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { WORKSPACE_NAVIGATION, filterNavigation } from '@/modules/access/navigation';
-import { getMyWorkspaces, getWorkspace, requireClaims } from '@/modules/tenancy/context';
+import { adminMfaEnforced, holdsHighPrivilege, mfaGate } from '@/modules/identity/mfa-policy';
+import { getAssurance, getMyWorkspaces, getWorkspace, requireClaims } from '@/modules/tenancy/context';
 
 export default async function TenantLayout({
   children,
@@ -20,6 +22,18 @@ export default async function TenantLayout({
     if (mine && !mine.canAccess) redirect('/account/unavailable');
     notFound();
   }
+  // Second sign-in step, and mandatory MFA for high-privilege roles (D-07). Profile stays reachable
+  // so people can set up their authenticator.
+  const path = (await headers()).get('x-pathname') ?? `/app/${slug}`;
+  const gate = mfaGate({
+    ...(await getAssurance()),
+    highPrivilege: holdsHighPrivilege(workspace.permissions),
+    enforced: adminMfaEnforced(),
+    onSecurityPage: path === `/app/${slug}/profile`,
+  });
+  if (gate === 'challenge') redirect(`/login/mfa?next=${encodeURIComponent(path)}`);
+  if (gate === 'setup') redirect(`/app/${slug}/profile?mfa=required`);
+
   const navigation = filterNavigation(WORKSPACE_NAVIGATION, workspace.permissions);
   const pageTitles = Object.fromEntries(navigation.flatMap((g) => g.items.map((i) => [i.id, i.title])));
   const workspaceCount = (await getMyWorkspaces()).filter((w) => w.canAccess).length;

@@ -43,7 +43,12 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   }
 
   await recordAuthEvent('auth.login', 'success', { userId: data.user.id });
-  redirect(safeNextPath(next));
+  const destination = safeNextPath(next);
+  // People with an authenticator must pass the second step before reaching the workspace.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2')
+    redirect(`/login/mfa?next=${encodeURIComponent(destination)}`);
+  redirect(destination);
 }
 
 /** FR-003-09: POST-only sign-out of this browser session. */

@@ -68,17 +68,17 @@ Notes:
 
 All use the password `ServiceOps-local-1` (local-only; the seed never runs on staging or production). Emails use the reserved `.test` domain.
 
-| Email                      | Persona                                                            |
-| -------------------------- | ------------------------------------------------------------------ |
-| `platform@serviceops.test` | Platform admin (needs MFA/aal2 for platform access)                |
-| `owner@elmwood.test`       | Business Admin, Elmwood Dental Studio                              |
-| `reception@elmwood.test`   | Receptionist, Elmwood DHA Phase 5                                  |
-| `provider@elmwood.test`    | Service Provider, Elmwood DHA Phase 5                              |
-| `booking@elmwood.test`     | Mobile Booking Agent, Elmwood DHA Phase 5                          |
-| `suspended@elmwood.test`   | Suspended member of Elmwood                                        |
-| `owner@aura.test`          | Business Admin, Aura Skin & Wellness                               |
-| `multi@serviceops.test`    | Receptionist at Elmwood Gulberg **and** Cashier at Aura Johar Town |
-| `owner@momentum.test`      | Business Admin, Momentum Physio (trial)                            |
+| Email                                  | Persona                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `platform@serviceops.test`             | Platform admin (needs MFA/aal2 for platform access)                                               |
+| `owner@elmwood.test`                   | Business Admin, Elmwood Dental Studio                                                             |
+| `reception@elmwood.test`               | Receptionist, Elmwood DHA Phase 5                                                                 |
+| `provider@elmwood.test`                | Service Provider, Elmwood DHA Phase 5                                                             |
+| `booking@elmwood.test`                 | Mobile Booking Agent, Elmwood DHA Phase 5                                                         |
+| `suspended@elmwood.test`               | Suspended member of Elmwood                                                                       |
+| `owner@aura.test`                      | Business Admin, Aura Skin & Wellness                                                              |
+| `multi@serviceops.test`                | Receptionist at Elmwood Gulberg **and** Cashier at Aura Johar Town                                |
+| `owner@momentum.test`                  | Business Admin, Momentum Physio (trial)                                                           |
 | `recovery.*@elmwood.test` (4 accounts) | Receptionists reserved for automated password-recovery tests (their passwords change during runs) |
 
 ## 4. Data separation rules

@@ -34,6 +34,13 @@ export async function requireClaims(nextPath = '/app') {
   return claims;
 }
 
+/** Session assurance (aal1/aal2) and whether an authenticator is set up (nextLevel aal2). */
+export const getAssurance = cache(async () => {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  return { currentLevel: data?.currentLevel ?? null, nextLevel: data?.nextLevel ?? null };
+});
+
 export const getMyWorkspaces = cache(async (): Promise<WorkspaceSummary[]> => {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc('my_workspaces');
