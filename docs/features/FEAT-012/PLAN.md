@@ -7,4 +7,5 @@
 5. [x] Roster page port (weekly grid, hours modal, date roster, leave list/approvals, staff profiles).
 6. [x] E2E `roster.spec.ts` (desktop + mobile, axe); global-setup cleanup; e2e-docker env passthrough.
 7. [x] Docs, traceability, changelog, PLAN line.
-8. [ ] Independent Stage 8 review (reviewer subagent), then PR.
+8. [x] Independent Stage 8 review (reviewer subagent); findings fixed in a forward migration.
+9. [ ] PR and merge.

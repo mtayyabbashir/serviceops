@@ -1,15 +1,15 @@
 # FEAT-012: Verification (local, 2026-11-25)
 
-Local stack `serviceops_f012` (ports +6000), app on 3700, after merging `origin/main` (FEAT-007, FEAT-009, FEAT-010).
+Local stack `serviceops_f012` (ports +6000), app on 3700, after merging `origin/main` (FEAT-007, FEAT-009, FEAT-010) and applying the Stage 8 fixes.
 
-| Command                                        | Result                                                                       |
-| ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| `pnpm lint`                                    | clean                                                                        |
-| `pnpm typecheck`                               | clean                                                                        |
-| `pnpm test`                                    | 18 files, 255 tests passed (FEAT-012: staff-availability 27, staff-schema 8) |
-| `pnpm test:db`                                 | 15 files, 551 assertions passed (FEAT-012: `090_staff_rosters_leave` 91)     |
-| E2E `roster.spec.ts` (desktop + mobile)        | 8 passed                                                                     |
-| Full E2E (`scripts/e2e-docker.sh`, reuse host) | 132 passed, 12 skipped, 0 failed (7.6 min)                                   |
+| Command                                        | Result                                                                                          |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                    | clean                                                                                           |
+| `pnpm typecheck`                               | clean                                                                                           |
+| `pnpm test`                                    | 18 files, 257 tests passed (FEAT-012: staff-availability 29 incl. 2 SQL-parity, staff-schema 7) |
+| `pnpm test:db`                                 | 15 files, 569 assertions passed (FEAT-012: `090_staff_rosters_leave` 109)                       |
+| E2E `roster.spec.ts` (desktop + mobile)        | 8 passed                                                                                        |
+| Full E2E (`scripts/e2e-docker.sh`, reuse host) | 132 passed, 12 skipped, 0 failed (6.3 min), rerun after the review fixes                        |
 
 Skipped (by the specs themselves, project-specific): 4 mobile-menu tests on desktop, 6 email-platform tests and 1 platform suspend test on mobile, 1 desktop-sidebar test on mobile. Local-only setup needed for parallel stacks: `MAILPIT_URL=http://127.0.0.1:60324` in `.env.local` (the app's Mailpit provider defaults to 54324), and `E2E_PORT`/`E2E_DB_URL`/`E2E_MAILPIT_URL` for the runner.
 
@@ -25,3 +25,17 @@ Afterwards the function bodies were checked to be the migration's originals.
 ## Manual
 
 Screenshots of the roster page (desktop and mobile) and the edit-hours dialog reviewed against the prototype layout; no regressions spotted.
+
+## Stage 8 independent review (reviewer subagent)
+
+| ID  | Finding                                                                                         | Fix                                                                                                                                            | Evidence                    |
+| --- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| M1  | Manager approves own leave via unlink → decide → relink                                         | `member_self_link`, `member_change_has_leave`, decide refuses `requested_by = caller`, membership ids in audit metadata                        | pgTAP 090 "M1" (4 cases)    |
+| m1  | One rate-limit key for request/decide/cancel                                                    | `leave.request` 30/h, `leave.decide` 120/h, `leave.cancel` 120/h                                                                               | migration                   |
+| m2  | TS merges touching windows, SQL did not                                                         | SQL merges touching/overlapping windows per branch (gaps-and-islands)                                                                          | pgTAP + unit "parity" cases |
+| m3  | Cancel wiped `decided_at`                                                                       | constraint relaxed; cancel keeps the decision record                                                                                           | pgTAP 090 "m3"              |
+| m4  | Removing a branch deleted past date exceptions                                                  | exceptions reference the branch directly; only future ones are deleted                                                                         | pgTAP 090 "m4" (2 cases)    |
+| m5  | Decisions on past leave / inactive staff                                                        | `leave_in_past`, `staff_inactive`                                                                                                              | pgTAP 090 "m5" (2 cases)    |
+| m6  | Rate-limit disclosure                                                                           | SECURITY_REVIEW states refused calls don't consume the limit                                                                                   | docs                        |
+| m7  | Relinking exposed earlier leave reasons                                                         | relinking refused while the profile has leave history                                                                                          | pgTAP 090 "m7"              |
+| nit | Time zones, 24:00, no-op saves, inactive week, suspended branch, 500 rows, Approve confirmation | "today" from `tenants.time_zone`; 23:59 limit in DB; no-op skips version/audit; `staff_inactive`; documented; truncation notes; Approve dialog | pgTAP, E2E roster           |

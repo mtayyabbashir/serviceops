@@ -1,6 +1,13 @@
 # FEAT-012: Security review (Stage 4 design + self-review of the code)
 
-Independent Stage 8 review: **pending** (to be done by a separate reviewer before merge).
+Independent Stage 8 review: **done** by an independent reviewer subagent (no blockers, 1 major, 7 minor, nits). All fixed in `20261125224041_feat012_review_hardening.sql` and the app; record in `VERIFICATION.md`.
+
+## Stage 8 findings and residual risks
+
+- **M1 (fixed):** self-approval via unlink → decide → relink. Now: nobody links or unlinks their own membership (`member_self_link`); a profile with any leave history keeps its link (`member_change_has_leave`, which also closes m7: a newly linked person can't see earlier leave reasons); nobody decides a request they filed; audit records `membership_id` and `previous.membership_id`. pgTAP covers the exact sequence.
+- **Residual (accepted, audit oversight):** a manager with `staff.manage` + `leave.approve` can create a second, _unlinked_ profile for themselves (e.g. under another name), file leave for it on behalf, and have it approved by **another** approver; they cannot approve it themselves (requested_by rule). The database cannot tell that an unlinked profile is "really" the manager. Mitigation: every profile creation and leave request is audited with the actor; admins should review `staff.profile.created` / `leave.requested` with `on_behalf = true` in Activity & audit.
+- **Rate limits (m1, m6):** separate keys `leave.request` 30/h, `leave.decide` 120/h, `leave.cancel` 120/h, `staff.write` 120/h, `roster.write` 240/h. Counters live in the same transaction, so **refused calls roll back their increment and are not counted** (only successful writes consume the limit); refused attempts are also not audited.
+- **Suspended branches:** grants at a suspended branch confer nothing, so people who work only at a suspended branch can be managed only by business-wide holders (Business Admin).
 
 | STRIDE / threat                                           | Mitigation                                                                                                                                                                               | Test                                                |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -17,4 +24,4 @@ Independent Stage 8 review: **pending** (to be done by a separate reviewer befor
 | Repudiation (R)                                           | audit events for every write, in the same transaction.                                                                                                                                   | pgTAP 090, E2E audit queries                        |
 | Input injection (T)                                       | Zod on the server, typed RPC parameters, jsonb parsed with casts; React escapes output.                                                                                                  | unit staff-schema                                   |
 
-Residual: refused attempts are not audited (the refusal rolls back) and are counted only by the rate limiter for successful writes (unlike role changes, which use the admin client); acceptable for non-privileged workforce data. Weekly hours have no optimistic version (last write wins per branch week). Branch opening hours changed later (FEAT-010) are not re-validated against existing shifts.
+Residual: refused attempts are not audited (the refusal rolls back) and do not consume the rate limit, which counts successful writes only (unlike role changes, which use the admin client); acceptable for non-privileged workforce data. Weekly hours have no optimistic version (last write wins per branch week). Branch opening hours changed later (FEAT-010) are not re-validated against existing shifts.
