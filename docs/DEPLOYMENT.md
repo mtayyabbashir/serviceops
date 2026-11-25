@@ -13,15 +13,15 @@
 
 ## 3. CI pipeline (GitHub Actions, built in Phase 3)
 
-| Job        | Steps                                                                                                                                                                     | Blocks merge        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `quality`  | `pnpm install --frozen-lockfile`, Prettier check, ESLint, `tsc --noEmit`, Vitest (unit, coverage), `next build`                                                           | yes                 |
-| `db`       | Start the Supabase local stack (Docker on runner), apply migrations from scratch, `supabase test db` (pgTAP: schema, RLS, RPC), check that generated types are up to date | yes                 |
-| `e2e`      | Build + start app against the local stack, Playwright (auth, invitation, RBAC, visual regression vs baseline), with Mailpit for email assertions                          | yes                 |
-| `gitleaks` | Secret scan of the diff/history                                                                                                                                           | yes                 |
-| `codeql`   | JS/TS static analysis                                                                                                                                                     | yes (high/critical) |
-| `audit`    | `pnpm audit --prod --audit-level=high`                                                                                                                                    | yes                 |
-| Dependabot | Weekly npm + actions updates                                                                                                                                              | —                   |
+| Job        | Steps                                                                                                                                                                     | Blocks merge |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `quality`  | `pnpm install --frozen-lockfile`, Prettier check, ESLint, `tsc --noEmit`, Vitest (unit, coverage), `next build`                                                           | yes          |
+| `db`       | Start the Supabase local stack (Docker on runner), apply migrations from scratch, `supabase test db` (pgTAP: schema, RLS, RPC), check that generated types are up to date | yes          |
+| `e2e`      | Build + start app against the local stack, Playwright (auth, invitation, RBAC, visual regression vs baseline), with Mailpit for email assertions                          | yes          |
+| `gitleaks` | Secret scan of the diff/history                                                                                                                                           | yes          |
+| `codeql`   | JS/TS static analysis (security-extended). No dashboard upload (private repos need paid GitHub Code Security); the job fails on any finding and attaches the SARIF report | yes          |
+| `audit`    | `pnpm audit --prod --audit-level=high`                                                                                                                                    | yes          |
+| Dependabot | Weekly npm + actions updates                                                                                                                                              | —            |
 
 Workflow hardening: `permissions: contents: read` by default; third-party actions pinned to a commit SHA; no secrets needed for PR jobs (the local stack uses generated local keys); `pull_request` (not `pull_request_target`) for untrusted code.
 

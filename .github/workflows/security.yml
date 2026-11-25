@@ -32,11 +32,10 @@ jobs:
     name: codeql
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Private repositories need GitHub Advanced Security (Code Security) for CodeQL uploads.
     permissions:
       actions: read
       contents: read
-      security-events: write
+      security-events: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -45,7 +44,25 @@ jobs:
         with:
           languages: javascript-typescript
           queries: security-extended
+      # Private repositories need the paid GitHub Code Security add-on to upload results to the
+      # code-scanning dashboard. Instead: analyze without uploading, fail on any finding, and keep the
+      # SARIF report as an artifact. (Switch to upload once Code Security is enabled, if ever approved.)
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          upload: never
+          output: codeql-results
+      - name: Fail on CodeQL findings
+        run: |
+          count=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
+          echo "CodeQL findings: $count"
+          jq -r '.runs[].results[] | "- \(.ruleId): \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' codeql-results/*.sarif
+          test "$count" -eq 0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: codeql-sarif
+          path: codeql-results/
+          retention-days: 14
 
   audit:
     name: audit

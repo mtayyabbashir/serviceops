@@ -13,4 +13,4 @@
 
 An independent reviewer agent reviewed the working tree (findings and fixes in VERIFICATION.md). Its two blockers (CI formatting of `next-env.d.ts`; ineffective function-privilege revoke) were confirmed by reproduction and fixed.
 
-Residual: CSP is deferred to FEAT-003 (A2). The CI workflows have not run on GitHub yet (no repository connected). CodeQL on a private repository requires GitHub Code Security.
+Residual: CSP is deferred to FEAT-003 (A2). The CI workflows have not run on GitHub yet (no repository connected). CodeQL runs without uploading to GitHub's code-scanning dashboard (that needs the paid Code Security add-on on private repositories); the job fails on any finding and keeps the SARIF report as an artifact.
