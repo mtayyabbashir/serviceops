@@ -14,4 +14,4 @@ Reference: docs/DATABASE.md, docs/PERMISSIONS.md.
 5. pgTAP tests in `supabase/tests/`: for each table × command, at least one allowed persona and one denied persona, **plus cross-tenant denial**. Use helper functions to impersonate users (set `request.jwt.claims`, `role authenticated`).
 6. Run `pnpm db:reset` (local only) then `pnpm test:db`; regenerate types with `pnpm db:types`.
 7. Document new tables/functions in docs/DATABASE.md and permissions in docs/PERMISSIONS.md.
-Never run reset/push against a remote project without explicit approval.
+   Never run reset/push against a remote project without explicit approval.

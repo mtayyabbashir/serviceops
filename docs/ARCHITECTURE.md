@@ -1,4 +1,4 @@
-# Target Architecture (proposed, waiting for approval)
+# Target Architecture (approved 2026-11-25)
 
 Covers the system, frontend and backend architecture in one place, so there is a single source of truth instead of separate frontend and backend documents. Decisions are recorded in [decisions/](decisions/).
 
@@ -30,20 +30,20 @@ flowchart LR
 
 ## 3. Technology decisions
 
-| Layer | Choice | Why | ADR |
-|---|---|---|---|
-| Web framework | **Next.js 16 (App Router) + TypeScript (strict)** | Official Supabase SSR support with httpOnly cookies, first-class on Vercel, server-side code for privileged operations, testable | ADR-0001 |
-| Styling | **The prototype's `styles.css`, ported as-is** (global CSS + CSS variables), split into files over time | Zero visual drift; no Tailwind/UI-kit rewrite | ADR-0001 |
-| Backend | Same Next.js app: Server Actions and Route Handlers call domain services; transactional rules live in PostgreSQL functions | No separate API server to host; one deployment | ADR-0002 |
-| Database | Supabase PostgreSQL, RLS on every exposed table, migrations in `supabase/migrations` | Confirmed stack | ADR-0003 |
-| Auth | Supabase Auth (email + password, TOTP MFA), `@supabase/ssr`, `getClaims()` for routing and `getUser()` for sensitive checks | Confirmed stack; current official guidance | ADR-0003 |
-| Invitations | Application invitation record + Supabase-issued session at acceptance | Supabase invite links expire with the global OTP setting (1 h default) and fail for existing users | ADR-0004 |
-| Email | Supabase Auth → Resend SMTP; application email → Resend API through an `EmailProvider` interface + Postgres outbox | Confirmed stack; durable retries without a queue vendor | ADR-0005 |
-| Validation | Zod schemas shared by forms and server | One schema per contract | — |
-| Rate limiting | PostgreSQL-backed fixed-window limiter (RPC) for application actions; Supabase Auth's built-in limits for auth endpoints | Works serverless, no new vendor. Upstash Redis is the upgrade path if load requires it | ADR-0006 |
-| Jobs | Postgres outbox + Vercel Cron (Pro: per minute) + immediate attempt after commit | No long-running processes in request handlers | ADR-0005 |
-| Testing | Vitest (unit), pgTAP via `supabase test db` (DB/RLS), Playwright (E2E + visual regression vs baseline) | See [TESTING.md](TESTING.md) | — |
-| Package manager | pnpm (none existed; pnpm is fast and lockfile-strict) | Low-risk choice, documented | — |
+| Layer           | Choice                                                                                                                      | Why                                                                                                                              | ADR      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Web framework   | **Next.js 16 (App Router) + TypeScript (strict)**                                                                           | Official Supabase SSR support with httpOnly cookies, first-class on Vercel, server-side code for privileged operations, testable | ADR-0001 |
+| Styling         | **The prototype's `styles.css`, ported as-is** (global CSS + CSS variables), split into files over time                     | Zero visual drift; no Tailwind/UI-kit rewrite                                                                                    | ADR-0001 |
+| Backend         | Same Next.js app: Server Actions and Route Handlers call domain services; transactional rules live in PostgreSQL functions  | No separate API server to host; one deployment                                                                                   | ADR-0002 |
+| Database        | Supabase PostgreSQL, RLS on every exposed table, migrations in `supabase/migrations`                                        | Confirmed stack                                                                                                                  | ADR-0003 |
+| Auth            | Supabase Auth (email + password, TOTP MFA), `@supabase/ssr`, `getClaims()` for routing and `getUser()` for sensitive checks | Confirmed stack; current official guidance                                                                                       | ADR-0003 |
+| Invitations     | Application invitation record + Supabase-issued session at acceptance                                                       | Supabase invite links expire with the global OTP setting (1 h default) and fail for existing users                               | ADR-0004 |
+| Email           | Supabase Auth → Resend SMTP; application email → Resend API through an `EmailProvider` interface + Postgres outbox          | Confirmed stack; durable retries without a queue vendor                                                                          | ADR-0005 |
+| Validation      | Zod schemas shared by forms and server                                                                                      | One schema per contract                                                                                                          | —        |
+| Rate limiting   | PostgreSQL-backed fixed-window limiter (RPC) for application actions; Supabase Auth's built-in limits for auth endpoints    | Works serverless, no new vendor. Upstash Redis is the upgrade path if load requires it                                           | ADR-0006 |
+| Jobs            | Postgres outbox + Vercel Cron (Pro: per minute) + immediate attempt after commit                                            | No long-running processes in request handlers                                                                                    | ADR-0005 |
+| Testing         | Vitest (unit), pgTAP via `supabase test db` (DB/RLS), Playwright (E2E + visual regression vs baseline)                      | See [TESTING.md](TESTING.md)                                                                                                     | —        |
+| Package manager | pnpm (none existed; pnpm is fast and lockfile-strict)                                                                       | Low-risk choice, documented                                                                                                      | —        |
 
 ## 4. Repository layout (target)
 
@@ -94,6 +94,7 @@ sequenceDiagram
 ```
 
 Rules:
+
 1. **UI never decides security.** Hidden buttons are a convenience. The server re-checks permissions, and RLS re-checks tenancy and permissions.
 2. **User-scoped client by default.** The secret-key client lives in `lib/supabase/admin.ts`, can only be imported server-side, and is used only for operations listed in [PERMISSIONS.md §Privileged operations](PERMISSIONS.md#privileged-operations).
 3. **Transactions in the database.** Multi-row invariants (booking, payment, invitation acceptance, role changes) are PostgreSQL functions that run in one transaction.
@@ -116,10 +117,10 @@ Rules:
 
 ## 8. Non-functional targets (initial)
 
-| Attribute | Target |
-|---|---|
-| p95 page server time | < 500 ms for list pages at 10k rows/tenant |
-| Availability check | < 300 ms p95 |
-| Accessibility | WCAG 2.2 AA on new screens; fix contrast in ported screens |
-| Browser support | Last 2 versions of Chrome, Edge, Safari, Firefox; Android Chrome |
+| Attribute              | Target                                                                     |
+| ---------------------- | -------------------------------------------------------------------------- |
+| p95 page server time   | < 500 ms for list pages at 10k rows/tenant                                 |
+| Availability check     | < 300 ms p95                                                               |
+| Accessibility          | WCAG 2.2 AA on new screens; fix contrast in ported screens                 |
+| Browser support        | Last 2 versions of Chrome, Edge, Safari, Firefox; Android Chrome           |
 | RPO / RTO (production) | 24 h / 4 h on Supabase Pro daily backups; PITR is an optional paid upgrade |

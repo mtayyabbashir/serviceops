@@ -1,0 +1,69 @@
+-- Security guard rails that apply to every migration (docs/DATABASE.md §5, AGENTS.md).
+-- Each guard is a detection query (temporary view). For each one we first prove it CAN fail by
+-- creating a violating object inside a savepoint (negative control), then assert the real schema
+-- has no violations. Everything is rolled back.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(13);
+
+-- Detection queries --------------------------------------------------------------------------
+create temporary view guard_tables_without_rls as
+  select c.relname::text as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity;
+
+create temporary view guard_unsafe_views as
+  select c.relname::text as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public'
+     and (c.relkind = 'm'  -- materialized views bypass RLS: not allowed in public
+          or (c.relkind = 'v' and not exists (
+                select 1 from unnest(coalesce(c.reloptions, '{}')) o
+                 where lower(o) in ('security_invoker=true', 'security_invoker=on', 'security_invoker=1', 'security_invoker=yes'))));
+
+create temporary view guard_definer_without_empty_search_path as
+  select n.nspname || '.' || p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'private') and p.prosecdef
+     and not ('search_path=""' = any (coalesce(p.proconfig, '{}')));
+
+create temporary view guard_anon_access as
+  select 'table ' || c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')
+     and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('anon', c.oid, 'insert')
+          or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete'))
+  union all
+  select 'function ' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute');
+
+-- Negative controls: each guard detects a violation -------------------------------------------
+savepoint probes;
+create table public.guard_probe_t (id int);
+create view public.guard_probe_v as select 1 as x;
+create materialized view public.guard_probe_m as select 1 as x;
+create function public.guard_probe_f() returns int language sql security definer set search_path = public as 'select 1';
+grant select on public.guard_probe_t to anon;
+
+select ok(exists (select 1 from guard_tables_without_rls where name = 'guard_probe_t'), 'control: table without RLS is detected');
+select ok(exists (select 1 from guard_unsafe_views where name = 'guard_probe_v'), 'control: view without security_invoker is detected');
+select ok(exists (select 1 from guard_unsafe_views where name = 'guard_probe_m'), 'control: materialized view in public is detected');
+select ok(exists (select 1 from guard_definer_without_empty_search_path where name = 'public.guard_probe_f'), 'control: definer function with non-empty search_path is detected');
+select ok(exists (select 1 from guard_anon_access where name = 'table guard_probe_t'), 'control: explicit anon table grant is detected');
+rollback to savepoint probes;
+
+-- Baseline migration behaviour: new objects get no anon access by default ---------------------
+savepoint defaults;
+create table public.guard_default_t (id int);
+create function public.guard_default_f() returns int language sql as 'select 1';
+create view public.guard_ok_v with (security_invoker = on) as select 1 as x;
+select ok(not has_table_privilege('anon', 'public.guard_default_t', 'select'), 'default: anon cannot select a new table');
+select ok(not has_function_privilege('anon', 'public.guard_default_f()', 'execute'), 'default: anon cannot execute a new function');
+select ok(not has_function_privilege('authenticated', 'public.guard_default_f()', 'execute'), 'default: functions need an explicit grant even for authenticated');
+select ok(not exists (select 1 from guard_unsafe_views where name = 'guard_ok_v'), 'control: security_invoker = on is accepted');
+rollback to savepoint defaults;
+
+-- The real schema ----------------------------------------------------------------------------
+select is((select array_agg(name order by name) from guard_tables_without_rls), null::text[], 'every table in public has RLS enabled');
+select is((select array_agg(name order by name) from guard_unsafe_views), null::text[], 'every view in public is security_invoker, and there are no materialized views');
+select is((select array_agg(name order by name) from guard_definer_without_empty_search_path), null::text[], 'every SECURITY DEFINER function in public/private sets search_path = empty');
+select is((select array_agg(name order by name) from guard_anon_access), null::text[], 'anon has no table or function access in public/private (exceptions need a reviewed migration and a change here)');
+
+select * from finish();
+rollback;

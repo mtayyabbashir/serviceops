@@ -1,0 +1,9 @@
+prototype/
+docs/baseline/
+pnpm-lock.yaml
+.next/
+supabase/.temp/
+src/styles/prototype.css
+src/lib/supabase/database.types.ts
+next-env.d.ts
+.pnpm-store/

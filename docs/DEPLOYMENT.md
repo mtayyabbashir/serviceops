@@ -7,35 +7,35 @@
 ## 2. GitHub repository settings (manual, Product Owner)
 
 1. Create a **private** repository (e.g. `serviceops`), and push this repo once it's approved.
-2. Settings → Branches → rule for `main`: require PR, 1 approval, required status checks (`ci / quality`, `ci / db`, `ci / e2e`, `security / gitleaks`, `security / codeql`), dismiss stale approvals, block force pushes and deletions.
+2. Settings → Branches → rule for `main`: require PR, 1 approval, required status checks (`ci / quality`, `ci / db`, `ci / e2e`, `security / gitleaks`, `security / codeql`, `security / audit`), dismiss stale approvals, block force pushes and deletions.
 3. Settings → Code security: enable Dependabot alerts + security updates, secret scanning + push protection, CodeQL default setup.
 4. Actions → General: workflow permissions "Read repository contents"; require approval for workflows from outside collaborators.
 
 ## 3. CI pipeline (GitHub Actions, built in Phase 3)
 
-| Job | Steps | Blocks merge |
-|---|---|---|
-| `quality` | `pnpm install --frozen-lockfile`, Prettier check, ESLint, `tsc --noEmit`, Vitest (unit, coverage), `next build` | yes |
-| `db` | Start the Supabase local stack (Docker on runner), apply migrations from scratch, `supabase test db` (pgTAP: schema, RLS, RPC), check that generated types are up to date | yes |
-| `e2e` | Build + start app against the local stack, Playwright (auth, invitation, RBAC, visual regression vs baseline), with Mailpit for email assertions | yes |
-| `gitleaks` | Secret scan of the diff/history | yes |
-| `codeql` | JS/TS static analysis | yes (high/critical) |
-| `audit` | `pnpm audit --prod --audit-level=high` | yes |
-| Dependabot | Weekly npm + actions updates | — |
+| Job        | Steps                                                                                                                                                                     | Blocks merge |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `quality`  | `pnpm install --frozen-lockfile`, Prettier check, ESLint, `tsc --noEmit`, Vitest (unit, coverage), `next build`                                                           | yes          |
+| `db`       | Start the Supabase local stack (Docker on runner), apply migrations from scratch, `supabase test db` (pgTAP: schema, RLS, RPC), check that generated types are up to date | yes          |
+| `e2e`      | Build + start app against the local stack, Playwright (auth, invitation, RBAC, visual regression vs baseline), with Mailpit for email assertions                          | yes          |
+| `gitleaks` | Secret scan of the diff/history                                                                                                                                           | yes          |
+| `codeql`   | JS/TS static analysis (security-extended). No dashboard upload (private repos need paid GitHub Code Security); the job fails on any finding and attaches the SARIF report | yes          |
+| `audit`    | `pnpm audit --prod --audit-level=high`                                                                                                                                    | yes          |
+| Dependabot | Weekly npm + actions updates                                                                                                                                              | —            |
 
 Workflow hardening: `permissions: contents: read` by default; third-party actions pinned to a commit SHA; no secrets needed for PR jobs (the local stack uses generated local keys); `pull_request` (not `pull_request_target`) for untrusted code.
 
 ## 4. Vercel
 
-| Setting | Value |
-|---|---|
-| Plan | **Pro** for production (Hobby is limited to non-commercial use under Vercel's terms) |
-| Git integration | Preview deployments for PRs; **production deploys only from `main`** |
+| Setting              | Value                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plan                 | **Pro** for production (Hobby is limited to non-commercial use under Vercel's terms)                                                                                            |
+| Git integration      | Preview deployments for PRs; **production deploys only from `main`**                                                                                                            |
 | Production promotion | Recommended: disable auto-assigning production domains (keep "staged" production deployments) and promote manually after smoke tests, which gives a Product Owner approval gate |
-| Env vars | Scoped: Preview → staging Supabase/Resend; Production → prod only |
-| Functions region | Closest to the Supabase region. Supabase region to choose: Singapore (`ap-southeast-1`) or Mumbai (`ap-south-1`), the nearest to Lahore (confirm availability at project creation) |
-| Cron | `vercel.json` crons: email outbox (every minute), invitation expiry + reconciliation (nightly) |
-| Security | Deployment Protection on previews (Vercel Authentication) |
+| Env vars             | Scoped: Preview → staging Supabase/Resend; Production → prod only                                                                                                               |
+| Functions region     | Closest to the Supabase region. Supabase **Mumbai (`ap-south-1`)** (D-03); Vercel functions `bom1`                                                                              |
+| Cron                 | `vercel.json` crons: email outbox (every minute), invitation expiry + reconciliation (nightly)                                                                                  |
+| Security             | Deployment Protection on previews (Vercel Authentication)                                                                                                                       |
 
 ## 5. Release procedure (production)
 
