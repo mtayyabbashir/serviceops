@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthorizedCronRequest } from '@/modules/email/signatures';
 import { createEmailService, createOutboxRepository } from '@/modules/email/server';
+import { expireInvitations } from '@/modules/invitations/server';
 
 /**
  * Email outbox worker (EMAIL_ARCHITECTURE §2, FR-007-04). Called by Vercel Cron (GET, with
  * `Authorization: Bearer ${CRON_SECRET}`) or manually with POST and the same header. Delivers a bounded
- * number of due messages, then applies the retention purge. No user session; privileged client only
+ * number of due messages, then applies the retention purge and marks expired invitations (FEAT-006). No user session; privileged client only
  * after the secret check (PERMISSIONS.md "Privileged operations").
  */
 export const runtime = 'nodejs';
@@ -25,7 +26,8 @@ async function handle(request: NextRequest) {
       timeBudgetMs: 40_000,
     });
     const purged = await repository.purgeExpired();
-    return NextResponse.json({ ok: true, ...summary, purged }, { headers: NO_STORE });
+    const invitationsExpired = await expireInvitations();
+    return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired }, { headers: NO_STORE });
   } catch (error) {
     // Error class only: messages could contain configuration details.
     console.error(

@@ -20,6 +20,10 @@ args=(--rm --ipc=host --init --network host -v "$PWD":/work -w /work -e CI="${CI
 for v in HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
   [ -n "${!v:-}" ] && args+=(-e "$v")
 done
+# Parallel local stacks (shifted ports): app port, database and Mailpit URLs used by the tests and the app.
+for v in E2E_PORT E2E_DB_URL E2E_MAILPIT_URL MAILPIT_URL; do
+  [ -n "${!v:-}" ] && args+=(-e "$v")
+done
 if [ -n "${NODE_EXTRA_CA_CERTS:-}" ] && [ -f "$NODE_EXTRA_CA_CERTS" ]; then
   args+=(-v "$NODE_EXTRA_CA_CERTS":/tmp/extra-ca.crt:ro -e NODE_EXTRA_CA_CERTS=/tmp/extra-ca.crt)
 fi
