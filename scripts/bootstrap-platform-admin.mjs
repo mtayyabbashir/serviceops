@@ -5,7 +5,7 @@
 //
 // - Reads the project URL and secret key from the SHELL ENVIRONMENT only (never from files in the repo),
 //   and never prints them.
-// - Shows the target host and requires it to be typed back (or passed with --confirm-host).
+// - Refuses a secret stored in a NEXT_PUBLIC_ variable. Shows the target host and requires it to be typed back (or passed with --confirm-host).
 // - Refuses if an active platform admin already exists (checked again inside the database, atomically).
 // - Creates the user without a password (or reuses an existing one) and sends a password-setup email,
 //   so no password is ever handled here. The person must enrol two-step verification on first sign-in.
@@ -28,7 +28,8 @@ const appUrl = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? '').re
 
 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('Pass a valid --email.');
 if (!url || !secret) fail('Set SUPABASE_URL and SUPABASE_SECRET_KEY in the shell environment.');
-if (!/^https?:\/\//.test(appUrl)) fail('Set APP_URL (used for the password-setup link).');
+if (/^NEXT_PUBLIC_/.test(Object.keys(process.env).find((k) => process.env[k] === secret) ?? ''))
+  fail('The secret key must not be stored in a NEXT_PUBLIC_ variable.');
 let host;
 try {
   host = new URL(url).host;
@@ -67,10 +68,12 @@ async function findUser(address) {
 }
 
 let user = await findUser(email);
+let createdHere = false;
 if (!user) {
   const created = await admin.auth.admin.createUser({ email, email_confirm: true });
   if (created.error) fail(`Could not create the user (${created.error.code ?? 'error'}).`);
   user = created.data.user;
+  createdHere = true;
   console.log('✔ Created the user (no password set).');
 } else {
   console.log('✔ Found the existing user.');
@@ -78,6 +81,8 @@ if (!user) {
 
 const granted = await admin.rpc('bootstrap_platform_admin', { p_user_id: user.id });
 if (granted.error) {
+  // Don't leave a passwordless account behind if this run created it (review m4).
+  if (createdHere) await admin.auth.admin.deleteUser(user.id).catch(() => {});
   fail(
     granted.error.message === 'platform_admin_exists'
       ? 'A platform admin already exists. Nothing was changed.'
@@ -86,9 +91,12 @@ if (granted.error) {
 }
 console.log('✔ Granted platform admin (audited as platform.admin.bootstrapped).');
 
-const reset = await admin.auth.resetPasswordForEmail(email, {
-  redirectTo: `${appUrl}/auth/confirm?next=/reset-password`,
-});
+// The recovery email template builds its link from the project's Site URL; APP_URL is optional and
+// only used as a redirect hint by projects without a custom template.
+const reset = await admin.auth.resetPasswordForEmail(
+  email,
+  /^https?:\/\//.test(appUrl) ? { redirectTo: `${appUrl}/auth/confirm?next=/reset-password` } : {},
+);
 if (reset.error) {
   console.warn(
     `! The grant succeeded, but the password-setup email failed (${reset.error.code ?? 'error'}). ` +

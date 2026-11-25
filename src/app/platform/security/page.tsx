@@ -22,7 +22,13 @@ export default async function PlatformSecurityPage() {
         subtitle="Platform administrators must use a code from their phone in addition to their password."
       />
       <Card title="Two-step verification" subtitle="Required for every platform administrator">
-        <TwoStepCard factors={verified} back="/platform" required={verified.length === 0} />
+        <TwoStepCard
+          factors={verified}
+          back="/platform"
+          required={verified.length === 0}
+          requiredMessage="Platform administrators must use two-step verification. Set it up to open the console."
+          keepLast
+        />
       </Card>
     </>
   );

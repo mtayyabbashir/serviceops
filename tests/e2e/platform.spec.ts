@@ -29,6 +29,10 @@ async function enrolPlatformAdmin(page: Page, email: string) {
 test.describe('FEAT-008a platform console', () => {
   test('AC-008-03/04: set-up gate, then overview and business directory', async ({ page }, info) => {
     await enrolPlatformAdmin(page, admin(info.project.name));
+    // D8-7: the only authenticator of a platform admin can't be removed.
+    await page.reload();
+    await expect(page.getByText('Required for platform access')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0);
     await page.goto('/platform');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Platform overview');
     await expect(page.locator('.workspace-name')).toHaveText('ServiceOps Platform');
@@ -67,10 +71,10 @@ test.describe('FEAT-008a platform console', () => {
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('status')).toContainText('Momentum Physio & Rehab updated');
-    await expect(row).toContainText('suspended');
+    await expect(row.locator('.badge')).toHaveText('suspended');
 
     const audit = await queryLocal<{ metadata: { reason: string; status: string } }>(
-      "select metadata from public.audit_events where action = 'platform.tenant.updated' order by id desc limit 1",
+      "select metadata from public.audit_events where action = 'platform.tenant.updated' and tenant_id = (select id from public.tenants where slug = 'momentum-physio') order by id desc limit 1",
     );
     expect(audit[0]?.metadata).toMatchObject({ reason: 'Unpaid invoice (test)', status: 'suspended' });
 
@@ -83,7 +87,7 @@ test.describe('FEAT-008a platform console', () => {
     await dialog.getByLabel('Account status').selectOption('active');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
-    await expect(row).toContainText('active');
+    await expect(row.locator('.badge')).toHaveText('active');
     await member.goto('/app');
     await expect(member).toHaveURL(/\/app\/momentum-physio$/);
     await ctx.close();

@@ -104,7 +104,7 @@ Enrolment in Profile → Security (QR + secret, verify a code). Recovery: there 
 There are no hard-coded credentials, no seed passwords in remote environments and no bootstrap HTTP endpoint.
 
 1. The Product Owner creates the production Supabase project and sets SMTP, redirect URLs and settings (step-by-step in [DEPLOYMENT.md](DEPLOYMENT.md)).
-2. From a trusted machine, the operator runs `pnpm bootstrap:platform-admin --email owner@yourdomain --env production`. It reads the secret key from the shell environment (never from a file in the repo) and:
+2. From a trusted machine, the operator runs `pnpm bootstrap:platform-admin --email owner@yourdomain` (with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the shell environment). It reads the secret key from the shell environment (never from a file in the repo) and:
    - refuses to run if any active `platform_admins` row exists (one-time);
    - asks for interactive confirmation of the project URL;
    - creates the auth user (or finds the existing one), inserts `platform_admins`, writes audit `platform.admin.bootstrapped` with `actor_type = 'system'`;
