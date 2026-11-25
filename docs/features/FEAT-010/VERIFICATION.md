@@ -42,3 +42,5 @@ Intent changes in earlier tests (recorded at the reviewer's request): `020` m1 u
 | `pnpm test:db`                                                                           | **311/311** (11 files; new `085_settings_hardening` = 16) |
 | Full E2E (same command as above)                                                         | **112 passed, 6 skipped**                                 |
 | Mutation D: helper execute revoked from `service_role` + hidden-character check weakened | R1 and R3 tests fail (5 `not ok`, incl. one cascade)      |
+
+Re-run after merging `origin/main` again (FEAT-007 email platform): `pnpm test` **161/161**; `pnpm test:db` **409/409** (13 files); full E2E **118 passed, 12 skipped** (skips are existing viewport/environment skips). A first post-merge E2E run had 2 FEAT-007 email failures because the app used the default Mailpit port instead of this stack's; `scripts/write-local-env.mjs` now writes `MAILPIT_URL` from `supabase status`, after which the suite passed.
