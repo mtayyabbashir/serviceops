@@ -58,7 +58,12 @@ with people(id, email, first_name, last_name) as (values
   ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'password.mobile@elmwood.test', 'Usman', 'Ali'),
   -- dedicated to automated platform-console tests (factors removed by the e2e global setup)
   ('aaaaaaaa-0000-4000-8000-000000000018'::uuid, 'platform.desktop@serviceops.test', 'Kamran', 'Butt'),
-  ('aaaaaaaa-0000-4000-8000-000000000019'::uuid, 'platform.mobile@serviceops.test', 'Sadia', 'Noor')
+  ('aaaaaaaa-0000-4000-8000-000000000019'::uuid, 'platform.mobile@serviceops.test', 'Sadia', 'Noor'),
+  -- FEAT-006: a Branch Manager (Gulberg) who invites for their branch, and dedicated existing accounts
+  -- (members of Aura) that the invitation tests invite to Elmwood (reset by the e2e global setup)
+  ('aaaaaaaa-0000-4000-8000-000000000601'::uuid, 'manager@elmwood.test', 'Faisal', 'Anwar'),
+  ('aaaaaaaa-0000-4000-8000-000000000602'::uuid, 'invitee.existing.desktop@aura.test', 'Kiran', 'Abbas'),
+  ('aaaaaaaa-0000-4000-8000-000000000603'::uuid, 'invitee.existing.mobile@aura.test', 'Danish', 'Haider')
 ), new_users as (
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -94,7 +99,10 @@ update public.profiles p set first_name = v.first_name, last_name = v.last_name
     ('aaaaaaaa-0000-4000-8000-000000000016'::uuid, 'Areeba', 'Shah'),
     ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'Usman', 'Ali'),
     ('aaaaaaaa-0000-4000-8000-000000000018'::uuid, 'Kamran', 'Butt'),
-    ('aaaaaaaa-0000-4000-8000-000000000019'::uuid, 'Sadia', 'Noor')
+    ('aaaaaaaa-0000-4000-8000-000000000019'::uuid, 'Sadia', 'Noor'),
+    ('aaaaaaaa-0000-4000-8000-000000000601'::uuid, 'Faisal', 'Anwar'),
+    ('aaaaaaaa-0000-4000-8000-000000000602'::uuid, 'Kiran', 'Abbas'),
+    ('aaaaaaaa-0000-4000-8000-000000000603'::uuid, 'Danish', 'Haider')
   ) as v(id, first_name, last_name)
  where p.id = v.id;
 
@@ -121,7 +129,10 @@ insert into public.memberships (id, tenant_id, user_id, status, activated_at, su
   ('cccccccc-0000-4000-8000-000000000014', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000014', 'active', now(), null, null),
   ('cccccccc-0000-4000-8000-000000000015', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000015', 'active', now(), null, null),
   ('cccccccc-0000-4000-8000-000000000016', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000016', 'active', now(), null, null),
-  ('cccccccc-0000-4000-8000-000000000017', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000017', 'active', now(), null, null);
+  ('cccccccc-0000-4000-8000-000000000017', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000017', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000601', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000601', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000602', '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-0000-4000-8000-000000000602', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000603', '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-0000-4000-8000-000000000603', 'active', now(), null, null);
 
 insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
 select m.tenant_id, m.id, r.id, x.branch_id::uuid
@@ -142,9 +153,27 @@ select m.tenant_id, m.id, r.id, x.branch_id::uuid
     ('cccccccc-0000-4000-8000-000000000014', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
     ('cccccccc-0000-4000-8000-000000000015', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
     ('cccccccc-0000-4000-8000-000000000016', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
-    ('cccccccc-0000-4000-8000-000000000017', 'receptionist', '11111111-0000-4000-8000-0000000000b1')
+    ('cccccccc-0000-4000-8000-000000000017', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000601', 'branch_manager', '11111111-0000-4000-8000-0000000000b2'),
+    ('cccccccc-0000-4000-8000-000000000602', 'receptionist', '22222222-0000-4000-8000-0000000000b3'),
+    ('cccccccc-0000-4000-8000-000000000603', 'receptionist', '22222222-0000-4000-8000-0000000000b3')
   ) as x(membership_id, role_key, branch_id)
   join public.memberships m on m.id = x.membership_id::uuid
+  join public.roles r on r.tenant_id is null and r.key = x.role_key;
+
+-- Invitations (FEAT-006): synthetic examples for the Team page. Their tokens are random and unknown, so they
+-- can't be accepted; the e2e tests create their own invitations.
+insert into public.invitations (tenant_id, email, first_name, last_name, role_id, branch_id, invited_by, token_hash,
+                                status, expires_at, last_sent_at, created_at, expired_at)
+select '11111111-1111-4111-8111-111111111111', x.email, x.first_name, x.last_name, r.id, x.branch_id::uuid,
+       'aaaaaaaa-0000-4000-8000-000000000002', sha256(extensions.gen_random_bytes(32)), x.status,
+       now() + x.expires_in, now() - x.age, now() - x.age,
+       case when x.status = 'expired' then now() + x.expires_in end
+  from (values
+    ('noor.fatima@elmwood.test', 'Noor', 'Fatima', 'receptionist', '11111111-0000-4000-8000-0000000000b1', 'pending', interval '6 days', interval '1 day'),
+    ('ali.raza@elmwood.test', 'Ali', 'Raza', 'service_provider', '11111111-0000-4000-8000-0000000000b2', 'pending', interval '2 days', interval '5 days'),
+    ('maham.iqbal@elmwood.test', 'Maham', 'Iqbal', 'cashier', '11111111-0000-4000-8000-0000000000b1', 'expired', interval '-3 days', interval '10 days')
+  ) as x(email, first_name, last_name, role_key, branch_id, status, expires_in, age)
   join public.roles r on r.tenant_id is null and r.key = x.role_key;
 
 select private.log_audit_event('system.seeded', null, 'database', 'local', 'success', '{"note":"synthetic local seed"}'::jsonb, null, 'system');
