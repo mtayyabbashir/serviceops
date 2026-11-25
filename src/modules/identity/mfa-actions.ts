@@ -87,12 +87,23 @@ export async function removeFactor(formData: FormData): Promise<void> {
   if (!factorId.success) redirect(back);
   const { supabase, sub } = await userId();
   if (!sub) redirect('/login');
+  // FEAT-008 review M1 (D8-7): platform admins can't remove their last authenticator.
+  const [{ data: grant }, { data: factors }] = await Promise.all([
+    supabase.rpc('my_platform_access'),
+    supabase.auth.mfa.listFactors(),
+  ]);
+  const verified = (factors?.totp ?? []).filter((f) => f.status === 'verified').length;
+  if (grant === true && verified <= 1) {
+    await recordAuthEvent('auth.mfa.remove', 'denied', { userId: sub, reason: 'platform_last_factor' });
+    redirect(back);
+  }
   const { error } = await supabase.auth.mfa.unenroll({ factorId: factorId.data });
   await recordAuthEvent('auth.mfa.remove', error ? 'failure' : 'success', {
     userId: sub,
     reason: error?.code,
   });
   revalidatePath('/app', 'layout');
+  revalidatePath('/platform', 'layout');
   redirect(back);
 }
 

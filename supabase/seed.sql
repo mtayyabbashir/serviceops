@@ -55,7 +55,10 @@ with people(id, email, first_name, last_name) as (values
   ('aaaaaaaa-0000-4000-8000-000000000014'::uuid, 'mfa.desktop@elmwood.test', 'Nida', 'Aslam'),
   ('aaaaaaaa-0000-4000-8000-000000000015'::uuid, 'mfa.mobile@elmwood.test', 'Fahad', 'Mirza'),
   ('aaaaaaaa-0000-4000-8000-000000000016'::uuid, 'password.desktop@elmwood.test', 'Areeba', 'Shah'),
-  ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'password.mobile@elmwood.test', 'Usman', 'Ali')
+  ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'password.mobile@elmwood.test', 'Usman', 'Ali'),
+  -- dedicated to automated platform-console tests (factors removed by the e2e global setup)
+  ('aaaaaaaa-0000-4000-8000-000000000018'::uuid, 'platform.desktop@serviceops.test', 'Kamran', 'Butt'),
+  ('aaaaaaaa-0000-4000-8000-000000000019'::uuid, 'platform.mobile@serviceops.test', 'Sadia', 'Noor')
 ), new_users as (
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -89,11 +92,16 @@ update public.profiles p set first_name = v.first_name, last_name = v.last_name
     ('aaaaaaaa-0000-4000-8000-000000000014'::uuid, 'Nida', 'Aslam'),
     ('aaaaaaaa-0000-4000-8000-000000000015'::uuid, 'Fahad', 'Mirza'),
     ('aaaaaaaa-0000-4000-8000-000000000016'::uuid, 'Areeba', 'Shah'),
-    ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'Usman', 'Ali')
+    ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'Usman', 'Ali'),
+    ('aaaaaaaa-0000-4000-8000-000000000018'::uuid, 'Kamran', 'Butt'),
+    ('aaaaaaaa-0000-4000-8000-000000000019'::uuid, 'Sadia', 'Noor')
   ) as v(id, first_name, last_name)
  where p.id = v.id;
 
-insert into public.platform_admins (user_id) values ('aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.platform_admins (user_id) values
+  ('aaaaaaaa-0000-4000-8000-000000000001'),
+  ('aaaaaaaa-0000-4000-8000-000000000018'),
+  ('aaaaaaaa-0000-4000-8000-000000000019');
 
 -- Memberships and roles --------------------------------------------------------------------------
 insert into public.memberships (id, tenant_id, user_id, status, activated_at, suspended_at, status_reason) values

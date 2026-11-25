@@ -1,10 +1,10 @@
 /**
  * Post-login redirect allow-list (AUTHENTICATION.md §2, threat T12; review m1).
- * Accepts only same-origin paths under /app (plus the recovery reset page). The value is decoded once;
+ * Accepts only same-origin paths under /app or /platform (plus the recovery reset page). The value is decoded once;
  * anything still percent-encoded after that (double encoding) is rejected, and the final path must
  * equal its URL-normalised form, so dot-segments can't escape the allow-list.
  */
-const ALLOWED_PREFIXES = ['/app'];
+const ALLOWED_PREFIXES = ['/app', '/platform'];
 const ALLOWED_EXACT = ['/reset-password'];
 
 export function safeNextPath(raw: unknown, fallback = '/app'): string {

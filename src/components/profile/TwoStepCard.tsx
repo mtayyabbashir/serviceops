@@ -19,10 +19,16 @@ export function TwoStepCard({
   factors,
   back,
   required,
+  requiredMessage = 'Your role can manage sensitive business settings, so two-step verification is required. Set it up to continue.',
+  keepLast = false,
 }: {
   factors: FactorView[];
   back: string;
   required: boolean;
+  /** Text shown while set-up is required. */
+  requiredMessage?: string;
+  /** Hide "Remove" on the only authenticator (platform admins, D8-7). */
+  keepLast?: boolean;
 }) {
   const [enrollment, setEnrollment] = useState<EnrollStart | null>(null);
   const [starting, startTransition] = useTransition();
@@ -44,8 +50,7 @@ export function TwoStepCard({
     <div>
       {required && factors.length === 0 ? (
         <div className="alert-strip" role="alert">
-          Your role can manage sensitive business settings, so two-step verification is required. Set it up to
-          continue.
+          {requiredMessage}
         </div>
       ) : null}
       {factors.length > 0 ? (
@@ -58,13 +63,17 @@ export function TwoStepCard({
               </span>
               <span className="head-btns">
                 <Badge status="active" />
-                <form action={removeFactor}>
-                  <input type="hidden" name="factorId" value={f.id} />
-                  <input type="hidden" name="back" value={back} />
-                  <button type="submit" className="btn sm danger">
-                    Remove
-                  </button>
-                </form>
+                {keepLast && factors.length <= 1 ? (
+                  <span className="tiny muted">Required for platform access</span>
+                ) : (
+                  <form action={removeFactor}>
+                    <input type="hidden" name="factorId" value={f.id} />
+                    <input type="hidden" name="back" value={back} />
+                    <button type="submit" className="btn sm danger">
+                      Remove
+                    </button>
+                  </form>
+                )}
               </span>
             </li>
           ))}
