@@ -1,7 +1,8 @@
 import { Client } from 'pg';
 
 /**
- * Resets login rate-limit counters on the LOCAL test database before a run (tests sign in many times).
+ * Resets login rate-limit counters (tests sign in many times) and recovery-email timers for the dedicated
+ * recovery test accounts on the LOCAL test database before a run.
  * Refuses anything that is not a local Postgres. Skips when no local DB URL is configured.
  */
 export default async function globalSetup() {
@@ -13,6 +14,11 @@ export default async function globalSetup() {
   try {
     await client.connect();
     await client.query('delete from private.rate_limits');
+    // Supabase sends at most one recovery email per address per minute (recovery_sent_at); clear it for
+    // the dedicated recovery test accounts only, so back-to-back local runs stay deterministic.
+    await client.query(
+      "update auth.users set recovery_sent_at = null where email like 'recovery.%@elmwood.test'",
+    );
   } finally {
     await client.end().catch(() => {});
   }

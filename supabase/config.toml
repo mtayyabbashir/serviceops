@@ -252,6 +252,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# ServiceOps templates (token-hash links for SSR; scanner-safe confirm step; docs/AUTHENTICATION.md §4).
+[auth.email.template.recovery]
+subject = "Reset your ServiceOps password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Your ServiceOps password was changed"
+content_path = "./supabase/templates/password_changed.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

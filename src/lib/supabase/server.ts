@@ -2,7 +2,7 @@ import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { Database } from './database.types';
-import { supabasePublicConfig } from './config';
+import { SESSION_COOKIE_OPTIONS, supabasePublicConfig } from './config';
 
 /**
  * User-scoped Supabase client for Server Components, Server Actions and Route Handlers.
@@ -12,6 +12,7 @@ export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
   const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } = supabasePublicConfig();
   return createServerClient<Database>(NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return cookieStore.getAll();

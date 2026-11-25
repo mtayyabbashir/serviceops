@@ -61,6 +61,7 @@ Notes:
 
 - `supabase migration new <name>` waits for SQL on standard input when no terminal is attached (e.g. in scripts or agents). Run it with `</dev/null`, then write the file.
 - Visual snapshots must be generated in the Playwright image (`test:e2e:docker`); snapshots from a desktop OS will differ in font rendering.
+- Local emails (password recovery, password-changed notices) are caught by **Mailpit** at http://localhost:54324; links point to the configured site URL (`http://localhost:3000`).
 - Local auth settings in `supabase/config.toml` mirror production intent: sign-ups disabled (invitation-only), 10-character passwords, 15-minute access tokens, email confirmations, secure password change, TOTP MFA enabled.
 
 ### Local test logins (synthetic seed, local stack only)
@@ -78,6 +79,7 @@ All use the password `ServiceOps-local-1` (local-only; the seed never runs on st
 | `owner@aura.test`          | Business Admin, Aura Skin & Wellness                               |
 | `multi@serviceops.test`    | Receptionist at Elmwood Gulberg **and** Cashier at Aura Johar Town |
 | `owner@momentum.test`      | Business Admin, Momentum Physio (trial)                            |
+| `recovery.*@elmwood.test` (4 accounts) | Receptionists reserved for automated password-recovery tests (their passwords change during runs) |
 
 ## 4. Data separation rules
 
