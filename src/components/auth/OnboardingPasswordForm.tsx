@@ -6,11 +6,14 @@ import { completeOnboarding, type OnboardingState } from '@/modules/invitations/
 
 /** `/onboarding/password`: name + password after accepting an invitation (same policy as password reset). */
 export function OnboardingPasswordForm({
+  email,
   accountHint,
   next,
   firstName,
   lastName,
 }: {
+  /** Full address, only for password managers (hidden username field). */
+  email: string;
   accountHint: string;
   next: string;
   firstName: string;
@@ -34,6 +37,16 @@ export function OnboardingPasswordForm({
         </div>
       ) : null}
       <input type="hidden" name="next" value={next} />
+      {/* Lets password managers store the new password under the right account. */}
+      <input
+        type="email"
+        name="username"
+        autoComplete="username"
+        value={email}
+        readOnly
+        hidden
+        aria-hidden="true"
+      />
       <div className="form-grid">
         <div className="field">
           <label htmlFor="firstName">First name</label>
@@ -46,7 +59,13 @@ export function OnboardingPasswordForm({
             maxLength={80}
             required
             aria-invalid={fe.firstName ? true : undefined}
+            aria-describedby={fe.firstName ? 'firstName-error' : undefined}
           />
+          {fe.firstName ? (
+            <small id="firstName-error" className="field-error" role="alert">
+              {fe.firstName}
+            </small>
+          ) : null}
         </div>
         <div className="field">
           <label htmlFor="lastName">Last name</label>
@@ -59,7 +78,13 @@ export function OnboardingPasswordForm({
             maxLength={80}
             required
             aria-invalid={fe.lastName ? true : undefined}
+            aria-describedby={fe.lastName ? 'lastName-error' : undefined}
           />
+          {fe.lastName ? (
+            <small id="lastName-error" className="field-error" role="alert">
+              {fe.lastName}
+            </small>
+          ) : null}
         </div>
       </div>
       <div className="field">
@@ -99,7 +124,13 @@ export function OnboardingPasswordForm({
           autoComplete="new-password"
           required
           aria-invalid={fe.confirm ? true : undefined}
+          aria-describedby={fe.confirm ? 'confirm-error' : messages.length ? 'onboarding-error' : undefined}
         />
+        {fe.confirm ? (
+          <small id="confirm-error" className="field-error" role="alert">
+            {fe.confirm}
+          </small>
+        ) : null}
       </div>
       <button type="submit" className="btn primary" disabled={pending} aria-busy={pending}>
         {pending ? 'Saving…' : 'Save and continue'}

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { safeNextPath } from '@/lib/http/safe-redirect';
 import { ACCEPT_MESSAGES, decideAcceptance } from '@/modules/invitations/acceptance';
-import { INVITATION_DENIALS, invitationErrorMessage } from '@/modules/invitations/errors';
+import { invitationErrorMessage } from '@/modules/invitations/errors';
 import { inviteSchema, onboardingSchema } from '@/modules/invitations/schema';
 import { hashInvitationToken, isTokenShape, maskEmail, sameEmail } from '@/modules/invitations/token';
 
@@ -146,9 +146,8 @@ describe('invitation error keys', () => {
     expect(invitationErrorMessage(key)).not.toBe(invitationErrorMessage('something_else'));
   });
 
-  it('audits escalation refusals as access denials', () => {
-    expect(INVITATION_DENIALS.has('role_not_delegable')).toBe(true);
-    expect(INVITATION_DENIALS.has('invitation_pending')).toBe(false);
+  it('never echoes unknown keys', () => {
+    expect(invitationErrorMessage('unexpected')).toBe('Couldn’t update the invitation. Please try again.');
   });
 });
 

@@ -34,6 +34,8 @@ const DELIVERY_LABEL: Record<string, string> = {
   complained: 'Marked as spam',
   failed: 'Failed',
   suppressed: 'Blocked (address bounced before)',
+  // Unsent email with a link that was replaced, revoked or expired (review MN-3).
+  cancelled: 'Cancelled',
 };
 
 const DATE = new Intl.DateTimeFormat('en-GB', {
@@ -46,7 +48,15 @@ const DATE = new Intl.DateTimeFormat('en-GB', {
 });
 
 /** Pending and recent invitations with resend / revoke (FR-006-06..08). */
-export function InvitationsCard({ tenant, rows }: { tenant: string; rows: InvitationRow[] }) {
+export function InvitationsCard({
+  tenant,
+  rows,
+  validity,
+}: {
+  tenant: string;
+  rows: InvitationRow[];
+  validity: string;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -81,7 +91,7 @@ export function InvitationsCard({ tenant, rows }: { tenant: string; rows: Invita
   return (
     <Card
       title="Invitations"
-      subtitle={`${pendingCount} pending · links are valid for 7 days and can be used once`}
+      subtitle={`${pendingCount} pending · links are valid for ${validity} and can be used once`}
     >
       <DataTable
         caption="Invitations"

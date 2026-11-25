@@ -32,6 +32,7 @@ export default async function OnboardingPasswordPage({
   const email = typeof claims.email === 'string' ? claims.email : '';
   return (
     <OnboardingPasswordForm
+      email={email}
       accountHint={maskEmail(email)}
       next={next}
       firstName={profile?.first_name ?? ''}

@@ -4,7 +4,7 @@
 -- tests/e2e/invitations.spec.ts.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(76);
+select plan(79);
 
 -- Fixtures ------------------------------------------------------------------------------------------
 -- Business X: admin, branch manager (branch A1), receptionist (A1), "super" (custom organization role with
@@ -102,10 +102,17 @@ select is((select array_agg(column_name::text) from information_schema.columns
   array['token_hash'], 'the only token column is the hash');
 
 -- Create (admin, organization-wide) ------------------------------------------------------------------
+-- Trusted server configuration (MN-2): origin and TTL come from service_role, never from the caller.
+set local role service_role;
+select throws_ok($$select public.invitation_configure('https://evil.example/open?u=', 168)$$, 'P0001', 'invalid_input',
+  'MN-2: the link origin must be a bare origin (no path or query)');
+select lives_ok($$select public.invitation_configure('http://127.0.0.1:3400', 720)$$, 'service_role configures origin and TTL');
+reset role;
+select is((select value #>> '{}' from private.app_settings where key = 'invitation_ttl_hours'), '168', 'MN-2: TTL capped at 168 hours');
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001');
 set local role authenticated;
-insert into ids select 'recep_a1', public.create_invitation('f2000000-0000-0000-0000-00000000000a', '  New.Person@INV.test ',
-  ' Nadia ', 'Hussain', pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', E'Welcome\nto X', 'http://127.0.0.1:3400', 168);
+insert into ids select 'recep_a1', invitation_id from public.create_invitation('f2000000-0000-0000-0000-00000000000a', '  New.Person@INV.test ',
+  ' Nadia ', 'Hussain', pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', E'Welcome\nto X');
 select is((select row(email::text, first_name, status, send_count, invited_by::text)::text from public.invitations where id = pg_temp.id('recep_a1')),
   '(new.person@inv.test,Nadia,pending,1,f1000000-0000-0000-0000-000000000001)', 'FR-006-01: admin invites; email normalised, name trimmed');
 select ok((select expires_at between now() + interval '167 hours' and now() + interval '169 hours' from public.invitations where id = pg_temp.id('recep_a1')),
@@ -132,47 +139,46 @@ select is((select count(*)::int from public.audit_events where action = 'invitat
 
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001');
 set local role authenticated;
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'NEW.person@inv.test', null, null,
-  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'invitation_pending', 'one pending invitation per business and email (case-insensitive)');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'member.x@inv.test', null, null,
-  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'already_member', 'active members cannot be invited');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'paused.x@inv.test', null, null,
-  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'member_inactive', 'D6-8: suspended members are reactivated, not re-invited');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'not-an-email', null, null,
-  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'invalid_email', 'invalid email refused');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'ctl@inv.test', null, null,
-  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', E'bad\x07bell', 'http://127.0.0.1:3400')$$,
-  'P0001', 'invalid_message', 'control characters in the message refused');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'link@inv.test', null, null,
-  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null, 'https://evil.example/open?u=')$$,
-  'P0001', 'invalid_input', 'the link origin must be a bare origin (no path or query)');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'nob@inv.test', null, null,
-  pg_temp.role('cashier'), null, null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'branch_required', 'branch roles need a branch');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'orgb@inv.test', null, null,
-  pg_temp.role('business_admin'), 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'invalid_branch', 'organization roles take no branch');
-insert into ids select 'admin_inv', public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'owner2@inv.test', 'Second', 'Owner',
-  pg_temp.role('business_admin'), null, null, 'http://127.0.0.1:3400');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'NEW.person@inv.test', null, null,
+  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null)),
+  'invitation_pending', 'one pending invitation per business and email (case-insensitive)');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'member.x@inv.test', null, null,
+  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null)),
+  'already_member', 'active members cannot be invited');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'paused.x@inv.test', null, null,
+  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null)),
+  'member_inactive', 'D6-8: suspended members are reactivated, not re-invited');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'not-an-email', null, null,
+  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', null)),
+  'invalid_email', 'invalid email refused');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'ctl@inv.test', null, null,
+  pg_temp.role('cashier'), 'f3000000-0000-0000-0000-0000000000a2', E'bad\x07bell')),
+  'invalid_message', 'control characters in the message refused');
+select throws_ok($$select public.invitation_configure('https://evil.example', 720)$$, '42501', null,
+  'MN-2: signed-in users cannot change the link origin or TTL');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'nob@inv.test', null, null,
+  pg_temp.role('cashier'), null, null)),
+  'branch_required', 'branch roles need a branch');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'orgb@inv.test', null, null,
+  pg_temp.role('business_admin'), 'f3000000-0000-0000-0000-0000000000a1', null)),
+  'invalid_branch', 'organization roles take no branch');
+insert into ids select 'admin_inv', invitation_id from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'owner2@inv.test', 'Second', 'Owner',
+  pg_temp.role('business_admin'), null, null);
 select ok(pg_temp.id('admin_inv') is not null, 'a Business Admin may invite another Business Admin');
-insert into ids select 'recep_a2', public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'a2.person@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400');
+insert into ids select 'recep_a2', invitation_id from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'a2.person@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a2', null);
 
 -- Cross-tenant -----------------------------------------------------------------------------------------
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'xr@inv.test', null, null,
-  'f5000000-0000-0000-0000-000000000003', 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'invalid_role', 'a role of another business cannot be used');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'xb@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000b1', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'invalid_branch', 'a branch of another business cannot be used');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'xr@inv.test', null, null,
+  'f5000000-0000-0000-0000-000000000003', 'f3000000-0000-0000-0000-0000000000a1', null)),
+  'invalid_role', 'a role of another business cannot be used');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'xb@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000b1', null)),
+  'invalid_branch', 'a branch of another business cannot be used');
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000005');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'yx@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'forbidden', 'cross-tenant: the admin of Y cannot invite into X');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'yx@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null)),
+  'forbidden', 'cross-tenant: the admin of Y cannot invite into X');
 select is((select count(*)::int from public.invitations where tenant_id = 'f2000000-0000-0000-0000-00000000000a'), 0,
   'cross-tenant: the admin of Y sees no invitations of X (RLS)');
 select is((select count(*)::int from public.list_invitations('f2000000-0000-0000-0000-00000000000a')), 0,
@@ -180,26 +186,26 @@ select is((select count(*)::int from public.list_invitations('f2000000-0000-0000
 
 -- No permission -----------------------------------------------------------------------------------------
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000003');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'r@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'forbidden', 'a receptionist (no user.invite) cannot invite');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'r@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null)),
+  'forbidden', 'a receptionist (no user.invite) cannot invite');
 select is((select count(*)::int from public.invitations), 0, 'a receptionist sees no invitations');
 select is((select count(*)::int from public.invitable_roles('f2000000-0000-0000-0000-00000000000a')), 0, 'a receptionist gets no invitable roles');
 
 -- Branch manager: own branch only, roles within own permissions (D6-1) -------------------------------------
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000002');
-insert into ids select 'bm_recep', public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm.invitee@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400');
+insert into ids select 'bm_recep', invitation_id from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm.invitee@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null);
 select ok(pg_temp.id('bm_recep') is not null, 'D6-1: a Branch Manager invites a receptionist to their own branch');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm2@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'branch_not_covered', 'D6-1: not to a branch they do not manage');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm3@inv.test', null, null,
-  pg_temp.role('business_admin'), null, null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'role_not_delegable', 'escalation: a Branch Manager cannot invite a Business Admin');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm4@inv.test', null, null,
-  'f5000000-0000-0000-0000-000000000002', 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'role_not_delegable', 'escalation: not a branch role containing a permission they lack (role.manage)');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm2@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a2', null)),
+  'branch_not_covered', 'D6-1: not to a branch they do not manage');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm3@inv.test', null, null,
+  pg_temp.role('business_admin'), null, null)),
+  'role_not_delegable', 'escalation: a Branch Manager cannot invite a Business Admin');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'bm4@inv.test', null, null,
+  'f5000000-0000-0000-0000-000000000002', 'f3000000-0000-0000-0000-0000000000a1', null)),
+  'role_not_delegable', 'escalation: not a branch role containing a permission they lack (role.manage)');
 select is((select array_agg(distinct coalesce(branch_id::text, 'org')) from public.invitable_roles('f2000000-0000-0000-0000-00000000000a')),
   array['f3000000-0000-0000-0000-0000000000a1'], 'invitable_roles offers a Branch Manager only their branch');
 select ok(not exists (select 1 from public.invitable_roles('f2000000-0000-0000-0000-00000000000a') where role_id in (pg_temp.role('business_admin'), 'f5000000-0000-0000-0000-000000000002')),
@@ -210,11 +216,11 @@ select is((select count(*)::int from public.invitations), 2, 'branch scope: RLS 
 
 -- business_admin only by a Business Admin, even with every permission ---------------------------------------
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000004');
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'ba@inv.test', null, null,
-  pg_temp.role('business_admin'), null, null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'role_not_delegable', 'business_admin can be delegated only by a Business Admin');
-insert into ids select 'super_bm', public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'super.bm@inv.test', null, null,
-  pg_temp.role('branch_manager'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'ba@inv.test', null, null,
+  pg_temp.role('business_admin'), null, null)),
+  'role_not_delegable', 'business_admin can be delegated only by a Business Admin');
+insert into ids select 'super_bm', invitation_id from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'super.bm@inv.test', null, null,
+  pg_temp.role('branch_manager'), 'f3000000-0000-0000-0000-0000000000a2', null);
 select ok(pg_temp.id('super_bm') is not null, 'the same person can delegate other roles they fully hold');
 
 -- MFA / D-07: user.invite is high-privilege ---------------------------------------------------------------
@@ -222,48 +228,48 @@ reset role;
 update private.app_settings set value = 'true'::jsonb where key = 'admin_mfa_required';
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001', 'aal1');
 set local role authenticated;
-select throws_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'mfa@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400')$$,
-  'P0001', 'forbidden', 'D-07: inviting needs a two-step-verified (aal2) session while admin MFA is required');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'mfa@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null)),
+  'forbidden', 'D-07: inviting needs a two-step-verified (aal2) session while admin MFA is required');
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001', 'aal2');
-select lives_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'mfa@inv.test', null, null,
-  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null, 'http://127.0.0.1:3400')$$,
-  'D-07: allowed with aal2');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'mfa@inv.test', null, null,
+  pg_temp.role('receptionist'), 'f3000000-0000-0000-0000-0000000000a1', null)),
+  'created', 'D-07: allowed with aal2');
 reset role;
 update private.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';
 
 -- Resend ------------------------------------------------------------------------------------------------------
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001');
 set local role authenticated;
-select throws_ok($$select public.resend_invitation(pg_temp.id('recep_a1'), 'http://127.0.0.1:3400')$$,
-  'P0001', 'resend_too_soon', 'resend at most once per 10 minutes');
+select is(public.resend_invitation(pg_temp.id('recep_a1')),
+  'resend_too_soon', 'resend at most once per 10 minutes');
 reset role;
 update public.invitations set last_sent_at = now() - interval '11 minutes' where id = pg_temp.id('recep_a1');
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001');
 set local role authenticated;
-select lives_ok($$select public.resend_invitation(pg_temp.id('recep_a1'), 'http://127.0.0.1:3400')$$, 'resend after 10 minutes');
+select is(public.resend_invitation(pg_temp.id('recep_a1')), 'resent', 'resend after 10 minutes');
 reset role;
 insert into tokens values ('recep_a1_v2', pg_temp.token_of(pg_temp.id('recep_a1')));
 select is((select row(send_count, encode(token_hash, 'hex') = (select pg_temp.hash_of(token) from tokens where k = 'recep_a1_v2'))::text
              from public.invitations where id = pg_temp.id('recep_a1')),
   '(2,t)', 'resend rotates the token and counts the send');
 select is((select array_agg(status || ':' || coalesce(last_error, '') order by created_at) from public.email_messages where related_id = pg_temp.id('recep_a1')),
-  array['failed:invitation_resent', 'queued:'], 'the unsent email with the old token is cancelled; a new one is queued');
+  array['failed:cancelled_invitation_resent', 'queued:'], 'the unsent email with the old token is cancelled; a new one is queued');
 update public.invitations set send_count = 5, last_sent_at = now() - interval '1 hour' where id = pg_temp.id('recep_a2');
 insert into tokens values ('recep_a2', pg_temp.token_of(pg_temp.id('recep_a2')));
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001');
 set local role authenticated;
-select throws_ok($$select public.resend_invitation(pg_temp.id('recep_a2'), 'http://127.0.0.1:3400')$$,
-  'P0001', 'resend_limit', 'at most 5 sends per invitation');
+select is(public.resend_invitation(pg_temp.id('recep_a2')),
+  'resend_limit', 'at most 5 sends per invitation');
 
 -- Revoke ------------------------------------------------------------------------------------------------------
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000002');
-select throws_ok($$select public.revoke_invitation(pg_temp.id('recep_a2'))$$,
-  'P0001', 'forbidden', 'a Branch Manager cannot revoke an invitation for another branch');
+select is(public.revoke_invitation(pg_temp.id('recep_a2')),
+  'branch_not_covered', 'a Branch Manager cannot revoke an invitation for another branch');
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001');
-select lives_ok($$select public.revoke_invitation(pg_temp.id('recep_a2'))$$, 'the admin revokes');
-select throws_ok($$select public.revoke_invitation(pg_temp.id('recep_a2'))$$,
-  'P0001', 'invitation_not_pending', 'revoking twice is refused');
+select is(public.revoke_invitation(pg_temp.id('recep_a2')), 'revoked', 'the admin revokes');
+select is(public.revoke_invitation(pg_temp.id('recep_a2')),
+  'invitation_not_pending', 'revoking twice is refused');
 reset role;
 -- new.person already has an account with a password (e.g. member of another business).
 update auth.users set encrypted_password = extensions.crypt('local-only', extensions.gen_salt('bf'))
@@ -324,7 +330,7 @@ reset role;
 update public.memberships set status = 'deactivated' where id = 'f4000000-0000-0000-0000-000000000002';
 set local role service_role;
 select is((select result from public.accept_invitation((select pg_temp.hash_of(token) from tokens where k = 'bm_recep'), 'f1000000-0000-0000-0000-000000000010')),
-  'unavailable', 'D6-9: invitations of an inviter who is no longer an active member cannot be accepted');
+  'inviter_no_longer_authorised', 'D6-9/MJ-1: invitations of an inviter who is no longer an active member cannot be accepted');
 reset role;
 update public.memberships set status = 'active' where id = 'f4000000-0000-0000-0000-000000000002';
 update public.invitations set expires_at = now() - interval '1 minute' where id = pg_temp.id('bm_recep');
@@ -347,9 +353,9 @@ select ok(not exists (select 1 from private.email_payloads p join public.email_m
 -- Re-invite after expiry is allowed ---------------------------------------------------------------------------
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000004');
 set local role authenticated;
-select lives_ok($$select public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'super.bm@inv.test', null, null,
-  pg_temp.role('branch_manager'), 'f3000000-0000-0000-0000-0000000000a2', null, 'http://127.0.0.1:3400')$$,
-  're-inviting after expiry is allowed');
+select is((select result from public.create_invitation('f2000000-0000-0000-0000-00000000000a', 'super.bm@inv.test', null, null,
+  pg_temp.role('branch_manager'), 'f3000000-0000-0000-0000-0000000000a2', null)),
+  'created', 're-inviting after expiry is allowed');
 reset role;
 
 select * from finish();

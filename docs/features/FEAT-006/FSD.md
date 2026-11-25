@@ -12,7 +12,7 @@
 | FR-006-08 | Expired, revoked, already used and invalid links show a neutral state page with no detail about the email or business.                                                                                    |
 | FR-006-09 | Team page lists pending and recent invitations with status, email delivery status, expiry and inviter; **Resend** (new link, old link invalid) and **Revoke** where the viewer may manage the invitation. |
 | FR-006-10 | Pending invitations past their expiry become `expired` (job) and can be re-invited.                                                                                                                       |
-| FR-006-11 | Every create, resend, revoke, acceptance, refused acceptance and expiry is audited; refused delegation attempts are audited as `access.invitation.denied`.                                                |
+| FR-006-11 | Every create, resend, revoke, acceptance, refused acceptance and expiry is audited; refused create, resend and revoke attempts are audited by the database (`invitation.*_denied`, D6-16).                |
 | FR-006-12 | Team page shows the current members read-only (name, roles with branch, status, member since) for `user.view` holders.                                                                                    |
 
 ## Acceptance criteria

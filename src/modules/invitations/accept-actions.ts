@@ -68,10 +68,13 @@ export async function acceptInvitation(_prev: AcceptState, formData: FormData): 
     case 'sign_in':
       redirect(`/login?next=${encodeURIComponent(here)}`);
     case 'accept_with_session': {
-      const { data: assurance } = await supabase.rpc('my_assurance', {});
+      // Fail closed (review MN-5): without a readable assurance level, nothing is accepted.
+      const { data: assurance, error: assuranceError } = await supabase.rpc('my_assurance', {});
       const a = assurance?.[0];
-      if (a?.has_verified_factor && a.aal !== 'aal2') redirect(`/login/mfa?next=${encodeURIComponent(here)}`);
-      const outcome = await acceptInvitationAs(token, auth.user!.id);
+      if (assuranceError || !a) return { error: UNAVAILABLE };
+      if (a.has_verified_factor && a.aal !== 'aal2') redirect(`/login/mfa?next=${encodeURIComponent(here)}`);
+      const outcome = await acceptInvitationAs(token, auth.user!.id).catch(() => null);
+      if (!outcome) return { error: UNAVAILABLE };
       return finish(outcome, null);
     }
     case 'create_account': {
@@ -102,11 +105,17 @@ export async function acceptInvitation(_prev: AcceptState, formData: FormData): 
         type: 'magiclink',
       });
       if (error || !session.user) return { error: UNAVAILABLE };
-      const outcome = await acceptInvitationAs(token, session.user.id);
-      if (outcome.result !== 'accepted' && outcome.result !== 'already_member') {
-        // No membership was created: don't leave a session behind.
-        await supabase.auth.signOut({ scope: 'local' });
+      // From here a session exists: unless a membership was created, it is ended again (review MN-6).
+      let outcome: Awaited<ReturnType<typeof acceptInvitationAs>> | null = null;
+      try {
+        outcome = await acceptInvitationAs(token, session.user.id);
+      } catch {
+        outcome = null;
+      } finally {
+        if (!outcome || (outcome.result !== 'accepted' && outcome.result !== 'already_member'))
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
       }
+      if (!outcome) return { error: UNAVAILABLE };
       return finish(outcome, '/onboarding/password');
     }
   }

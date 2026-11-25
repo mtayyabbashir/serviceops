@@ -9,5 +9,5 @@
 | 5    | Team page invitation part (port of `staffPage` invite), `/invite/[token]`, `/onboarding/password` | done    |
 | 6    | E2E `invitations.spec.ts` (desktop + mobile, Mailpit, axe); whole suite                           | done    |
 | 7    | Merge FEAT-007 review fixes; migration reordered after them                                       | done    |
-| 8    | Independent review (Stage 8) and fixes                                                            | pending |
+| 8    | Independent review (Stage 8) and fixes                                                            | done    |
 | 9    | PR, merge on green (after FEAT-007), staging migration + deploy                                   | pending |

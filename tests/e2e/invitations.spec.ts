@@ -259,7 +259,7 @@ test.describe('FEAT-006 invitations', () => {
     expect(await queryLocal('select 1 from public.invitations where email = $1', [email])).toHaveLength(0);
     const audit = await queryLocal<{ reason: string }>(
       `select metadata->>'reason' as reason from public.audit_events
-        where action = 'access.invitation.denied' and actor_user_id = (select id from auth.users where email = $1)
+        where action = 'invitation.create_denied' and actor_user_id = (select id from auth.users where email = $1)
         order by id desc limit 1`,
       [MANAGER],
     );

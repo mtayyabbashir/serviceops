@@ -32,7 +32,16 @@ const EMPTY: Draft = { email: '', firstName: '', lastName: '', roleId: '', branc
  * invitation needs (USER_ONBOARDING §2). Roles and branches offered are exactly those the database would
  * accept; the server still re-checks everything.
  */
-export function InviteMemberDialog({ tenant, options }: { tenant: string; options: InvitableOption[] }) {
+export function InviteMemberDialog({
+  tenant,
+  options,
+  validity,
+}: {
+  tenant: string;
+  options: InvitableOption[];
+  /** Human text for the configured link lifetime, e.g. "7 days". */
+  validity: string;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -93,7 +102,7 @@ export function InviteMemberDialog({ tenant, options }: { tenant: string; option
       <Modal
         open={open}
         title="Invite team member"
-        subtitle="They’ll get an email with a link to join this business. The link works for 7 days."
+        subtitle={`They’ll get an email with a link to join this business. The link works for ${validity}.`}
         onClose={() => !pending && setOpen(false)}
         footer={
           <>

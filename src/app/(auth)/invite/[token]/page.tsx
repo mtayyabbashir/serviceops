@@ -71,6 +71,9 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
       <p className="lead">
         {preview.inviterName ?? 'An administrator'} invited you to work in this business on ServiceOps.
       </p>
+      <p className="info-box" data-testid="invite-for">
+        This invitation is for <strong>{masked}</strong>. Only that email address can accept it.
+      </p>
       <div className="detail-grid invite-details">
         <div>
           <div className="detail-label">Business</div>

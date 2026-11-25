@@ -119,14 +119,14 @@ isOneToOne: false
                   ]
                 },"invitations": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"branch_id": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"first_name": string | null,"id": string,"invited_by": string | null,"last_name": string | null,"last_sent_at": string,"membership_id": string | null,"personal_message": string | null,"revoked_at": string | null,"revoked_by": string | null,"role_id": string,"send_count": number,"status": string,"tenant_id": string,"token_hash": string,"updated_at": string
+                    "accepted_at": string | null,"accepted_by": string | null,"branch_id": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"first_name": string | null,"id": string,"invited_by": string | null,"last_name": string | null,"last_sent_at": string,"last_sent_by": string | null,"membership_id": string | null,"personal_message": string | null,"revoked_at": string | null,"revoked_by": string | null,"role_id": string,"send_count": number,"status": string,"tenant_id": string,"token_hash": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email": string,"expired_at"?: string | null,"expires_at": string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"last_name"?: string | null,"last_sent_at"?: string,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id": string,"send_count"?: number,"status"?: string,"tenant_id": string,"token_hash": string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email": string,"expired_at"?: string | null,"expires_at": string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"last_name"?: string | null,"last_sent_at"?: string,"last_sent_by"?: string | null,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id": string,"send_count"?: number,"status"?: string,"tenant_id": string,"token_hash": string,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email"?: string,"expired_at"?: string | null,"expires_at"?: string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"last_name"?: string | null,"last_sent_at"?: string,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id"?: string,"send_count"?: number,"status"?: string,"tenant_id"?: string,"token_hash"?: string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email"?: string,"expired_at"?: string | null,"expires_at"?: string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"last_name"?: string | null,"last_sent_at"?: string,"last_sent_by"?: string | null,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id"?: string,"send_count"?: number,"status"?: string,"tenant_id"?: string,"token_hash"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -333,7 +333,9 @@ isOneToOne: false
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
 "create_invitation":
-{ Args: { "p_app_origin": string,"p_branch_id": string,"p_email": string,"p_first_name": string,"p_last_name": string,"p_message": string,"p_role_id": string,"p_tenant_id": string,"p_ttl_hours"?: number }; Returns: string
+{ Args: { "p_branch_id": string,"p_email": string,"p_first_name": string,"p_last_name": string,"p_message": string,"p_role_id": string,"p_tenant_id": string }; Returns: {
+              "invitation_id": string,"result": string
+            }[]
                            },
 "email_claim_batch":
 { Args: { "p_lease_seconds"?: number,"p_limit"?: number }; Returns: {
@@ -371,6 +373,9 @@ isOneToOne: false
 { Args: { "p_tenant_id": string }; Returns: {
               "branch_id": string,"branch_name": string,"role_id": string,"role_name": string,"scope": string
             }[]
+                           },
+"invitation_configure":
+{ Args: { "p_app_origin": string,"p_ttl_hours": number }; Returns: undefined
                            },
 "invitation_preview":
 { Args: { "p_token_hash": string }; Returns: {
@@ -438,10 +443,10 @@ isOneToOne: false
 { Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
                            },
 "resend_invitation":
-{ Args: { "p_app_origin": string,"p_invitation_id": string,"p_ttl_hours"?: number }; Returns: string
+{ Args: { "p_invitation_id": string }; Returns: string
                            },
 "revoke_invitation":
-{ Args: { "p_invitation_id": string }; Returns: undefined
+{ Args: { "p_invitation_id": string }; Returns: string
                            },
 "role_assignment_counts":
 { Args: { "p_tenant_id": string }; Returns: {

@@ -19,15 +19,8 @@ const MESSAGES: Record<string, string> = {
   invitation_not_pending: 'This invitation is no longer pending. Reload the list.',
   resend_limit: 'This invitation was sent 5 times already. Revoke it and invite the person again.',
   resend_too_soon: 'This invitation was sent less than 10 minutes ago. Please wait before resending.',
+  not_configured: 'Invitations are temporarily unavailable. Please try again shortly.',
 };
-
-/** Keys that mean "you may not do this" (audited as access denials, like role changes). */
-export const INVITATION_DENIALS = new Set([
-  'forbidden',
-  'role_not_delegable',
-  'branch_not_covered',
-  'invalid_role',
-]);
 
 export function invitationErrorMessage(key: string): string {
   return MESSAGES[key] ?? 'Couldn’t update the invitation. Please try again.';

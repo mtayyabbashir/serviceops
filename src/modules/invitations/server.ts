@@ -73,6 +73,19 @@ export function invitationLinkOrigin(): string {
   return new URL(supabasePublicConfig().NEXT_PUBLIC_APP_URL).origin;
 }
 
+/** Days an invitation link stays valid (INVITATION_TTL_HOURS, capped at 7 days by the database). */
 export function invitationTtlHours(): number {
-  return parseServerEnv(process.env).INVITATION_TTL_HOURS;
+  return Math.min(parseServerEnv(process.env).INVITATION_TTL_HOURS, 168);
+}
+
+/**
+ * Records the link origin and TTL in the database through the trusted path (review MN-2): signed-in callers
+ * can't choose either. Idempotent; called before inviting or resending.
+ */
+export async function configureInvitations(): Promise<void> {
+  const { error } = await createSupabaseAdminClient().rpc('invitation_configure', {
+    p_app_origin: invitationLinkOrigin(),
+    p_ttl_hours: invitationTtlHours(),
+  });
+  if (error) throw new Error(`invitation_configure failed: ${error.code ?? 'unknown'}`);
 }

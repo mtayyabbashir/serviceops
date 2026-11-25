@@ -5,6 +5,7 @@ import { MembersCard, type MemberRow } from '@/components/team/MembersCard';
 import { Icon } from '@/components/ui/Icon';
 import { Card, EmptyState, PageHead, Stat } from '@/components/ui/primitives';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { invitationTtlHours } from '@/modules/invitations/server';
 import { requireWorkspace } from '@/modules/tenancy/context';
 
 export const metadata: Metadata = { title: 'Team & permissions' };
@@ -108,6 +109,9 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
   }));
 
   const active = members.filter((m) => m.status === 'active');
+  const ttl = invitationTtlHours();
+  const validity =
+    ttl % 24 === 0 ? `${ttl / 24} ${ttl === 24 ? 'day' : 'days'}` : `${ttl} ${ttl === 1 ? 'hour' : 'hours'}`;
   return (
     <>
       <PageHead
@@ -115,7 +119,9 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
         subtitle="Invite employees, assign roles, configure skills and manage working hours."
         actions={
           <>
-            {invitable.length ? <InviteMemberDialog tenant={tenant} options={invitable} /> : null}
+            {invitable.length ? (
+              <InviteMemberDialog tenant={tenant} options={invitable} validity={validity} />
+            ) : null}
             {has('role.view') || has('role.manage') ? (
               <a className="btn" href={`/app/${tenant}/permissions`}>
                 <Icon name="shield" size={15} /> Manage roles
@@ -150,7 +156,9 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
         />
       </div>
       <div className="section-gap" />
-      {canViewUsers || canInvite ? <InvitationsCard tenant={tenant} rows={invitations} /> : null}
+      {canViewUsers || canInvite ? (
+        <InvitationsCard tenant={tenant} rows={invitations} validity={validity} />
+      ) : null}
       <div className="section-gap" />
       {canViewUsers ? (
         <MembersCard rows={members} />

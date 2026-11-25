@@ -1,17 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { recordAccessDenied } from '@/modules/access/audit';
 import { deliverOutboxAfterResponse } from '@/modules/email/server';
 import { consumeAttempt } from '@/modules/identity/security-events';
 import { getWorkspace } from '@/modules/tenancy/context';
-import { INVITATION_DENIALS, invitationErrorMessage } from './errors';
+import { invitationErrorMessage } from './errors';
 import { invitationIdSchema, inviteSchema } from './schema';
-import { invitationLinkOrigin, invitationTtlHours } from './server';
+import { configureInvitations } from './server';
 
 /**
  * Team page invitation actions (FEAT-006). The database functions are the authority (user.invite,
- * delegation, duplicates, rate limits, token, audit, outbox); these actions validate input, verify the
+ * delegation, duplicates, rate limits, token, audit of refusals, outbox); these actions validate input, verify the
  * session with the Auth server (sensitive operation), resolve the tenant from the caller's verified
  * membership, and trigger delivery after the response.
  */
@@ -39,6 +38,11 @@ async function begin(tenant: string) {
   }
   const workspace = await getWorkspace(tenant);
   if (!workspace) return { error: invitationErrorMessage('forbidden') } as const;
+  try {
+    await configureInvitations();
+  } catch {
+    return { error: 'Invitations are temporarily unavailable. Please try again shortly.' } as const;
+  }
   return { supabase, userId: auth.user.id, tenantId: workspace.tenant.id } as const;
 }
 
@@ -57,7 +61,7 @@ export async function inviteMember(input: unknown): Promise<InvitationActionResu
   const ctx = await begin(v.tenant);
   if ('error' in ctx) return { ok: false, error: ctx.error };
 
-  const { error } = await ctx.supabase.rpc('create_invitation', {
+  const { data, error } = await ctx.supabase.rpc('create_invitation', {
     p_tenant_id: ctx.tenantId,
     p_email: v.email,
     p_first_name: v.firstName,
@@ -65,18 +69,10 @@ export async function inviteMember(input: unknown): Promise<InvitationActionResu
     p_role_id: v.roleId,
     p_branch_id: v.branchId as string,
     p_message: v.message,
-    p_app_origin: invitationLinkOrigin(),
-    p_ttl_hours: invitationTtlHours(),
   });
-  if (error) {
-    if (INVITATION_DENIALS.has(error.message))
-      await recordAccessDenied('access.invitation.denied', ctx.userId, ctx.tenantId, {
-        reason: error.message,
-        role_id: v.roleId,
-        branch_id: v.branchId,
-      });
-    return { ok: false, error: invitationErrorMessage(error.message) };
-  }
+  // Refusals come back as result keys; the database has already audited and rate-counted them (MN-1).
+  const result = error ? 'unexpected' : (data?.[0]?.result ?? 'unexpected');
+  if (result !== 'created') return { ok: false, error: invitationErrorMessage(result) };
   deliverOutboxAfterResponse();
   revalidatePath(`/app/${v.tenant}/staff`);
   return { ok: true };
@@ -87,20 +83,11 @@ export async function resendInvitation(input: unknown): Promise<InvitationAction
   if (!parsed.success) return { ok: false, error: invitationErrorMessage('invalid_input') };
   const ctx = await begin(parsed.data.tenant);
   if ('error' in ctx) return { ok: false, error: ctx.error };
-  const { error } = await ctx.supabase.rpc('resend_invitation', {
+  const { data, error } = await ctx.supabase.rpc('resend_invitation', {
     p_invitation_id: parsed.data.invitationId,
-    p_app_origin: invitationLinkOrigin(),
-    p_ttl_hours: invitationTtlHours(),
   });
-  if (error) {
-    if (INVITATION_DENIALS.has(error.message))
-      await recordAccessDenied('access.invitation.denied', ctx.userId, ctx.tenantId, {
-        reason: error.message,
-        invitation_id: parsed.data.invitationId,
-        operation: 'resend',
-      });
-    return { ok: false, error: invitationErrorMessage(error.message) };
-  }
+  const result = error ? 'unexpected' : (data ?? 'unexpected');
+  if (result !== 'resent') return { ok: false, error: invitationErrorMessage(result) };
   deliverOutboxAfterResponse();
   revalidatePath(`/app/${parsed.data.tenant}/staff`);
   return { ok: true };
@@ -111,18 +98,11 @@ export async function revokeInvitation(input: unknown): Promise<InvitationAction
   if (!parsed.success) return { ok: false, error: invitationErrorMessage('invalid_input') };
   const ctx = await begin(parsed.data.tenant);
   if ('error' in ctx) return { ok: false, error: ctx.error };
-  const { error } = await ctx.supabase.rpc('revoke_invitation', {
+  const { data, error } = await ctx.supabase.rpc('revoke_invitation', {
     p_invitation_id: parsed.data.invitationId,
   });
-  if (error) {
-    if (INVITATION_DENIALS.has(error.message))
-      await recordAccessDenied('access.invitation.denied', ctx.userId, ctx.tenantId, {
-        reason: error.message,
-        invitation_id: parsed.data.invitationId,
-        operation: 'revoke',
-      });
-    return { ok: false, error: invitationErrorMessage(error.message) };
-  }
+  const result = error ? 'unexpected' : (data ?? 'unexpected');
+  if (result !== 'revoked') return { ok: false, error: invitationErrorMessage(result) };
   revalidatePath(`/app/${parsed.data.tenant}/staff`);
   return { ok: true };
 }

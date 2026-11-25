@@ -45,6 +45,7 @@ export type AcceptResult =
   | 'used'
   | 'email_mismatch'
   | 'membership_inactive'
+  | 'inviter_no_longer_authorised'
   | 'unavailable';
 
 export const ACCEPT_MESSAGES: Record<Exclude<AcceptResult, 'accepted' | 'already_member'>, string> = {
@@ -55,5 +56,7 @@ export const ACCEPT_MESSAGES: Record<Exclude<AcceptResult, 'accepted' | 'already
   email_mismatch: 'This invitation was sent to a different email address.',
   membership_inactive:
     'Your access to this business is suspended or deactivated, so the invitation can’t be used. Contact the business administrator.',
+  inviter_no_longer_authorised:
+    'The person who invited you can no longer grant this access. Ask your administrator to resend the invitation.',
   unavailable: 'This invitation can’t be used at the moment.',
 };
