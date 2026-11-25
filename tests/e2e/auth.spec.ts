@@ -10,9 +10,9 @@ test.describe('FEAT-003 authentication', () => {
   });
 
   test('AC-003-02: wrong password and unknown email get the same generic message', async ({ page }) => {
-    await signIn(page, PERSONA.auraOwner, { password: 'definitely-wrong-1' });
+    await signIn(page, PERSONA.auraOwner, { password: 'definitely-wrong-1' }); // gitleaks:allow (fake test value)
     await expect(page.locator('#login-error')).toHaveText('Email or password is incorrect.');
-    await signIn(page, 'nobody-here@elmwood.test', { password: 'definitely-wrong-1' });
+    await signIn(page, 'nobody-here@elmwood.test', { password: 'definitely-wrong-1' }); // gitleaks:allow (fake test value)
     await expect(page.locator('#login-error')).toHaveText('Email or password is incorrect.');
   });
 

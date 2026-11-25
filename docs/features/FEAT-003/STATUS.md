@@ -10,6 +10,6 @@
 ## Known limitations
 
 - Email address change is not exposed in the UI yet (an administrator flow comes with user management, FEAT-005).
-- The admin MFA gate protects pages. High-privilege **actions** added in FEAT-004/005/006 must also require `aal2` server-side and in RLS when enforcement is on (recorded as a requirement).
+- High-privilege permissions already require an `aal2` session in the database while admin MFA is required (D-07). New RPCs must use the existing helpers so this applies automatically.
 - MFA recovery is administrator-assisted (reset factors), arriving in FEAT-005.
-- Supabase's own sign-in rate limits (per IP) also apply. For production, review them with the Resend SMTP configuration.
+- Supabase Auth's own rate limits see the server's IP for all users (R-14). Size them for production in the Supabase dashboard (DEPLOYMENT checklist).

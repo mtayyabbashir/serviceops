@@ -22,8 +22,6 @@ const lines = [
   `NEXT_PUBLIC_APP_URL=${appUrl}`,
   `SUPABASE_SECRET_KEY=${status.SECRET_KEY}`,
   'EMAIL_PROVIDER=mailpit',
-  '# Local only: seeded admins have no authenticator. Production/staging leave this unset (= on).',
-  'ADMIN_MFA_ENFORCEMENT=off',
   '',
 ];
 writeFileSync('.env.local', lines.join('\n'), { mode: 0o600 });

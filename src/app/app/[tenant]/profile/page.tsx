@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { ChangePasswordForm } from '@/components/profile/ChangePasswordForm';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { TwoStepCard } from '@/components/profile/TwoStepCard';
 import { Card, PageHead } from '@/components/ui/primitives';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { adminMfaEnforced, holdsHighPrivilege } from '@/modules/identity/mfa-policy';
-import { getWorkspace } from '@/modules/tenancy/context';
+import { getAssurance, requireWorkspace } from '@/modules/tenancy/context';
 
 export const metadata: Metadata = { title: 'My profile & security' };
 
@@ -18,8 +16,7 @@ export default async function ProfilePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { tenant } = await params;
-  const workspace = await getWorkspace(tenant);
-  if (!workspace) notFound();
+  const workspace = await requireWorkspace(tenant, `/app/${tenant}/profile`, { allowMfaSetup: true });
   const supabase = await createSupabaseServerClient();
   const [{ data: profile }, { data: factors }] = await Promise.all([
     supabase
@@ -33,8 +30,7 @@ export default async function ProfilePage({
     .filter((f) => f.status === 'verified')
     .map((f) => ({ id: f.id, name: f.friendly_name ?? 'Authenticator app', createdAt: f.created_at }));
   const required =
-    (await searchParams).mfa === 'required' ||
-    (adminMfaEnforced() && holdsHighPrivilege(workspace.permissions));
+    (await searchParams).mfa === 'required' || (await getAssurance(workspace.tenant.id)).setupRequired;
 
   return (
     <>

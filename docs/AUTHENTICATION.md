@@ -91,6 +91,14 @@ Minimum length 10 (Supabase setting + client hint), must not equal the email, le
 
 Enrolment in Profile → Security (QR + secret, verify a code). Recovery: there are no self-service recovery codes at first. A Business Admin (or platform admin for owners) can reset a member's factors through an audited admin action after verifying identity out of band. Supabase MFA supports multiple factors; users are encouraged to enrol two devices.
 
+### Enforcement model (implemented, after the FEAT-003 security review)
+
+- **The database is the authority.** A person with a verified authenticator gets no tenant data until the session is `aal2`. Restrictive RLS policies call `private.mfa_satisfied()`, and definer RPCs check it too.
+- **D-07 is a database setting** (`private.app_settings.admin_mfa_required`, default **on**). While it is on, high-privilege permissions count only in `aal2` sessions.
+- **The app reads assurance only from the database** (`my_assurance()`), never from session cookie contents.
+- **Every workspace page calls `requireWorkspace()`**, because layouts are skipped on client navigations.
+- **Login and recovery responses have a minimum duration**, and the recovery email is sent after the response.
+
 ## 7. First administrator bootstrap (FEAT-008)
 
 There are no hard-coded credentials, no seed passwords in remote environments and no bootstrap HTTP endpoint.

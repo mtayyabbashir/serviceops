@@ -1,10 +1,8 @@
 import { headers } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { WORKSPACE_NAVIGATION, filterNavigation } from '@/modules/access/navigation';
-import { adminMfaEnforced, holdsHighPrivilege, mfaGate } from '@/modules/identity/mfa-policy';
-import { getAssurance, getMyWorkspaces, getWorkspace, requireClaims } from '@/modules/tenancy/context';
+import { getMyWorkspaces, requireWorkspace } from '@/modules/tenancy/context';
 
 export default async function TenantLayout({
   children,
@@ -14,26 +12,12 @@ export default async function TenantLayout({
   params: Promise<{ tenant: string }>;
 }) {
   const { tenant: slug } = await params;
-  await requireClaims(`/app/${slug}`);
-  const workspace = await getWorkspace(slug);
-  if (!workspace) {
-    // Member whose access is suspended → explain; anyone else → indistinguishable 404 (FR-003-07).
-    const mine = (await getMyWorkspaces()).find((w) => w.slug === slug);
-    if (mine && !mine.canAccess) redirect('/account/unavailable');
-    notFound();
-  }
-  // Second sign-in step, and mandatory MFA for high-privilege roles (D-07). Profile stays reachable
-  // so people can set up their authenticator.
+  // The layout checks identity, membership and the second sign-in step. The "set up MFA first"
+  // redirect (D-07) is done by each PAGE, which knows exactly where it is: layouts are not re-run on
+  // client-side navigations (review B2), and request headers don't reliably carry the current path.
+  // Every workspace page must call requireWorkspace itself.
   const path = (await headers()).get('x-pathname') ?? `/app/${slug}`;
-  const gate = mfaGate({
-    ...(await getAssurance()),
-    highPrivilege: holdsHighPrivilege(workspace.permissions),
-    enforced: adminMfaEnforced(),
-    onSecurityPage: path === `/app/${slug}/profile`,
-  });
-  if (gate === 'challenge') redirect(`/login/mfa?next=${encodeURIComponent(path)}`);
-  if (gate === 'setup') redirect(`/app/${slug}/profile?mfa=required`);
-
+  const workspace = await requireWorkspace(slug, path, { allowMfaSetup: true });
   const navigation = filterNavigation(WORKSPACE_NAVIGATION, workspace.permissions);
   const pageTitles = Object.fromEntries(navigation.flatMap((g) => g.items.map((i) => [i.id, i.title])));
   const workspaceCount = (await getMyWorkspaces()).filter((w) => w.canAccess).length;

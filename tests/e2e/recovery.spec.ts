@@ -46,6 +46,8 @@ test.describe('FEAT-003b password recovery', () => {
     await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(/\/reset-password$/);
+    // m5: the page shows which account the link opened.
+    await expect(page.getByTestId('reset-account')).toHaveText(`${email[0]}•••@elmwood.test`);
 
     await page.getByLabel('New password', { exact: true }).fill('short');
     await page.getByLabel('Confirm new password').fill('short');

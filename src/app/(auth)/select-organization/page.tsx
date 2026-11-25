@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getMyWorkspaces, requireClaims } from '@/modules/tenancy/context';
+import { getMyWorkspaces, requireMfaPassed } from '@/modules/tenancy/context';
 
 export const metadata: Metadata = { title: 'Choose a business' };
 
 /** FR-003-05: people with several active memberships choose where to work. */
 export default async function SelectOrganizationPage() {
-  await requireClaims('/select-organization');
+  await requireMfaPassed('/app');
   const workspaces = (await getMyWorkspaces()).filter((w) => w.canAccess);
   if (workspaces.length === 0) redirect('/account/unavailable');
   if (workspaces.length === 1) redirect(`/app/${workspaces[0]!.slug}`);

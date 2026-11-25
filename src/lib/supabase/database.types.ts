@@ -226,6 +226,11 @@ isOneToOne: false
             "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
+"my_assurance":
+{ Args: { "p_tenant_id"?: string }; Returns: {
+              "aal": string,"has_verified_factor": boolean,"mfa_setup_required": boolean
+            }[]
+                           },
 "my_permissions":
 { Args: { "p_tenant_id": string }; Returns: string[]
                            },
@@ -237,8 +242,11 @@ isOneToOne: false
 "rate_limit_count":
 { Args: { "p_key": string,"p_window_seconds": number }; Returns: number
                            },
+"rate_limit_reset":
+{ Args: { "p_key": string }; Returns: undefined
+                           },
 "record_audit_event":
-{ Args: { "p_action": string,"p_actor_user_id"?: string,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
+{ Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
                            }
           }
           Enums: {

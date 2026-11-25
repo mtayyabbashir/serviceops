@@ -6,6 +6,7 @@ describe('safeNextPath (AC-003-04, threat T12)', () => {
     ['/app', '/app'],
     ['/app/elmwood-dental', '/app/elmwood-dental'],
     ['/app/elmwood-dental/customers?tab=vip', '/app/elmwood-dental/customers?tab=vip'],
+    ['/reset-password', '/reset-password'],
   ])('allows %s', (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });
@@ -27,6 +28,9 @@ describe('safeNextPath (AC-003-04, threat T12)', () => {
     '/app/../login',
     '/app/%2e%2e/login',
     '/app/./x',
+    '/app/%252e%252e/%252e%252e/login',
+    '/app/%2e%2e/login',
+    '/app//evil.example',
     '/app\u0000',
     '/app/\nSet-Cookie:x',
     '%E0%A4%A',

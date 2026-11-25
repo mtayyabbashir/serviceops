@@ -3,6 +3,8 @@ import { newPasswordSchema, passwordProblems } from '@/modules/identity/password
 import { confirmLinkSchema, recoveryCodeSchema } from '@/modules/identity/recovery-schema';
 import { RECOVERY_WINDOW_SECONDS, isRecentRecovery } from '@/modules/identity/session';
 
+const FAKE_TOKEN_HASH = 'a1b2c3d4e5f6a7b8c9d0'; // gitleaks:allow (fake test value)
+
 describe('password policy (BR-ID-10)', () => {
   it('accepts a long passphrase', () => {
     expect(passwordProblems('correct horse battery staple', 'a@b.test')).toEqual([]);
@@ -29,12 +31,8 @@ describe('recovery inputs', () => {
       expect(recoveryCodeSchema.safeParse({ email: 'a@b.test', code }).success).toBe(false);
   });
   it('accepts only recovery/email_change token-hash links with safe characters', () => {
-    expect(
-      confirmLinkSchema.safeParse({ token_hash: 'a1b2c3d4e5f6a7b8c9d0', type: 'recovery' }).success,
-    ).toBe(true);
-    expect(confirmLinkSchema.safeParse({ token_hash: 'a1b2c3d4e5f6a7b8c9d0', type: 'signup' }).success).toBe(
-      false,
-    );
+    expect(confirmLinkSchema.safeParse({ token_hash: FAKE_TOKEN_HASH, type: 'recovery' }).success).toBe(true);
+    expect(confirmLinkSchema.safeParse({ token_hash: FAKE_TOKEN_HASH, type: 'signup' }).success).toBe(false);
     expect(
       confirmLinkSchema.safeParse({ token_hash: '<script>alert(1)</script>', type: 'recovery' }).success,
     ).toBe(false);

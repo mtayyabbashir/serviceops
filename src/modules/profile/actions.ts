@@ -2,7 +2,13 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { newPasswordSchema, passwordProblems } from '@/modules/identity/password';
-import { recordAuthEvent } from '@/modules/identity/security-events';
+import {
+  LIMITS,
+  clearAttempts,
+  consumeAttempt,
+  keys,
+  recordAuthEvent,
+} from '@/modules/identity/security-events';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 const optionalText = (max: number) =>
@@ -62,9 +68,17 @@ export async function changePassword(
   if (!current.success) return { error: 'Enter your current password.' };
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.getClaims();
-  const claims = data?.claims;
+  // Sensitive: verify with the Auth server (getUser), not only the local JWT check.
+  const { data: userData } = await supabase.auth.getUser();
+  const claims = userData.user ? { sub: userData.user.id, email: userData.user.email } : null;
   if (!claims?.sub) return { error: 'Your session has expired. Please sign in again.' };
+  // Per-user limit on current-password guesses with a stolen session (review M4).
+  try {
+    if (!(await consumeAttempt(keys.passwordUser(claims.sub), LIMITS.passwordChangeFailuresPerUser)))
+      return { error: 'Too many attempts. Please wait 15 minutes and try again.' };
+  } catch {
+    return { error: 'Password change is temporarily unavailable. Please try again shortly.' };
+  }
   const problems = passwordProblems(
     parsed.data.password,
     typeof claims.email === 'string' ? claims.email : undefined,
@@ -87,6 +101,7 @@ export async function changePassword(
       return { error: 'Your current password is incorrect.' };
     return { error: 'Password change is temporarily unavailable. Please try again shortly.' };
   }
+  await clearAttempts(keys.passwordUser(claims.sub));
   await supabase.auth.signOut({ scope: 'others' });
   await recordAuthEvent('auth.password.change', 'success', { userId: claims.sub });
   return { done: true };

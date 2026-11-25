@@ -29,6 +29,6 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     // Many sign-ins come from one IP during a run; the per-email failure limit stays at its real value.
-    env: { LOGIN_MAX_ATTEMPTS_PER_IP: '100000', ADMIN_MFA_ENFORCEMENT: 'off' },
+    env: { LOGIN_MAX_ATTEMPTS_PER_IP: '100000' },
   },
 });

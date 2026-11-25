@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { safeNextPath } from '@/lib/http/safe-redirect';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { recordAuthEvent } from './security-events';
+import { LIMITS, clearAttempts, consumeAttempt, keys, recordAuthEvent } from './security-events';
 
 const codeSchema = z
   .string()
@@ -12,10 +12,20 @@ const codeSchema = z
   .regex(/^\d{6}$/);
 const factorIdSchema = z.uuid();
 
+/** Sensitive operations verify the user with the Auth server (getUser), not only the local JWT check. */
 async function userId() {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.getClaims();
-  return { supabase, sub: data?.claims?.sub };
+  const { data } = await supabase.auth.getUser();
+  return { supabase, sub: data.user?.id };
+}
+
+/** Per-user limit on code guesses (review M4: Supabase's own limits are shared by all users of the server IP). */
+async function allowCodeAttempt(sub: string) {
+  try {
+    return await consumeAttempt(keys.mfaUser(sub), LIMITS.mfaFailuresPerUser);
+  } catch {
+    return false;
+  }
 }
 
 export interface EnrollStart {
@@ -57,11 +67,14 @@ export async function confirmTotpEnrollment(
     return { error: 'Enter the 6-digit code from your authenticator app.' };
   const { supabase, sub } = await userId();
   if (!sub) return { error: 'Your session has expired. Please sign in again.' };
+  if (!(await allowCodeAttempt(sub)))
+    return { error: 'Too many attempts. Please wait 15 minutes and try again.' };
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factorId.data, code: code.data });
   if (error) {
     await recordAuthEvent('auth.mfa.enroll', 'failure', { userId: sub, reason: error.code });
     return { error: 'That code didn’t match. Check your phone’s time is correct and try the newest code.' };
   }
+  await clearAttempts(keys.mfaUser(sub));
   await recordAuthEvent('auth.mfa.enroll', 'success', { userId: sub });
   revalidatePath('/app', 'layout');
   return { done: true };
@@ -97,11 +110,14 @@ export async function verifyMfaLogin(_prev: MfaLoginState, formData: FormData): 
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const factor = factors?.totp?.find((f) => f.status === 'verified');
   if (!factor) redirect(next);
+  if (!(await allowCodeAttempt(sub)))
+    return { error: 'Too many attempts. Please wait 15 minutes and try again.' };
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.data });
   if (error) {
     await recordAuthEvent('auth.mfa.verify', 'failure', { userId: sub, reason: error.code });
     return { error: 'That code is incorrect or has expired. Try the newest code.' };
   }
+  await clearAttempts(keys.mfaUser(sub));
   await recordAuthEvent('auth.mfa.verify', 'success', { userId: sub });
   redirect(next);
 }

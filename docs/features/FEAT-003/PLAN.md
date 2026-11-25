@@ -21,4 +21,4 @@
 - [x] TOTP enrolment (QR + key), removal, second sign-in step, admin MFA gate (D-07, default on)
 - [x] Unit tests (gate, policy), E2E (enrolment, challenge, wrong codes, removal, password change)
 - [x] Manual check with enforcement on (admin held on setup page; receptionist unaffected)
-- [ ] Independent review (Stage 8) and fixes
+- [x] Independent review (Stage 8): 3 blockers, 4 majors, 5 minors, all fixed; regression tests replay each attack

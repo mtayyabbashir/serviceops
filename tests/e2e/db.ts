@@ -24,3 +24,17 @@ export async function activeSessionCount(email: string) {
   );
   return Number(rows[0]?.n ?? 0);
 }
+
+/** Restores a dedicated test account (local DB only): seed password, no MFA factors, recovery timer cleared. */
+export async function resetTestAccount(email: string) {
+  if (!/^(mfa|password|recovery)\.[a-z.]+@elmwood\.test$/.test(email))
+    throw new Error('only dedicated test accounts can be reset');
+  await queryLocal(
+    'delete from auth.mfa_factors where user_id = (select id from auth.users where email = $1)',
+    [email],
+  );
+  await queryLocal(
+    "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')), recovery_sent_at = null where email = $1",
+    [email],
+  );
+}

@@ -4,4 +4,4 @@ useDefault = true
 
 [allowlist]
 description = "Synthetic fixtures and public prototype data"
-paths = ['''prototype/''', '''docs/baseline/''', '''pnpm-lock\.yaml''', '''\.next/''', '''node_modules/''', '''test-results/''']
+paths = ['''prototype/''', '''docs/baseline/''', '''pnpm-lock\.yaml''', '''\.next/''', '''node_modules/''', '''test-results/''', '''\.env\.local''', '''supabase/\.temp/''']

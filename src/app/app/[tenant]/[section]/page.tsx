@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Card, EmptyState, PageHead } from '@/components/ui/primitives';
 import { WORKSPACE_NAVIGATION, filterNavigation, findNavItem } from '@/modules/access/navigation';
-import { getWorkspace } from '@/modules/tenancy/context';
+import { requireWorkspace } from '@/modules/tenancy/context';
 
 type Params = Promise<{ tenant: string; section: string }>;
 
@@ -15,8 +15,7 @@ export default async function SectionPage({ params }: { params: Params }) {
   const { tenant, section } = await params;
   const item = findNavItem(WORKSPACE_NAVIGATION, section);
   if (!item || item.id === '') notFound();
-  const workspace = await getWorkspace(tenant);
-  if (!workspace) notFound();
+  const workspace = await requireWorkspace(tenant, `/app/${tenant}/${section}`);
   const allowed = findNavItem(filterNavigation(WORKSPACE_NAVIGATION, workspace.permissions), section);
   if (!allowed) {
     // FR-003-08: known section the person may not use.

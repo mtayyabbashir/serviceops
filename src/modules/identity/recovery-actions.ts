@@ -1,20 +1,22 @@
 'use server';
-import { headers } from 'next/headers';
+import { createClient } from '@supabase/supabase-js';
+import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { supabasePublicConfig } from '@/lib/supabase/config';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { emailFingerprint } from './hash';
 import { newPasswordSchema, passwordProblems } from './password';
 import { RECOVERY_MESSAGES, confirmLinkSchema, emailOnlySchema, recoveryCodeSchema } from './recovery-schema';
-import { recordAuthEvent } from './security-events';
+import { clientIp, padTo } from './request-context';
+import { clearAttempts, consumeAttempt, recordAuthEvent } from './security-events';
 import { isRecentRecovery } from './session';
 
 const HOUR = 60 * 60;
 
-async function clientIp() {
-  const h = await headers();
-  return (h.get('x-forwarded-for')?.split(',')[0] ?? h.get('x-real-ip') ?? 'unknown').trim().slice(0, 64);
-}
+/** Minimum response times (review M1): responses must not reveal whether an account exists. */
+const REQUEST_MIN_MS = 700;
+const CODE_MIN_MS = 700;
 
 function maxPerIp() {
   const n = Number(process.env.RECOVERY_MAX_PER_IP);
@@ -38,8 +40,18 @@ export interface ForgotState {
   error?: string;
 }
 
-/** Same response whether or not the account exists (BR-ID-09). */
+/**
+ * Same response, and the same timing, whether or not the account exists (BR-ID-09, M1): the email is
+ * sent after the response by `after()`, so Supabase's sending time can't be observed.
+ */
 export async function requestPasswordReset(_prev: ForgotState, formData: FormData): Promise<ForgotState> {
+  const startedAt = Date.now();
+  const result = await requestPasswordResetInner(formData);
+  await padTo(startedAt, REQUEST_MIN_MS);
+  return result;
+}
+
+async function requestPasswordResetInner(formData: FormData): Promise<ForgotState> {
   const parsed = emailOnlySchema.safeParse({ email: formData.get('email') });
   if (!parsed.success)
     return {
@@ -59,11 +71,17 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   } catch {
     return { error: RECOVERY_MESSAGES.unavailable, email };
   }
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
-  await recordAuthEvent('auth.password.recovery_requested', error ? 'failure' : 'success', {
-    email,
-    reason: error?.code,
+  after(async () => {
+    const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } = supabasePublicConfig();
+    // Session-less public client: sending a recovery email needs no user session.
+    const anon = createClient(NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await anon.auth.resetPasswordForEmail(email);
+    await recordAuthEvent('auth.password.recovery_requested', error ? 'failure' : 'success', {
+      email,
+      reason: error?.code,
+    });
   });
   return { sent: true, email };
 }
@@ -74,12 +92,21 @@ export interface CodeState {
 
 /** 6-digit code fallback for when a link can't be used (e.g. pre-opened by an email scanner). */
 export async function verifyRecoveryCode(_prev: CodeState, formData: FormData): Promise<CodeState> {
+  const startedAt = Date.now();
+  const result = await verifyRecoveryCodeInner(formData);
+  await padTo(startedAt, CODE_MIN_MS);
+  if ('redirectTo' in result) redirect(result.redirectTo);
+  return result;
+}
+
+async function verifyRecoveryCodeInner(formData: FormData): Promise<CodeState | { redirectTo: string }> {
   const parsed = recoveryCodeSchema.safeParse({ email: formData.get('email'), code: formData.get('code') });
   if (!parsed.success) return { error: RECOVERY_MESSAGES.invalidCode };
   const { email, code } = parsed.data;
+  const key = `recovery:code:${emailFingerprint(email)}`;
   try {
-    if (!(await hit(`recovery:code:${emailFingerprint(email)}`, 10, 15 * 60)))
-      return { error: RECOVERY_MESSAGES.rateLimited };
+    // Counted atomically before verifying (parallel guesses can't exceed 10 per 15 minutes).
+    if (!(await consumeAttempt(key, 10))) return { error: RECOVERY_MESSAGES.rateLimited };
   } catch {
     return { error: RECOVERY_MESSAGES.unavailable };
   }
@@ -89,8 +116,9 @@ export async function verifyRecoveryCode(_prev: CodeState, formData: FormData): 
     await recordAuthEvent('auth.password.recovery_verified', 'failure', { email, reason: error?.code });
     return { error: RECOVERY_MESSAGES.invalidCode };
   }
+  await clearAttempts(key);
   await recordAuthEvent('auth.password.recovery_verified', 'success', { userId: data.user.id });
-  redirect('/reset-password');
+  return { redirectTo: '/reset-password' };
 }
 
 /** POST step of /auth/confirm: only now is the one-time token consumed (scanner-safe GET). */
@@ -133,6 +161,11 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
   // Re-checked here, not only on the page: a normal session cannot set a password without the old one.
   if (!claims?.sub || !isRecentRecovery(claims as Record<string, unknown>))
     redirect('/forgot-password?expired=1');
+  // People with an authenticator must pass the second step first (Supabase requires aal2 to change a
+  // password once a factor exists; review m2).
+  const { data: assurance } = await supabase.rpc('my_assurance', {});
+  if (assurance?.[0]?.has_verified_factor && assurance[0].aal !== 'aal2')
+    redirect('/login/mfa?next=%2Freset-password');
 
   const parsed = newPasswordSchema.safeParse({
     password: formData.get('password'),

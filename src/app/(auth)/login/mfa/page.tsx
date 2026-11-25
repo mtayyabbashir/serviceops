@@ -13,7 +13,7 @@ export default async function MfaPage({
 }) {
   const next = safeNextPath((await searchParams).next);
   await requireClaims(next);
-  const { currentLevel, nextLevel } = await getAssurance();
-  if (nextLevel !== 'aal2' || currentLevel === 'aal2') redirect(next);
+  const { aal, hasVerifiedFactor } = await getAssurance();
+  if (!hasVerifiedFactor || aal === 'aal2') redirect(next);
   return <MfaChallengeForm next={next} />;
 }

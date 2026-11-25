@@ -16,6 +16,10 @@ begin
 end;
 $$;
 
+-- Local development only: seeded admins have no authenticator, so the D-07 admin MFA requirement
+-- (default ON in every real environment) is switched off here. E2E tests switch it on to test it.
+update private.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';
+
 -- Tenants ----------------------------------------------------------------------------------------
 insert into public.tenants (id, slug, name, industry, plan, status, settings) values
   ('11111111-1111-4111-8111-111111111111', 'elmwood-dental', 'Elmwood Dental Studio', 'Dental Clinic', 'growth', 'active',

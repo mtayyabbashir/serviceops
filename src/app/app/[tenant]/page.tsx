@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { requireWorkspace } from '@/modules/tenancy/context';
 import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 
@@ -31,7 +32,9 @@ const WAVES = [
   },
 ];
 
-export default function OverviewPage() {
+export default async function OverviewPage({ params }: { params: Promise<{ tenant: string }> }) {
+  const { tenant } = await params;
+  await requireWorkspace(tenant, `/app/${tenant}`);
   return (
     <>
       <PageHead

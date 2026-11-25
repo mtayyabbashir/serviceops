@@ -4,14 +4,17 @@ import { Icon } from '@/components/ui/Icon';
 import { PASSWORD_MIN } from '@/modules/identity/password';
 import { resetPassword, type ResetState } from '@/modules/identity/recovery-actions';
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ accountHint }: { accountHint: string }) {
   const [state, action, pending] = useActionState<ResetState, FormData>(resetPassword, {});
   const [show, setShow] = useState(false);
   const messages = [...(state.error ? [state.error] : []), ...(state.problems ?? [])];
   return (
     <form action={action} noValidate>
       <h1>Choose a new password</h1>
-      <p className="lead">After saving, you’ll be signed in here and signed out everywhere else.</p>
+      <p className="lead">
+        For the account <strong data-testid="reset-account">{accountHint}</strong>. After saving, you’ll be
+        signed in here and signed out everywhere else.
+      </p>
       {messages.length ? (
         <div className="alert-strip form-alert" role="alert" id="reset-error">
           <Icon name="alert" size={16} />

@@ -1,67 +1,79 @@
 import 'server-only';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { emailFingerprint } from './hash';
+import { clientIp, isIp } from './request-context';
 
 /**
- * Sign-in throttling (ADR-0006, AC-003-03):
- *  - per email: at most 5 FAILED attempts per 15 minutes (successful sign-ins don't count);
- *  - per IP: at most LOGIN_MAX_ATTEMPTS_PER_IP attempts per 15 minutes (default 100, so a clinic's
- *    shared office connection is not locked out; raised only in automated test environments).
+ * Throttling (ADR-0006; review M2/M4). Failures are counted ATOMICALLY BEFORE each attempt (so
+ * parallel requests can't exceed the limit) and the counter is reset after a success.
  */
-export const LOGIN_WINDOW_SECONDS = 15 * 60;
-export const LOGIN_MAX_FAILURES_PER_EMAIL = 5;
+export const WINDOW_SECONDS = 15 * 60;
+export const LIMITS = {
+  loginFailuresPerEmail: 5,
+  mfaFailuresPerUser: 10,
+  passwordChangeFailuresPerUser: 5,
+} as const;
 
 function maxAttemptsPerIp() {
   const configured = Number(process.env.LOGIN_MAX_ATTEMPTS_PER_IP);
   return Number.isInteger(configured) && configured > 0 ? configured : 100;
 }
 
-const emailKey = (email: string) => `login:fail:${emailFingerprint(email)}`;
+export const keys = {
+  loginEmail: (email: string) => `login:fail:${emailFingerprint(email)}`,
+  loginIp: (ip: string) => `login:ip:${ip}`,
+  mfaUser: (userId: string) => `mfa:fail:${userId}`,
+  passwordUser: (userId: string) => `pwchange:fail:${userId}`,
+};
 
-/** Counts the attempt against the IP window and checks the email's failure count. Throws if the
- *  limiter is unreachable, so callers fail closed. */
-export async function allowLoginAttempt(email: string, ip: string): Promise<boolean> {
-  const admin = createSupabaseAdminClient();
-  const [byIp, failures] = await Promise.all([
-    admin.rpc('check_rate_limit', {
-      p_key: `login:ip:${ip}`,
-      p_max: maxAttemptsPerIp(),
-      p_window_seconds: LOGIN_WINDOW_SECONDS,
-    }),
-    admin.rpc('rate_limit_count', { p_key: emailKey(email), p_window_seconds: LOGIN_WINDOW_SECONDS }),
-  ]);
-  if (byIp.error || failures.error) throw new Error('rate limiter unavailable');
-  return byIp.data === true && (failures.data ?? 0) < LOGIN_MAX_FAILURES_PER_EMAIL;
+/** Atomically counts one attempt; true while within `max`. Throws if the limiter is unreachable. */
+export async function consumeAttempt(
+  key: string,
+  max: number,
+  windowSeconds = WINDOW_SECONDS,
+): Promise<boolean> {
+  const { data, error } = await createSupabaseAdminClient().rpc('check_rate_limit', {
+    p_key: key,
+    p_max: max,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) throw new Error('rate limiter unavailable');
+  return data === true;
 }
 
-/** Records one failed attempt for the email (never throws). */
-export async function recordLoginFailure(email: string): Promise<void> {
+/** Clears a failure counter after a successful attempt (never throws). */
+export async function clearAttempts(key: string): Promise<void> {
   try {
-    const admin = createSupabaseAdminClient();
-    await admin.rpc('check_rate_limit', {
-      p_key: emailKey(email),
-      p_max: LOGIN_MAX_FAILURES_PER_EMAIL,
-      p_window_seconds: LOGIN_WINDOW_SECONDS,
-    });
+    await createSupabaseAdminClient().rpc('rate_limit_reset', { p_key: key });
   } catch {
-    // The next attempt's check still applies; never break the sign-in response.
+    // Counter expires with its window anyway.
   }
 }
 
-/** Records an auth.* audit event. Never throws: auditing must not break sign-in. */
+/** Login: counts the attempt per IP and per email before contacting Supabase Auth. */
+export async function allowLoginAttempt(email: string, ip: string): Promise<boolean> {
+  const [byIp, byEmail] = await Promise.all([
+    consumeAttempt(keys.loginIp(ip), maxAttemptsPerIp()),
+    consumeAttempt(keys.loginEmail(email), LIMITS.loginFailuresPerEmail),
+  ]);
+  return byIp && byEmail;
+}
+
+/** Records an auth.* audit event with the client IP. Never throws: auditing must not break sign-in. */
 export async function recordAuthEvent(
   action: `auth.${string}`,
   outcome: 'success' | 'denied' | 'failure',
   details: { userId?: string; email?: string; reason?: string },
 ): Promise<void> {
   try {
-    const admin = createSupabaseAdminClient();
-    const { error } = await admin.rpc('record_audit_event', {
+    const ip = await clientIp().catch(() => 'unknown');
+    const { error } = await createSupabaseAdminClient().rpc('record_audit_event', {
       p_action: action,
       p_outcome: outcome,
       p_actor_user_id: details.userId,
+      p_ip: isIp(ip) ? ip : undefined,
       p_metadata: {
-        ...(details.email ? { email_sha256: emailFingerprint(details.email) } : {}),
+        ...(details.email ? { email_hmac: emailFingerprint(details.email) } : {}),
         ...(details.reason ? { reason: details.reason } : {}),
       },
     });
