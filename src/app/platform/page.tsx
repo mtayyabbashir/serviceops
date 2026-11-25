@@ -12,6 +12,8 @@ export const metadata: Metadata = { title: 'Platform overview' };
 const ACTION_LABEL: Record<string, string> = {
   'platform.admin.bootstrapped': 'First platform admin created',
   'platform.tenant.updated': 'Business plan or status changed',
+  'platform.tenant.provisioned': 'New business onboarded',
+  'platform.owner_invitation.resent': 'Owner invitation sent again',
   'role.created': 'Custom role created',
   'role.updated': 'Custom role edited',
   'role.archived': 'Custom role archived',

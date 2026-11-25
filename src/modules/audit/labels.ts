@@ -83,6 +83,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'system.seeded': 'Local data seeded',
   'platform.admin.bootstrapped': 'Platform administrator set up',
   'platform.tenant.updated': 'Business updated by the platform team',
+  'platform.tenant.provisioned': 'Business created by the platform team',
+  'platform.owner_invitation.resent': 'Owner invitation resent by the platform team',
   // Audit (FEAT-009)
   'audit.exported': 'Exported the activity log',
 };

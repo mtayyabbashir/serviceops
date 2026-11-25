@@ -13,6 +13,35 @@ export interface DirectoryRow {
   branches: number;
   members: number;
   owners: { name: string | null; email: string }[];
+  /** Latest owner invitation issued by the platform (FEAT-008b), if any. */
+  ownerInvitation: OwnerInvitation | null;
+}
+
+export interface OwnerInvitation {
+  /** pending | expired | accepted | revoked (pending past its expiry reads as expired). */
+  status: string;
+  email: string;
+  name: string | null;
+  expiresAt: string;
+  lastSentAt: string;
+  sendCount: number;
+  /** Outbox status of the latest email (queued, sent, delivered, bounced, failed, ...). */
+  delivery: string | null;
+}
+
+function ownerInvitation(value: unknown): OwnerInvitation | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.status !== 'string' || typeof v.email !== 'string') return null;
+  return {
+    status: v.status,
+    email: v.email,
+    name: typeof v.name === 'string' ? v.name : null,
+    expiresAt: String(v.expiresAt ?? ''),
+    lastSentAt: String(v.lastSentAt ?? ''),
+    sendCount: typeof v.sendCount === 'number' ? v.sendCount : 1,
+    delivery: typeof v.delivery === 'string' ? v.delivery : null,
+  };
 }
 
 /** Business directory for aal2 platform admins (empty for anyone else: enforced in the database). */
@@ -32,5 +61,6 @@ export async function loadDirectory(): Promise<DirectoryRow[]> {
     branches: t.branch_count,
     members: t.member_count,
     owners: Array.isArray(t.owners) ? (t.owners as DirectoryRow['owners']) : [],
+    ownerInvitation: ownerInvitation(t.owner_invitation),
   }));
 }

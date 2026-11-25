@@ -5,9 +5,11 @@ import { Field } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { Badge, Button, DataTable, PageHead, Stat } from '@/components/ui/primitives';
-import { updateTenant } from '@/modules/platform/actions';
+import { resendOwnerInvitation, updateTenant } from '@/modules/platform/actions';
+import type { OwnerInvitation } from '@/modules/platform/directory';
 import { ALLOWED_STATUS } from '@/modules/platform/errors';
 import { PLAN_LABEL, joinedLabel } from '@/modules/platform/labels';
+import { OnboardWizard } from './OnboardWizard';
 
 export interface TenantRow {
   id: string;
@@ -20,7 +22,26 @@ export interface TenantRow {
   branches: number;
   members: number;
   owners: { name: string | null; email: string }[];
+  ownerInvitation: OwnerInvitation | null;
 }
+
+/** Owner invitation shown while nobody owns the business yet (FEAT-008b). */
+function invitationBadge(inv: OwnerInvitation): string {
+  if (inv.status === 'pending') return 'owner_invited';
+  return `invitation_${inv.status}`;
+}
+
+const DELIVERY_HINT: Record<string, string> = {
+  queued: 'Email queued',
+  processing: 'Email sending',
+  sent: 'Email sent',
+  delivered: 'Email delivered',
+  delayed: 'Email delayed',
+  bounced: 'Email bounced',
+  complained: 'Marked as spam',
+  suppressed: 'Address suppressed',
+  failed: 'Email failed',
+};
 
 const STATUS_LABEL: Record<string, string> = {
   trial: 'Trial',
@@ -40,17 +61,42 @@ export function TenantDirectory({ rows }: { rows: TenantRow[] }) {
   const [status, setStatus] = useState('trial');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [onboarding, setOnboarding] = useState(false);
+  const [resending, setResending] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((t) =>
-      [t.name, t.industry, t.plan, t.status, ...t.owners.flatMap((o) => [o.name ?? '', o.email])]
+      [
+        t.name,
+        t.industry,
+        t.plan,
+        t.status,
+        ...t.owners.flatMap((o) => [o.name ?? '', o.email]),
+        t.ownerInvitation?.email ?? '',
+        t.ownerInvitation?.name ?? '',
+      ]
         .join(' ')
         .toLowerCase()
         .includes(q),
     );
   }, [rows, query]);
+
+  function resend(row: TenantRow) {
+    if (resending) return;
+    setResending(row.id);
+    startTransition(async () => {
+      const result = await resendOwnerInvitation({ tenantId: row.id });
+      setResending(null);
+      if (!result.ok) {
+        toast(result.error ?? 'Couldn’t resend the invitation.', true);
+        return;
+      }
+      toast(`Invitation sent again to ${row.ownerInvitation?.email ?? 'the owner'}`);
+      router.refresh();
+    });
+  }
 
   function open(row: TenantRow) {
     setEditing(row);
@@ -98,7 +144,12 @@ export function TenantDirectory({ rows }: { rows: TenantRow[] }) {
       <PageHead
         eyebrow="SAAS ADMIN CONSOLE"
         title="Business directory"
-        subtitle="Administer every customer business on the platform. Onboarding arrives with invitations."
+        subtitle="Onboard organizations and administer every customer tenant."
+        actions={
+          <Button icon="plus" onClick={() => setOnboarding(true)}>
+            Onboard new business
+          </Button>
+        }
       />
       <div className="grid three">
         <Stat
@@ -164,7 +215,18 @@ export function TenantDirectory({ rows }: { rows: TenantRow[] }) {
                 </div>
               </td>
               <td>
-                {t.owners.length === 0 ? (
+                {t.owners.length === 0 && t.ownerInvitation ? (
+                  <div>
+                    {t.ownerInvitation.name ?? t.ownerInvitation.email}
+                    <div className="tiny muted">{t.ownerInvitation.email}</div>
+                    <div style={{ marginTop: 5 }}>
+                      <Badge status={invitationBadge(t.ownerInvitation)} />{' '}
+                      {t.ownerInvitation.delivery ? (
+                        <span className="tiny muted">{DELIVERY_HINT[t.ownerInvitation.delivery] ?? ''}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : t.owners.length === 0 ? (
                   <span className="muted">No owner yet</span>
                 ) : (
                   t.owners.map((o) => (
@@ -185,14 +247,42 @@ export function TenantDirectory({ rows }: { rows: TenantRow[] }) {
               </td>
               <td>{joinedLabel(t.createdAt)}</td>
               <td>
-                <Button variant="" size="sm" onClick={() => open(t)} aria-label={`Manage ${t.name}`}>
-                  Manage
-                </Button>
+                <div className="table-actions">
+                  <Button variant="" size="sm" onClick={() => open(t)} aria-label={`Manage ${t.name}`}>
+                    Manage
+                  </Button>
+                  {t.owners.length === 0 &&
+                  t.ownerInvitation &&
+                  t.ownerInvitation.status !== 'accepted' &&
+                  ['trial', 'active'].includes(t.status) ? (
+                    <Button
+                      variant="soft"
+                      size="sm"
+                      icon="mail"
+                      onClick={() => resend(t)}
+                      disabled={resending !== null}
+                      aria-label={`Resend owner invitation for ${t.name}`}
+                    >
+                      {resending === t.id ? 'Sending…' : 'Resend invite'}
+                    </Button>
+                  ) : null}
+                </div>
               </td>
             </tr>
           ))}
         </DataTable>
       </div>
+
+      {onboarding ? (
+        <OnboardWizard
+          onClose={() => setOnboarding(false)}
+          onDone={(message) => {
+            setOnboarding(false);
+            toast(message);
+            router.refresh();
+          }}
+        />
+      ) : null}
 
       {editing ? (
         <Modal
