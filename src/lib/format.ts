@@ -63,6 +63,9 @@ const STATUS_CLASS: Record<string, 'green' | 'blue' | 'purple' | 'amber' | 'red'
   delivered: 'green',
   bounced: 'red',
   delayed: 'amber',
+  maintenance: 'amber',
+  retired: 'slate',
+  archived: 'slate',
 };
 
 export function statusClass(status: string): string {
