@@ -1,0 +1,13 @@
+# FEAT-008b: Test Cases
+
+| AC                          | pgTAP `100_tenant_provisioning` (49)                                                                  | E2E `onboarding.spec.ts`                                                 | Unit `onboarding.test.ts` (8)  |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------ |
+| AC-008b-01 create           | business, branch, service (paisa), offering, requirement, resource, invitation, queued email, audit   | wizard 3 steps with validation, DB rows, toast, directory "owner invited" | schemas, paisa, name split     |
+| AC-008b-02 settings/members | settings valid under the CHECK with the branch hours; 0 memberships                                   | platform admin not a member                                              | —                              |
+| AC-008b-03 name unique      | case/space variant refused; reserved name refused                                                     | duplicate name → alert, back to step 1 (desktop)                         | reserved names                 |
+| AC-008b-04 slug             | colliding slug gets `-2`                                                                              | —                                                                        | —                              |
+| AC-008b-05 atomicity        | `not_configured` after the inserts leaves no business, invitation or request row                      | —                                                                        | —                              |
+| AC-008b-06 resend           | too soon; rotate (new hash, send_count 2, audit); expired → re-issued; owner active → refused          | too-soon toast, resend after 10 min, old link invalid, new link works    | text for every error key       |
+| AC-008b-07 access           | anon has no grant; aal1, grant without factor, business admin refused; nothing created                 | —                                                                        | —                              |
+| AC-008b-08 acceptance       | sender label; revoked grant → `inviter_no_longer_authorised` (control); accepted → business_admin      | Mailpit email → accept → password → `/app/<slug>` as Business Admin; axe | —                              |
+| Idempotency (D8b-6)         | replay returns the first business, no second invitation; another admin can't replay                    | —                                                                        | request id required            |

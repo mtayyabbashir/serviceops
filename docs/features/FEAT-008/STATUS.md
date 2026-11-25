@@ -9,6 +9,6 @@
 
 ## Known limitations
 
-- The "Onboard new business" wizard is FEAT-008b, after invitations (D-14).
+- The "Onboard new business" wizard is FEAT-008b (see docs/features/FEAT-008b).
 - Adding or revoking further platform admins, and resetting a platform admin's lost authenticator, are not in the console yet (operator SQL with audit until then).
 - Removing a factor directly through the Supabase Auth API (bypassing the app) is still possible for the admin's own aal2 session; the database then refuses platform access until a factor exists again (D8-7).

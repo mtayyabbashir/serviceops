@@ -14,5 +14,5 @@
 - Expiry is marked by the daily outbox job on Vercel Hobby (D7-9); until then expired invitations are already refused and shown as expired.
 - Hosting access logs may contain `/invite/<token>` paths (Vercel request logs are not filtered by the app). The token is single-use, expires within 7 days, rotates on resend and can be revoked.
 - Audit labels for the new actions (`invitation.*`, `auth.invitation.account_created`, `auth.onboarding.password_set`) must be added to FEAT-009's label map when both are merged.
-- Platform onboarding (FEAT-008b) must create the owner's `business_admin` invitation through a platform-only path; `create_invitation` requires a tenant member with `user.invite`.
+- Platform onboarding: done in FEAT-008b (`provision_tenant` creates the owner's invitation through a platform-only path; acceptance accepts a platform sender with an active grant, D8b-4).
 - "Edit email & resend" for bounced addresses is not offered; revoke and invite the corrected address.

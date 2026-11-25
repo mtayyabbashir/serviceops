@@ -1,0 +1,24 @@
+# FEAT-008b: Functional Specification
+
+| ID         | Requirement                                                                                                                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-008b-01 | The Business directory has an "Onboard new business" button. It opens the 3-step wizard with step dots and the "STEP n OF 3 · …" eyebrow.                                                                                                                                                         |
+| FR-008b-02 | Each step is validated before Continue (Zod, same rules as the database): name 2–120, not reserved, industry from the list, owner name, valid email, optional phone; branch 2–120, city 2–80, address ≤ 300, plan, opening < closing; service 2–80, 5–600 min in steps of 5, Rs 0–10,000,000.    |
+| FR-008b-03 | "Create business workspace" creates in one transaction: business (trial, generated slug, defaults), first branch, optional starter service + resource, owner `business_admin` invitation (email queued). Database refusals are shown in the dialog, which returns to the step holding the field. |
+| FR-008b-04 | Success closes the dialog with "<name> onboarded. Invitation sent to <email>." The directory lists the business with "owner invited" and the email delivery state. The platform admin does not become a member.                                                                                 |
+| FR-008b-05 | The owner receives FEAT-006's invitation email (sender "The ServiceOps team"), accepts on `/invite/[token]`, sets name and password, and lands in the new workspace as Business Admin. The directory then shows the owner.                                                                        |
+| FR-008b-06 | "Resend invite" (only while the business has no owner and is in trial/active) rotates a pending link (old link dead; 5 sends, 10 minutes apart) or re-issues an expired/revoked one. Audited `platform.owner_invitation.resent`.                                                                 |
+| FR-008b-07 | Provisioning is audited (`platform.tenant.provisioned`, `invitation.created` via platform; actor type `platform_admin`), rate-limited and idempotent against double submits.                                                                                                                      |
+
+## Acceptance criteria
+
+| ID         | Given / When / Then                                                                                                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-008b-01 | Given an aal2 platform admin, when they complete the wizard, then the business, branch, service, resource and a pending owner invitation exist and an invitation email is queued (Mailpit). |
+| AC-008b-02 | Given the new business, then its settings are valid under the FEAT-010 CHECK, its status is trial, and nobody (in particular the platform admin) is a member.                               |
+| AC-008b-03 | Given "Elmwood Dental Studio" exists, when "elmwood DENTAL studio" (any case/spacing) is onboarded, then it is refused (name taken) and nothing is created.                                |
+| AC-008b-04 | Given a colliding slug, then the new business gets a suffixed slug.                                                                                                                       |
+| AC-008b-05 | Given a failure after the first insert (e.g. the email can't be queued), then nothing of the attempt remains.                                                                             |
+| AC-008b-06 | Given a pending owner invitation, when the admin resends after 10 minutes, then a new link is emailed and the old one is invalid; before 10 minutes it is refused.                         |
+| AC-008b-07 | Given an aal1 platform admin, a grant without a verified factor, or a Business Admin, when they call `provision_tenant` or the resend, then they are refused.                              |
+| AC-008b-08 | Given the owner accepts, then they hold `business_admin` business-wide and land in the workspace; a revoked platform grant of the sender invalidates the link.                             |
