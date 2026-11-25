@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePublicEnv } from '@/lib/env/public';
+import { parseEmailEnv } from '@/lib/env/email';
 import { parseServerEnv } from '@/lib/env/server';
 
 const SECRET = 'sb_secret_xxxxxxxxxxxxxxxxxxxxxxxx';
@@ -26,26 +27,33 @@ describe('environment contract', () => {
   });
   it('applies development defaults', () => {
     const env = parseServerEnv({ SUPABASE_SECRET_KEY: SECRET });
-    expect(env.EMAIL_PROVIDER).toBe('mailpit');
     expect(env.INVITATION_TTL_HOURS).toBe(168);
+    expect(parseEmailEnv({}).EMAIL_PROVIDER).toBe('mailpit');
+  });
+  it('keeps email misconfiguration out of the server environment (FEAT-007 MN-2)', () => {
+    // Sign-in uses the admin client, which parses the server environment: bad email settings must not break it.
+    const bad = { SUPABASE_SECRET_KEY: SECRET, NODE_ENV: 'production', EMAIL_PROVIDER: 'smtp' };
+    expect(parseServerEnv(bad).SUPABASE_SECRET_KEY).toBe(SECRET);
+    expect(() => parseEmailEnv(bad)).toThrow(/EMAIL_PROVIDER/);
   });
   it('rejects unknown email providers', () => {
-    expect(() => parseServerEnv({ SUPABASE_SECRET_KEY: SECRET, EMAIL_PROVIDER: 'smtp' })).toThrow(
-      /EMAIL_PROVIDER/,
-    );
+    expect(() => parseEmailEnv({ EMAIL_PROVIDER: 'smtp' })).toThrow(/EMAIL_PROVIDER/);
   });
   it('requires EMAIL_PROVIDER explicitly in production', () => {
-    expect(() => parseServerEnv({ NODE_ENV: 'production', SUPABASE_SECRET_KEY: SECRET })).toThrow(
-      /EMAIL_PROVIDER/,
+    expect(() => parseEmailEnv({ NODE_ENV: 'production' })).toThrow(/EMAIL_PROVIDER/);
+    expect(parseEmailEnv({ NODE_ENV: 'production', EMAIL_PROVIDER: 'console' }).EMAIL_PROVIDER).toBe(
+      'console',
     );
-    expect(
-      parseServerEnv({ NODE_ENV: 'production', SUPABASE_SECRET_KEY: SECRET, EMAIL_PROVIDER: 'console' })
-        .EMAIL_PROVIDER,
-    ).toBe('console');
   });
   it('requires RESEND_API_KEY when the provider is resend', () => {
-    expect(() => parseServerEnv({ SUPABASE_SECRET_KEY: SECRET, EMAIL_PROVIDER: 'resend' })).toThrow(
-      /RESEND_API_KEY/,
+    expect(() => parseEmailEnv({ EMAIL_PROVIDER: 'resend' })).toThrow(/RESEND_API_KEY/);
+  });
+  it('refuses a bare * in the allow-list; allowing everyone is a separate switch (MN-3)', () => {
+    expect(() => parseEmailEnv({ EMAIL_ALLOWED_RECIPIENTS: '*@resend.dev, *' })).toThrow(
+      /EMAIL_ALLOWED_RECIPIENTS/,
     );
+    expect(parseEmailEnv({ EMAIL_ALLOW_ALL_RECIPIENTS: 'true' }).EMAIL_ALLOW_ALL_RECIPIENTS).toBe(true);
+    expect(parseEmailEnv({}).EMAIL_ALLOW_ALL_RECIPIENTS).toBe(false);
+    expect(() => parseEmailEnv({ EMAIL_ALLOW_ALL_RECIPIENTS: 'yes' })).toThrow(/EMAIL_ALLOW_ALL_RECIPIENTS/);
   });
 });
