@@ -148,6 +148,18 @@ describe('recipient allow-list', () => {
     expect(parseMailbox('ops@example.com')).toEqual({ email: 'ops@example.com' });
     expect(parseMailbox('ServiceOps <a@example.com>\r\nBcc: x@example.com')).toBeNull();
     expect(parseMailbox('a@example.com, b@example.com')).toBeNull();
+    expect(parseMailbox('"Service Ops" <ops@example.com>')).toEqual({
+      email: 'ops@example.com',
+      name: 'Service Ops',
+    });
+    expect(parseMailbox('A <b> <ops@example.com>')).toBeNull();
+    expect(parseMailbox('<ops@example.com')).toBeNull();
+  });
+  it('parses long hostile input in linear time (CodeQL js/polynomial-redos)', () => {
+    const started = performance.now();
+    expect(parseMailbox(`${' '.repeat(500)}x`)).toBeNull();
+    expect(parseMailbox(`"${' '.repeat(100_000)}<a@example.com>`)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(50);
   });
   it('masks addresses for logs', () => {
     expect(maskEmail('qa.person@example.com')).toBe('q***@example.com');
