@@ -48,7 +48,8 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname, search } = request.nextUrl;
 
-  if (!signedIn && (pathname === '/app' || pathname.startsWith('/app/'))) {
+  const protectedArea = ['/app', '/platform'].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (!signedIn && protectedArea) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = '';

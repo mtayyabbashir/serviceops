@@ -16,6 +16,10 @@ Mutations ran in rolled-back transactions (temporary copies of the test file tha
 
 Found during verification and fixed: axe flagged an empty table header (now "Details") and, on mobile, a scrollable dialog body without focusable content (details are now a focusable labelled region). The shared no-access card's moderate heading-order finding (h1 → h3) is checked as serious/critical only, like `shell.spec.ts`. Prototype muted-text contrast is excluded as in the other suites (TD-14).
 
+## After merging `origin/main` (FEAT-008a platform console)
+
+Re-run on the merged tree (`pnpm db:reset`, `pnpm db:types`, rebuild): `pnpm test` **98/98**; `pnpm test:db` **278/278** (10 files); full E2E **102 passed**, 6 viewport-specific skips (one is FEAT-008's mobile skip); lint, typecheck and Prettier pass. The RPC allow-list keeps both FEAT-008 and FEAT-009 entries; FEAT-008's narrowed `audit_events_select` needs no change here (the viewer filters by tenant and the export checks `audit.view`).
+
 ## Stage 8: independent review
 
 Pending. To be run by an independent reviewer agent (CLAUDE.md); not done by the implementer.

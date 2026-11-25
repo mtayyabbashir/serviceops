@@ -233,6 +233,9 @@ isOneToOne: false
               "action": string,"actor_type": string,"actor_user_id": string,"id": number,"ip": unknown,"metadata": Json,"occurred_at": string,"outcome": string,"request_id": string,"resource_id": string,"resource_type": string
             }[]
                            },
+"bootstrap_platform_admin":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
@@ -250,11 +253,41 @@ isOneToOne: false
 "my_permissions":
 { Args: { "p_tenant_id": string }; Returns: string[]
                            },
+"my_platform_access":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "my_workspaces":
 { Args: Record<PropertyKey, never>; Returns: {
               "can_access": boolean,"industry": string,"membership_status": string,"name": string,"plan": string,"slug": string,"tenant_id": string,"tenant_status": string
             }[]
                            },
+"platform_tenant_directory":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "branch_count": number,"created_at": string,"industry": string,"member_count": number,"name": string,"owners": Json,"plan": string,"slug": string,"status": string,"tenant_id": string,"updated_at": string
+            }[]
+                           },
+"platform_update_tenant":
+{ Args: { "p_expected_updated_at": string,"p_plan": string,"p_reason": string,"p_status": string,"p_tenant_id": string }; Returns: {
+              "created_at": string,
+"created_by": string | null,
+"currency": string,
+"id": string,
+"industry": string,
+"name": string,
+"name_normalized": string | null,
+"plan": string,
+"settings": NonNullable<Json>,
+"slug": string,
+"status": string,
+"time_zone": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tenants"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rate_limit_count":
 { Args: { "p_key": string,"p_window_seconds": number }; Returns: number
                            },

@@ -191,6 +191,30 @@ button.role-trigger {
   color: inherit;
 }
 
+/* Prototype `.hero button` look for the hero's navigation link (a link, because it navigates). */
+.hero .hero-link {
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.11);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hero .hero-link:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+@media (max-width: 700px) {
+  .hero .hero-link {
+    display: none;
+  }
+}
+
 /* FEAT-009 activity & audit: key/value details in the event dialog. */
 .audit-details {
   margin: 0;

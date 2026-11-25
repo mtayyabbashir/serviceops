@@ -74,7 +74,8 @@ select is(
         'my_assurance', 'my_permissions', 'my_workspaces',  -- FEAT-003, reviewed: answer only about auth.uid()
         'my_grantable_permissions', 'role_assignment_counts', 'save_custom_role', 'set_custom_role_status',  -- FEAT-004, reviewed: role.view / role.manage checked inside
         'audit_events_search',  -- FEAT-009, reviewed: SECURITY INVOKER, RLS on audit_events decides
-        'audit_actor_names', 'export_audit_events'  -- FEAT-009, reviewed: audit.view checked inside (definer)
+        'audit_actor_names', 'export_audit_events',  -- FEAT-009, reviewed: audit.view checked inside (definer)
+        'my_platform_access', 'platform_tenant_directory', 'platform_update_tenant'  -- FEAT-008, reviewed: aal2 platform grant checked inside
       ]::text[]))),
   null::text[],
   'no public function is executable by authenticated users unless listed as a reviewed RPC'

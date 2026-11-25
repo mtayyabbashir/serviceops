@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - Activity & audit screen (ported from the prototype) for `audit.view` holders: 50-event pages, filters (Asia/Karachi dates, type, outcome, person), search, readable labels and names, details dialog with masked values.
   - Server-side CSV export of the current filter: permission-checked, rate-limited (10/hour), capped at 10,000 rows, formula-injection safe, and recorded as `audit.exported` in the same transaction.
 
+- 2026-11-25 · **FEAT-008a Platform admin bootstrap & console (Wave 1)**:
+  - `pnpm bootstrap:platform-admin`: one-time, audited creation of the first platform admin (no passwords handled).
+  - Platform console (ported from the prototype): overview, Business directory with owners, branches, team, plan and status.
+  - Audited plan and status changes (suspend/close need a reason; closed is final in the app); two-step verification mandatory for platform admins.
+
 - 2026-11-25 · **FEAT-004 Roles & permissions (Wave 1)**:
   - Roles & permissions screen (ported from the prototype): role directory, permission matrix, built-in role viewer, "use as template".
   - Create, edit, archive and restore custom roles through audited database functions.
