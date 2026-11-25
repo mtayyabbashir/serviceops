@@ -370,6 +370,9 @@ begin
   if cardinality(v_branches) = 0 then
     raise exception 'branches_required' using errcode = 'P0001';
   end if;
+  if cardinality(v_branches) > 200 then
+    raise exception 'invalid_branch' using errcode = 'P0001';
+  end if;
   if exists (select 1 from unnest(v_branches) b
               where b is null or not exists (select 1 from public.branches x where x.id = b and x.tenant_id = p_tenant_id)) then
     raise exception 'invalid_branch' using errcode = 'P0001';

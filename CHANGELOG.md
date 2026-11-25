@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-011 Services & resources (Wave 2)**:
+  - Services & pricing and Rooms & resources screens (ported from the prototype) with search, CSV export and editors.
+  - Service catalogue with categories, duration, preparation/cleanup buffers, PKR price and optional deposit (integer paisa), online-booking flag, branch offerings and required resource types.
+  - Rooms, chairs and equipment per branch with capacity and active/maintenance/retired status; branch managers manage only their branch.
+  - Audited database functions; referenced items are archived instead of deleted; synthetic catalogue for the three demo businesses.
+
 - 2026-11-25 · **FEAT-008a Platform admin bootstrap & console (Wave 1)**:
   - `pnpm bootstrap:platform-admin`: one-time, audited creation of the first platform admin (no passwords handled).
   - Platform console (ported from the prototype): overview, Business directory with owners, branches, team, plan and status.

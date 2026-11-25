@@ -47,6 +47,7 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 10. [ ] Security verification pass (cross-tenant suite, escalation, revocation, redirects), independent review
 11. [x] Staging setup: Supabase staging + Vercel (https://serviceops-staging.vercel.app); Resend keys pending (FEAT-007)
 12. [ ] Wave 2 business modules, one feature at a time (FEAT-010 … FEAT-018)
+    - [~] FEAT-011 Services & resources: locally verified on `feat/FEAT-011-services-resources`; independent Stage 8 review pending
 13. [ ] Production release plan (separate approval)
 
 ## Outstanding blockers

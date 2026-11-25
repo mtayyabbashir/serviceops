@@ -61,6 +61,7 @@ The Branch Manager's prototype access to refunds, inventory and marketing is pre
 - A permission granted by a **branch-scoped** role applies to that branch only, wherever data belongs to a branch. For example, a Branch Manager with `user.view` sees only members assigned to their branch, and does not see the Business Admin.
 - Data that belongs to the whole business (customers, the service catalogue, packages, leads) is not split by branch. A branch-scoped grant of `customer.export` therefore exports the business's customers, as the matrix approves.
 - Grants on a **suspended branch** confer nothing.
+- Catalogue (FEAT-011): every active member reads services and prices; resources are visible only in branches where the reader holds a role. A branch-scoped `service.manage` changes only services offered exclusively within its branches (D11-3); `resource.manage` applies to the resource's branch.
 
 ### Additional Branch Manager grants preserved from the prototype
 
