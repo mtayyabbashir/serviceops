@@ -1,4 +1,6 @@
-# Email Architecture (FEAT-007), proposed
+# Email Architecture (FEAT-007)
+
+> Application path implemented in FEAT-007 (locally verified); see §10 for where the implementation refines this design. Resend domain, API key and webhook are not configured yet (D-08).
 
 Resend is the only email delivery provider. Facts verified against official Resend/Supabase docs on 2026-11-25 (search-summary level): SMTP `smtp.resend.com`, port 465 (or 587), user `resend`, password = API key, verified domain required; webhooks are Svix-signed (`svix-id`, `svix-timestamp`, `svix-signature`, verified on the **raw body**); `Idempotency-Key` header on send (24 h); test recipients `delivered@`, `bounced@`, `complained@`, `suppressed@resend.dev`; Supabase's built-in sender is limited to 2 emails/hour, so **custom SMTP is required for any real use**; local email testing is Mailpit (UI port 54324).
 
@@ -40,7 +42,7 @@ Supabase's own invite template is not used (invitations are application emails),
 - `EmailProvider` interface: `send(message, { idempotencyKey }) → { providerMessageId }`, with typed errors `Transient` | `Permanent`. Implementations: `ResendProvider`, `ConsoleProvider`/`MailpitProvider` (local), `FakeProvider` (tests).
 - `EmailService.enqueue(type, recipient, variables, context)`: validates the recipient (format, suppression list, environment allow-list), renders the template (escaped variables, HTML + plain text), stores an outbox row **in the caller's transaction** where possible, and returns the message id.
 - **Worker:** attempts delivery right after the response with Next.js `after()`; a Vercel Cron route (`/api/jobs/email-outbox`, every minute on Pro, protected by `CRON_SECRET`) picks up the rest using `select … for update skip locked`.
-- **Templates:** React Email components using the ServiceOps palette (navy header, teal button `#087f78`, Inter/system fonts), logo, support contact, security guidance ("We will never ask for your password"), footer with business name; a plain-text alternative for every template. Variables are typed per template; missing variables fail at render time.
+- **Templates:** typed TypeScript functions (FEAT-007 D7-1; React Email was not added) using the ServiceOps palette (navy header, teal button `#087f78`, Inter/system fonts), logo, support contact, security guidance ("We will never ask for your password"), footer with business name; a plain-text alternative for every template. Variables are typed per template; missing variables fail at render time.
 
 ## 3. Status model
 
@@ -61,7 +63,7 @@ Out-of-order events: a status only moves "forward" by rank (`delivered` is not o
 
 ## 4. Retries
 
-Transient errors (network, 429, 5xx): exponential backoff 1 m, 5 m, 30 m, 2 h, 6 h (max 5 attempts) → `failed` + admin alert. Permanent errors (4xx validation, suppressed): no retry. Idempotency: `Idempotency-Key = email_messages.id` so a retried request never sends twice. Suppressed addresses are never retried; an admin can lift a suppression after correcting the address.
+Transient errors (network, 408/409/429, 5xx): backoff 1 m, 5 m, 30 m, 2 h, 6 h, i.e. at most 6 attempts in total (D7-4) → `failed` + audit event `email.delivery.failed` (the admin alert email follows with FEAT-005/008, D7-8). Permanent errors (4xx validation, suppressed): no retry. Idempotency: `Idempotency-Key = email_messages.id` so a retried request never sends twice. Suppressed addresses are never retried; an admin can lift a suppression after correcting the address.
 
 ## 5. Webhooks
 
@@ -86,3 +88,15 @@ Provisional (D-08): domain `btapinc.com`. Use the dedicated subdomain `notify.bt
 ## 9. Testing
 
 Unit: template snapshots (HTML + text), variable escaping, status ranking, backoff calculation. Integration: `FakeProvider` for business flows; Mailpit for Supabase auth emails locally; webhook signature tests with Svix test vectors (valid, tampered, stale, duplicate). Controlled live check (staging, with approval): send to `delivered@`/`bounced@resend.dev`, confirm webhooks update statuses.
+
+## 10. Implementation notes (FEAT-007)
+
+Decisions are recorded in [features/FEAT-007/REQUIREMENT.md](features/FEAT-007/REQUIREMENT.md) (D7-n).
+
+- **Migration** `supabase/migrations/20261125180720_feat007_email_outbox.sql`. Template variables live in `private.email_payloads` (unexposed schema, no API role can read them, not even `service_role` directly) and are deleted when a message is sent or terminally failed; `email_messages` keeps metadata only. `email_messages.idempotency_key` (caller-chosen, unique) makes enqueueing idempotent.
+- **Functions** (`SECURITY DEFINER`, `search_path = ''`, `service_role` only; none is an authenticated RPC): `email_enqueue`, `email_claim_batch` (leases with `FOR UPDATE SKIP LOCKED`; an expired lease is reclaimed, the provider `Idempotency-Key` = message id prevents a double send), `email_mark_sent` / `email_mark_failed` (take the attempt number as a lease token), `email_record_event` (idempotent on `svix_id`, status by rank, suppression on complaint / hard bounce / provider suppression; events that arrive before the worker recorded the provider id are attached afterwards), `email_webhook_rejected` (audit, capped at 60/hour), `email_purge_expired` (180 days, minimum 30).
+- **Code** `src/modules/email/`: `service.ts` (EmailService: enqueue, drain), `templates.ts`, `recipients.ts` (allow-list, mailbox parsing), `signatures.ts` (Svix, cron secret), `providers/` (`resend` via `fetch`, `mailpit` via its HTTP send API, `console`, `fake`), `repository.ts`, `server.ts` (wiring, `deliverOutboxAfterResponse()`).
+- **Routes:** `GET|POST /api/jobs/email-outbox` (Bearer `CRON_SECRET`, ≤ 25 messages per run, then the retention purge) and `POST /api/webhooks/resend`.
+- **Allow-list (D7-5):** applies to providers that deliver externally (`resend`). Empty = nobody, `*` = everyone. Staging deploys as a Vercel "production" deployment, so the environment name can't be used to decide.
+- **Schedule:** daily on the Vercel Hobby plan (`vercel.json`); every minute on Pro.
+- **Read access (D7-6):** business-wide `user.view` holders can read their business's `invitation` rows; everything else is server-only.

@@ -25,14 +25,17 @@ See [../.env.example](../.env.example). Summary:
 | `NEXT_PUBLIC_APP_URL`                  | Public                  | all                                | Absolute links, redirects                                                                    |
 | `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests           | Privileged admin operations (see PERMISSIONS §Privileged operations)                         |
 | `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional)     | Application email                                                                            |
-| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                      | Webhook verification                                                                         |
+| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                      | `whsec_…` secret verifying `/api/webhooks/resend` (not set = 503)                            |
 | `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                                | Sender identity                                                                              |
 | `EMAIL_PROVIDER`                       | Config                  | all                                | `resend` \| `mailpit` \| `console` \| `fake`                                                 |
-| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                           | Comma-separated patterns; empty = block all except Mailpit                                   |
-| `CRON_SECRET`                          | **Secret**              | staging, prod                      | Protects job routes (Vercel sends it as a Bearer token)                                      |
+| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | all (`*` only in production)       | For `resend`: addresses or `*@domain`; empty = nobody, `*` = everyone (FEAT-007 D7-5)        |
+| `MAILPIT_URL`                          | Config                  | local                              | Mailpit HTTP API for `EMAIL_PROVIDER=mailpit`; default `http://127.0.0.1:54324`              |
+| `CRON_SECRET`                          | **Secret**              | staging, prod                      | 32+ chars; Bearer token Vercel Cron sends to `/api/jobs/email-outbox` (not set = 401)        |
 | `INVITATION_TTL_HOURS`                 | Config                  | all                                | Default 168                                                                                  |
 | `LOGIN_MAX_ATTEMPTS_PER_IP`            | Config                  | all                                | Sign-in attempts per IP per 15 min (default 100). The per-email limit is fixed at 5 failures |
 | `AUTH_HASH_PEPPER`                     | **Secret**              | staging, prod (required on Vercel) | Keyed hashing of emails in rate-limit keys and audit metadata                                |
+
+**Email outbox schedule (FEAT-007).** `vercel.json` schedules `/api/jobs/email-outbox` once a day (`17 3 * * *` UTC), because the Hobby plan allows only daily cron jobs. Code that queues an email also calls `deliverOutboxAfterResponse()` (Next.js `after()`, first caller: FEAT-006 invitations), so the daily run only picks up retries and leftovers; on Hobby a transient failure can therefore wait up to a day. On Vercel Pro, change the schedule to every minute (`* * * * *`). Local: call the route yourself, e.g. `curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/jobs/email-outbox`.
 
 Supabase SMTP credentials are entered in the **Supabase dashboard** (Auth → SMTP), not in the app's environment. `DATABASE_URL` is not needed by the app (it uses the Supabase client); it is only used locally by the CLI.
 
@@ -70,7 +73,7 @@ Notes:
 
 - `supabase migration new <name>` waits for SQL on standard input when no terminal is attached (e.g. in scripts or agents). Run it with `</dev/null`, then write the file.
 - Visual snapshots must be generated in the Playwright image (`test:e2e:docker`); snapshots from a desktop OS will differ in font rendering.
-- Local emails (password recovery, password-changed notices) are caught by **Mailpit** at http://localhost:54324; links point to the configured site URL (`http://localhost:3000`).
+- Local emails (password recovery, password-changed notices, and application emails sent by the outbox with `EMAIL_PROVIDER=mailpit`) are caught by **Mailpit** at http://localhost:54324; links point to the configured site URL (`http://localhost:3000`).
 - Local auth settings in `supabase/config.toml` mirror production intent: sign-ups disabled (invitation-only), 10-character passwords, 15-minute access tokens, email confirmations, secure password change, TOTP MFA enabled.
 
 ### Local test logins (synthetic seed, local stack only)
