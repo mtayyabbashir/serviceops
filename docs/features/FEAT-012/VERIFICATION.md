@@ -1,17 +1,19 @@
 # FEAT-012: Verification (local, 2026-11-25)
 
-Local stack `serviceops_f012` (ports +6000), app on 3700, after merging `origin/main` (FEAT-007, FEAT-009, FEAT-010) and applying the Stage 8 fixes.
+Local stack `serviceops_f012` (ports +6000), app on 3700, after merging `origin/main` (FEAT-006, FEAT-007, FEAT-009, FEAT-010, FEAT-011) and applying the Stage 8 fixes.
 
 | Command                                        | Result                                                                                          |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `pnpm lint`                                    | clean                                                                                           |
 | `pnpm typecheck`                               | clean                                                                                           |
-| `pnpm test`                                    | 18 files, 257 tests passed (FEAT-012: staff-availability 29 incl. 2 SQL-parity, staff-schema 7) |
-| `pnpm test:db`                                 | 15 files, 569 assertions passed (FEAT-012: `090_staff_rosters_leave` 109)                       |
+| `pnpm test`                                    | 20 files, 313 tests passed (FEAT-012: staff-availability 29 incl. 2 SQL-parity, staff-schema 7) |
+| `pnpm test:db`                                 | 19 files, 773 assertions passed (FEAT-012: `090_staff_rosters_leave` 109)                       |
 | E2E `roster.spec.ts` (desktop + mobile)        | 8 passed                                                                                        |
-| Full E2E (`scripts/e2e-docker.sh`, reuse host) | 132 passed, 12 skipped, 0 failed (6.3 min), rerun after the review fixes                        |
+| Full E2E (`scripts/e2e-docker.sh`, reuse host) | 158 passed, 12 skipped, 0 failed (7.5 min)                                                      |
 
 Skipped (by the specs themselves, project-specific): 4 mobile-menu tests on desktop, 6 email-platform tests and 1 platform suspend test on mobile, 1 desktop-sidebar test on mobile. Local-only setup needed for parallel stacks: `MAILPIT_URL=http://127.0.0.1:60324` in `.env.local` (the app's Mailpit provider defaults to 54324), and `E2E_PORT`/`E2E_DB_URL`/`E2E_MAILPIT_URL` for the runner.
+
+Merge note: FEAT-006's `095_invitations_hardening` MN-2 assertion used `array_agg(... order by 1)` (orders by a constant) and failed intermittently after a fresh reset; fixed to order by the value.
 
 ## Mutation check (pgTAP 090)
 
