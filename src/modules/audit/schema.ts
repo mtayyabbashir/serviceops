@@ -4,9 +4,14 @@ import { AUDIT_CATEGORY_IDS } from './labels';
 export const PAGE_SIZE = 50;
 export const EXPORT_MAX_ROWS = 10_000;
 
+/** Accepted date range for filters (review m2: Postgres rejects year 0; nothing is older than 2000). */
+export const MIN_DATE = '2000-01-01';
+export const MAX_DATE = '2100-12-31';
+
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((v) => v >= MIN_DATE && v <= MAX_DATE)
   .refine(
     (v) =>
       !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v),

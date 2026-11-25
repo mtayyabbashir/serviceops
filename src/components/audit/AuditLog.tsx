@@ -3,12 +3,18 @@ import { useState, useTransition } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
-import { Badge, Button, DataTable, PageHead } from '@/components/ui/primitives';
+import { Button, DataTable, PageHead } from '@/components/ui/primitives';
+import { statusClass } from '@/lib/format';
 import { exportAuditCsv } from '@/modules/audit/actions';
 import type { AuditEventView } from '@/modules/audit/present';
-import type { AuditFilters } from '@/modules/audit/schema';
+import { MAX_DATE, MIN_DATE, type AuditFilters } from '@/modules/audit/schema';
 
 type Option = readonly [value: string, label: string];
+
+/** Prototype badge markup with the same words as the Outcome filter (review m6). */
+function OutcomeBadge({ event }: { event: Pick<AuditEventView, 'outcome' | 'outcomeLabel'> }) {
+  return <span className={`badge ${statusClass(event.outcome)}`}>{event.outcomeLabel}</span>;
+}
 
 function query(filters: AuditFilters, extra: Record<string, string | number> = {}) {
   const params = new URLSearchParams();
@@ -26,6 +32,7 @@ export function AuditLog({
   filters,
   olderCursor,
   newerCursor,
+  paged,
   categories,
   actors,
 }: {
@@ -34,6 +41,8 @@ export function AuditLog({
   filters: AuditFilters;
   olderCursor: number | null;
   newerCursor: number | null;
+  /** True when the URL carries a page cursor (so an empty page can offer a way back). */
+  paged: boolean;
   categories: readonly Option[];
   actors: readonly Option[];
 }) {
@@ -136,6 +145,8 @@ export function AuditLog({
               className="input"
               type="date"
               name="from"
+              min={MIN_DATE}
+              max={MAX_DATE}
               aria-label="From date"
               defaultValue={filters.from ?? ''}
               style={{ width: 150, height: 35 }}
@@ -144,6 +155,8 @@ export function AuditLog({
               className="input"
               type="date"
               name="to"
+              min={MIN_DATE}
+              max={MAX_DATE}
               aria-label="To date"
               defaultValue={filters.to ?? ''}
               style={{ width: 150, height: 35 }}
@@ -175,7 +188,7 @@ export function AuditLog({
               <td>{e.actionLabel}</td>
               <td>{e.category}</td>
               <td>
-                <Badge status={e.outcome} />
+                <OutcomeBadge event={e} />
               </td>
               <td>
                 <button
@@ -190,11 +203,15 @@ export function AuditLog({
             </tr>
           ))}
         </DataTable>
-        {olderCursor || newerCursor ? (
+        {olderCursor || newerCursor || paged ? (
           <nav className="card-foot" aria-label="Activity pages">
             {newerCursor ? (
               <a className="btn sm" href={`${base}${query(filters, { after: newerCursor })}`}>
                 <Icon name="left" size={14} /> Newer
+              </a>
+            ) : paged && events.length === 0 ? (
+              <a className="btn sm" href={`${base}${query(filters)}`}>
+                <Icon name="left" size={14} /> Back to newest
               </a>
             ) : (
               <span />
@@ -224,7 +241,7 @@ export function AuditLog({
           <div role="region" aria-label="Event details" tabIndex={0}>
             <div className="detail-grid">
               <Detail label="Performed by" value={viewing.actor} />
-              <Detail label="Outcome" value={<Badge status={viewing.outcome} />} />
+              <Detail label="Outcome" value={<OutcomeBadge event={viewing} />} />
               <Detail label="Type" value={viewing.category} />
               <Detail label="Action code" value={<code>{viewing.action}</code>} />
               <Detail label="Resource" value={viewing.resource} />

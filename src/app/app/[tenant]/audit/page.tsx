@@ -53,6 +53,7 @@ export default async function AuditPage({
       filters={filters}
       olderCursor={page.olderCursor}
       newerCursor={page.newerCursor}
+      paged={Boolean(cursor.before || cursor.after)}
       categories={AUDIT_CATEGORIES.map((c) => [c.id, c.label] as const)}
       actors={[...names.entries()].map(([id, name]) => [id, name] as const)}
     />

@@ -42,7 +42,7 @@ test.describe('FEAT-009 activity & audit', () => {
     const first = log.getByRole('row').nth(1);
     await expect(first).toContainText('Hassan Malik');
     await expect(first).toContainText('Created a role');
-    await expect(first).toContainText('success');
+    await expect(first).toContainText('Success');
     await axe(page);
 
     // Filters: type + outcome (URL-driven), search by the human label.
@@ -73,7 +73,18 @@ test.describe('FEAT-009 activity & audit', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
 
+    // A page past the newest event offers a way back (review nit).
+    await page.goto(`${PAGE}?after=999999999`);
+    await expect(page.getByText('No logged activity')).toBeVisible();
+    await page.getByRole('link', { name: 'Back to newest' }).click();
+    await expect(log.getByRole('row').nth(1)).toContainText('Created a role');
+
+    // An out-of-range date is ignored instead of failing the page (review m2).
+    await page.goto(`${PAGE}?from=0000-01-01&category=roles`);
+    await expect(log.getByRole('row').nth(1)).toContainText('Created a role');
+
     // Clear resets to the full list.
+    await page.goto(`${PAGE}?category=roles`);
     await page.getByRole('link', { name: 'Clear' }).click();
     await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
   });

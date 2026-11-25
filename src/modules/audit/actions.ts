@@ -1,6 +1,7 @@
 'use server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { recordAccessDenied } from '@/modules/access/audit';
+import { consumeAttempt } from '@/modules/identity/security-events';
 import { getWorkspace } from '@/modules/tenancy/context';
 import { toCsv, type AuditEventRow } from './present';
 import { filterArgs } from './repository';
@@ -13,6 +14,23 @@ export interface ExportResult {
   filename?: string;
   rows?: number;
   truncated?: boolean;
+}
+
+/**
+ * Review M2: every attempt (allowed or refused) is counted BEFORE the database call, because a refusal
+ * rolls back the database's own counter. The database still allows at most 10 exports per hour.
+ */
+const EXPORT_ATTEMPTS_PER_HOUR = 20;
+/** At most this many refusal audit entries per person per hour (no audit-log flooding). */
+const DENIAL_RECORDS_PER_HOUR = 5;
+
+async function recordRefusal(userId: string, tenantId: string, reason: 'forbidden' | 'rate_limited') {
+  try {
+    if (!(await consumeAttempt(`audit:export:denial-log:${userId}`, DENIAL_RECORDS_PER_HOUR, 3600))) return;
+  } catch {
+    return;
+  }
+  await recordAccessDenied('access.audit_export.denied', userId, tenantId, { reason });
 }
 
 const ERRORS: Record<string, string> = {
@@ -37,12 +55,21 @@ export async function exportAuditCsv(input: unknown): Promise<ExportResult> {
   const workspace = await getWorkspace(parsed.data.tenant);
   if (!workspace) return { ok: false, error: ERRORS.forbidden };
 
+  let allowed: boolean;
+  try {
+    allowed = await consumeAttempt(`audit:export:attempt:${auth.user.id}`, EXPORT_ATTEMPTS_PER_HOUR, 3600);
+  } catch {
+    return { ok: false, error: 'Exports are temporarily unavailable. Please try again shortly.' };
+  }
+  if (!allowed) {
+    await recordRefusal(auth.user.id, workspace.tenant.id, 'rate_limited');
+    return { ok: false, error: ERRORS.rate_limited };
+  }
+
   const { data, error } = await supabase.rpc('export_audit_events', filterArgs(workspace.tenant.id, filters));
   if (error) {
-    if (error.message === 'forbidden')
-      await recordAccessDenied('access.audit_export.denied', auth.user.id, workspace.tenant.id, {
-        reason: 'forbidden',
-      });
+    if (error.message === 'forbidden' || error.message === 'rate_limited')
+      await recordRefusal(auth.user.id, workspace.tenant.id, error.message);
     return { ok: false, error: ERRORS[error.message] ?? 'The export failed. Please try again.' };
   }
   const all = (Array.isArray(data) ? data : []) as unknown as AuditEventRow[];

@@ -1,6 +1,6 @@
 /**
  * Human-readable labels for every audit action recorded by the product (FEAT-009, FR-009-04).
- * tests/unit/audit-labels.test.ts scans the code for recorded actions and fails when one is missing here.
+ * tests/unit/audit.test.ts scans the code for recorded actions and fails when one is missing here.
  * Pure module: safe for server and client code.
  */
 

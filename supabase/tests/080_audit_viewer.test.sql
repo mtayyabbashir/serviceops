@@ -3,7 +3,7 @@
 -- tenant's members, and the export (permission, audit entry in the same transaction, rate limit).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(51);
 
 insert into auth.users (id, email, aud, role) values
   ('f1000000-0000-0000-0000-000000000001', 'admin.a@audit.local', 'authenticated', 'authenticated'),
@@ -11,7 +11,9 @@ insert into auth.users (id, email, aud, role) values
   ('f1000000-0000-0000-0000-000000000003', 'mfa.a@audit.local', 'authenticated', 'authenticated'),
   ('f1000000-0000-0000-0000-000000000004', 'former.a@audit.local', 'authenticated', 'authenticated'),
   ('f1000000-0000-0000-0000-000000000005', 'admin.b@audit.local', 'authenticated', 'authenticated'),
-  ('f1000000-0000-0000-0000-000000000006', 'only.b@audit.local', 'authenticated', 'authenticated');
+  ('f1000000-0000-0000-0000-000000000006', 'only.b@audit.local', 'authenticated', 'authenticated'),
+  ('f1000000-0000-0000-0000-000000000007', 'platform@audit.local', 'authenticated', 'authenticated');
+insert into public.platform_admins (user_id) values ('f1000000-0000-0000-0000-000000000007');
 update public.profiles set first_name = 'Alia', last_name = 'Admin' where id = 'f1000000-0000-0000-0000-000000000001';
 update public.profiles set first_name = 'Faris', last_name = 'Former' where id = 'f1000000-0000-0000-0000-000000000004';
 update public.profiles set first_name = 'Omar', last_name = 'Outsider' where id = 'f1000000-0000-0000-0000-000000000006';
@@ -115,6 +117,8 @@ select is((select array_agg(s.action) from public.audit_events_search('f2000000-
   array['auth.login'], 'keyset: the page after an id goes back towards the newest');
 select throws_ok($$select * from public.audit_events_search('f2000000-0000-0000-0000-00000000000a', p_action_prefixes => array['role%'])$$, 'P0001', 'invalid_filter', 'invalid category prefix is refused');
 select throws_ok($$select * from public.audit_events_search('f2000000-0000-0000-0000-00000000000a', p_outcome => 'maybe')$$, 'P0001', 'invalid_filter', 'invalid outcome is refused');
+select is((select count(*)::int from public.audit_events_search('f2000000-0000-0000-0000-00000000000a', p_action_prefixes => array['rol_.'])), 0, 'review m3: `_` in a prefix is literal, not a LIKE wildcard');
+select is((select count(*)::int from public.audit_events_search('f2000000-0000-0000-0000-00000000000a', p_after_id => (select id from k), p_before_id => null, p_limit => 1)), 1, 'review m1: the ascending branch still honours the limit');
 
 -- Actor names ------------------------------------------------------------------------------------
 select is((select array_agg(display_name order by display_name) from public.audit_actor_names('f2000000-0000-0000-0000-00000000000a',
@@ -125,6 +129,17 @@ select is((select count(*)::int from public.audit_actor_names('f2000000-0000-000
 select is((select count(*)::int from public.audit_actor_names('f2000000-0000-0000-0000-00000000000b')), 0, 'names: nothing for a tenant the caller cannot audit');
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000002');
 select is((select count(*)::int from public.audit_actor_names('f2000000-0000-0000-0000-00000000000a')), 0, 'names: nothing without audit.view');
+
+-- Review nits: a platform admin who is not a member, and an MFA-enrolled member at aal1 ---------------
+select pg_temp.as_user('f1000000-0000-0000-0000-000000000007', 'aal2');
+select is((select count(*)::int from public.audit_events_search('f2000000-0000-0000-0000-00000000000a', p_limit => 1000) where action not like 'platform.%'), 0,
+  'platform admin (non-member): no business events of the tenant through the list RPC');
+select is((select count(*)::int from public.audit_actor_names('f2000000-0000-0000-0000-00000000000a')), 0, 'platform admin (non-member): no actor names');
+select throws_ok($$select public.export_audit_events('f2000000-0000-0000-0000-00000000000a')$$, 'P0001', 'forbidden', 'platform admin (non-member): cannot export');
+select pg_temp.as_user('f1000000-0000-0000-0000-000000000003', 'aal1');
+select throws_ok($$select public.export_audit_events('f2000000-0000-0000-0000-00000000000a')$$, 'P0001', 'forbidden', 'MFA-enrolled admin at aal1 cannot export');
+select is((select count(*)::int from public.audit_actor_names('f2000000-0000-0000-0000-00000000000a')), 0, 'MFA-enrolled admin at aal1 gets no names');
+select pg_temp.as_user('f1000000-0000-0000-0000-000000000002');
 
 -- Export -----------------------------------------------------------------------------------------
 select throws_ok($$select public.export_audit_events('f2000000-0000-0000-0000-00000000000a')$$, 'P0001', 'forbidden', 'export: refused without audit.view');
@@ -140,10 +155,17 @@ select is((select metadata->'row_count' from public.audit_events where action = 
   'export: the audit entry records the row count');
 select is((select metadata->'filters'->>'outcome' from public.audit_events where action = 'audit.exported' order by id desc limit 1), 'success',
   'export: ... and the filters used');
+set local role authenticated;
+select pg_temp.as_user('f1000000-0000-0000-0000-000000000001');
+select is(jsonb_array_length(public.export_audit_events('f2000000-0000-0000-0000-00000000000a', p_query => 'role-a-secret-text')), 0, 'export with a search');
+reset role;
+select ok((select not (metadata->'filters' ? 'query') and (metadata->'filters'->>'query_length')::int = 18
+             from public.audit_events where action = 'audit.exported' order by id desc limit 1),
+  'review nit: the export audit entry stores the search length, not the raw search text');
 select is((select count(*)::int from public.audit_events where action = 'audit.exported' and tenant_id = 'f2000000-0000-0000-0000-00000000000b'), 0,
   'export: refused attempts export nothing and record no export');
 set local role authenticated;
-select public.export_audit_events('f2000000-0000-0000-0000-00000000000a') from generate_series(1, 8);
+select public.export_audit_events('f2000000-0000-0000-0000-00000000000a') from generate_series(1, 7);
 select throws_ok($$select public.export_audit_events('f2000000-0000-0000-0000-00000000000a')$$, 'P0001', 'rate_limited', 'export: at most 10 per hour per person');
 reset role;
 select is((select count(*)::int from public.audit_events where action = 'audit.exported'), 10, 'export: the refused 11th export is not recorded as an export');

@@ -22,4 +22,28 @@ Re-run on the merged tree (`pnpm db:reset`, `pnpm db:types`, rebuild): `pnpm tes
 
 ## Stage 8: independent review
 
-Pending. To be run by an independent reviewer agent (CLAUDE.md); not done by the implementer.
+Reviewer: a separate reviewer agent (not the implementer). **No blockers; tenant isolation holds.** SQL fixes are in the forward migration `20261125185429_feat009_review_hardening.sql`.
+
+| #    | Severity | Finding                                                                                                                          | Disposition                                                                                                                                                                                                                                         |
+| ---- | -------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1   | Major    | Masking gaps: camelCase secret keys, objects inside arrays, IPs under other keys, IPv4-mapped IPv6, compressed IPv6              | Fixed: key words normalised (camelCase/case/separators), arrays and objects walked recursively (depth cap), IPs masked under IP-ish keys and inside any value, IPv6 expanded (incl. IPv4-mapped). `audit-review.test.ts` covers every reported case |
+| M2   | Major    | Refused exports not throttled (DB refusal rolls back its counter) → `access.audit_export.denied` flooding                        | Fixed: `consumeAttempt('audit:export:attempt:<uid>', 20, 3600)` before the RPC (fails closed); refusals (forbidden and rate-limited) recorded at most 5/hour/person. Unit tests with mocks                                                          |
+| m1   | Minor    | Paging can't use `(tenant_id, id desc)` (`order by case …`)                                                                      | Fixed: two `return query` branches ordered `id desc` / `id asc`; EXPLAIN of the query shape: Limit → Index Scan on `audit_events_tenant_id_idx`, no Sort                                                                                            |
+| m2   | Minor    | `?from=0000-01-01` passes Zod, Postgres rejects it                                                                               | Fixed: dates outside 2000-01-01…2100-12-31 are ignored (Zod and the date inputs' min/max). Unit + E2E                                                                                                                                               |
+| m3   | Minor    | `_` acts as a LIKE wildcard in category prefixes                                                                                 | Fixed: `starts_with()`. pgTAP `rol_.` case; mutation (back to LIKE) fails it                                                                                                                                                                        |
+| m4   | Minor    | Docs overstate masking/export controls (holders can read raw rows via the Data API)                                              | Accepted as D9-10 (RLS unchanged); REQUIREMENT D9-4 and SECURITY_REVIEW now call masking and the audited export presentation/accountability controls                                                                                                |
+| m5   | Minor    | Formula protection misses leading whitespace/newline and fullwidth forms                                                         | Fixed: `/^[\s\u00a0\u3000\ufeff]*[=+\-@＝＋－＠\t\r]/` gets the apostrophe. Unit tests                                                                                                                                                              |
+| m6   | Minor    | Badge shows raw `denied`/`failure` while filters say Refused/Failed                                                              | Fixed: badge text uses the outcome label in the table and dialog                                                                                                                                                                                    |
+| Nits | —        | Stale test path in labels.ts; no way back from an empty `?after=` page; raw search text in `audit.exported`; missing pgTAP cases | Fixed: comment; "Back to newest" link (E2E); entry stores `query_length` only (pgTAP); pgTAP for a non-member platform admin vs all three RPCs, export by an MFA-enrolled member at aal1, and the `_` prefix                                        |
+
+### Results after the fixes
+
+| Command                                   | Result                                                 |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `pnpm lint` / `pnpm typecheck` / Prettier | pass                                                   |
+| `pnpm test`                               | **143/143** (14 files; new `audit-review.test.ts`: 45) |
+| `pnpm test:db`                            | **287/287** (10 files; `080_audit_viewer` now 51)      |
+| Full E2E (port 3200, own stack)           | **102 passed**, 6 viewport-specific skips              |
+| Mutation: prefix match back to LIKE       | pgTAP "review m3" fails                                |
+
+Found while verifying: a `'use server'` module may only export async functions; exporting the two limit constants broke `pnpm build` (not caught by typecheck or unit tests). They are now module-private.
