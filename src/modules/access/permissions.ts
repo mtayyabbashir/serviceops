@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   'leave.approve',
   'service.manage',
   'resource.manage',
+  'branch.view',
   'branch.manage',
   'settings.manage',
   'lead.manage',

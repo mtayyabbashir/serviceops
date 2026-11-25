@@ -33,11 +33,13 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'auth.mfa.enroll': 'Set up two-step verification',
   'auth.mfa.verify': 'Completed two-step verification',
   'auth.mfa.remove': 'Removed two-step verification',
-  // Refused attempts (FEAT-004, FEAT-008, FEAT-009)
+  // Refused attempts (FEAT-004, FEAT-008, FEAT-009, FEAT-010)
   'access.role_change.denied': 'Role change refused',
   'access.role_status.denied': 'Role archive/restore refused',
   'access.platform_tenant.denied': 'Platform change to a business refused',
   'access.audit_export.denied': 'Audit log export refused',
+  'access.settings_change.denied': 'Business settings change refused',
+  'access.branch_change.denied': 'Branch change refused',
   // Email (FEAT-007)
   'email.delivery.failed': 'Email could not be delivered',
   'email.webhook.rejected': 'Email provider notification rejected',
@@ -47,6 +49,12 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'role.updated': 'Updated a role',
   'role.archived': 'Archived a role',
   'role.restored': 'Restored a role',
+  // Business settings & branches (FEAT-010)
+  'settings.updated': 'Updated business settings',
+  'branch.created': 'Added a branch',
+  'branch.updated': 'Updated a branch',
+  'branch.suspended': 'Suspended a branch',
+  'branch.reactivated': 'Reactivated a branch',
   // Staff, rosters & leave (FEAT-012)
   'staff.profile.created': 'Created a staff profile',
   'staff.profile.updated': 'Updated a staff profile',

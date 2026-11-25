@@ -10,6 +10,8 @@ export const PERSONA = {
   suspended: 'suspended@elmwood.test',
   auraOwner: 'owner@aura.test',
   multi: 'multi@serviceops.test',
+  manager: 'manager@elmwood.test',
+  momentumOwner: 'owner@momentum.test',
 } as const;
 
 export async function signIn(page: Page, email: string, opts: { next?: string; password?: string } = {}) {

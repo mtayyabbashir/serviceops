@@ -40,6 +40,17 @@ export default async function globalSetup() {
     await client.query(
       "delete from public.roles where tenant_id is not null and name like 'E2E %' and not exists (select 1 from public.membership_roles mr where mr.role_id = roles.id)",
     );
+    // Branches created by the FEAT-010 tests (names start with "E2E "; never referenced by other rows),
+    // and the seeded Momentum branch the last-active-branch test tries to suspend.
+    await client.query("delete from public.branches where name like 'E2E %'");
+    await client.query(
+      "update public.branches set status = 'active' where name = 'Model Town' and tenant_id = (select id from public.tenants where slug = 'momentum-physio')",
+    );
+    // Elmwood's seeded settings (the FEAT-010 settings test changes and restores them; this covers a failed run).
+    await client.query(
+      `update public.tenants set settings = '{"default_opens_at":"09:00","default_closes_at":"20:00","slot_minutes":30,"cancel_hours":12,"lead_hours":1,"deposit_percent":20,"require_deposit":false,"allow_online":true,"send_reminders":true,"notifications":true,"default_daily_capacity":10,"max_extra_patients":5,"allow_extended_shifts":true}'
+        where slug = 'elmwood-dental'`,
+    );
     // FEAT-012 tests: leave requests and date rosters they created (reason/note start with "E2E ").
     await client.query("delete from public.leave_requests where reason like 'E2E %'");
     await client.query("delete from public.roster_exceptions where note like 'E2E %'");

@@ -11,6 +11,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - Database-enforced rules: branch opening hours, no overlapping shifts or leave, one date roster per person per date, no approving your own leave, branch-scoped managers; audited and rate-limited database functions.
   - Availability building block (working windows in Asia/Karachi) in TypeScript and SQL for booking (FEAT-014).
 
+- 2026-11-25 · **FEAT-010 Business settings & branches (Wave 2)**:
+  - Business settings screen (ported from the prototype): business profile, default hours, slot size, cancellation and lead times, deposit, booking/reminder/notification policies, medical capacity and extended shifts.
+  - Branches screen: add, edit, suspend and reactivate branches; Branch Managers see their own branch (new `branch.view` permission).
+  - Audited database functions with strict validation (unknown keys refused, BR-WF-06, unique branch names, last active branch kept), business-wide authority, optimistic versions and rate limits.
+  - `getTenantSettings(tenantId)` typed reader for booking; seed settings for the three demo businesses and a Branch Manager persona.
+
 - 2026-11-25 · **FEAT-009 Activity & audit log viewer (Wave 1)**:
   - Activity & audit screen (ported from the prototype) for `audit.view` holders: 50-event pages, filters (Asia/Karachi dates, type, outcome, person), search, readable labels and names, details dialog with masked values.
   - Server-side CSV export of the current filter: permission-checked, rate-limited (10/hour), capped at 10,000 rows, formula-injection safe, and recorded as `audit.exported` in the same transaction.
