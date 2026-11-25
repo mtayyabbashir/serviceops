@@ -139,6 +139,9 @@ test.describe('FEAT-012 staff, rosters & leave', () => {
       .getByRole('row', { name: new RegExp(reason) });
     await expect(row).toContainText('pending');
     await row.getByRole('button', { name: 'Approve leave for Dr. Hamza Qureshi' }).click();
+    const confirm = manager.getByRole('dialog', { name: 'Approve leave request?' });
+    await confirm.getByRole('button', { name: 'Approve request' }).click();
+    await expect(confirm).toBeHidden();
     await expect(manager.getByRole('status')).toContainText('Leave approved');
     await expect(row).toContainText('approved');
 

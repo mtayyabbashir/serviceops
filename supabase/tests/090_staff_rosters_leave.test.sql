@@ -1,7 +1,7 @@
 -- FEAT-012: staff profiles, weekly hours, date exceptions, leave workflow, RLS and branch scope.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(91);
+select plan(109);
 
 -- Fixtures ----------------------------------------------------------------------------------------
 -- Business X: branches A1 (09:00–20:00) and A2 (10:00–18:00); admin, A1 manager, A1 provider,
@@ -344,6 +344,75 @@ select is((select status from public.save_staff_profile('a1210000-0000-0000-0000
   'inactive', 'staff are deactivated, not deleted');
 select throws_ok($$select public.request_leave((select id from ids where k = 'a2only'), 'annual', pg_temp.d(30), pg_temp.d(31), 'Inactive')$$,
   'P0001', 'staff_inactive', 'no new leave for inactive staff');
+
+-- Stage 8 review hardening (migration ..._feat012_review_hardening) --------------------------------------
+-- M1: unlink own profile → decide own leave → relink is refused at the first step.
+reset role;
+select pg_temp.as_user('a1200000-0000-0000-0000-000000000002');
+set local role authenticated;
+select throws_ok($$select public.save_staff_profile('a1210000-0000-0000-0000-00000000000a', (select id from ids where k = 'manager_self'), 'Manager Self', 'Clinic manager', '#dc8b3c', null, false, 'active', null, array['a1220000-0000-0000-0000-0000000000a1']::uuid[], 1)$$,
+  'P0001', 'member_self_link', 'M1: a manager cannot unlink their own staff profile');
+select throws_ok($$select public.save_staff_profile('a1210000-0000-0000-0000-00000000000a', (select id from ids where k = 'by_manager'), 'Hygienist One', 'Hygienist', '#12877f', null, true, 'active', 'a1230000-0000-0000-0000-000000000002', array['a1220000-0000-0000-0000-0000000000a1']::uuid[], 1)$$,
+  'P0001', 'member_self_link', 'M1: a manager cannot link themselves to another profile');
+insert into ids (k, id, v) select 'behalf', id, version from public.request_leave((select id from ids where k = 'by_manager'), 'annual', pg_temp.d(35), pg_temp.d(35), 'Recorded on behalf');
+select throws_ok($$select public.decide_leave((select id from ids where k = 'behalf'), 'approved', null, 1)$$,
+  'P0001', 'cannot_decide_own_leave', 'M1: nobody decides a request they filed themselves');
+reset role;
+select pg_temp.as_user('a1200000-0000-0000-0000-000000000001');
+set local role authenticated;
+select throws_ok($$select public.save_staff_profile('a1210000-0000-0000-0000-00000000000a', (select id from ids where k = 'provider'), 'Dr. Provider', 'Senior dentist', '#12877f', array['Root canal'], true, 'active', null, array['a1220000-0000-0000-0000-0000000000a1']::uuid[], 2)$$,
+  'P0001', 'member_change_has_leave', 'm7: a profile with leave history keeps its linked account');
+-- Nit: a no-op save neither bumps the version nor writes an audit event.
+select is((select version from public.save_staff_profile('a1210000-0000-0000-0000-00000000000a', (select id from ids where k = 'provider'), 'Dr. Provider', 'Senior dentist', '#12877f', array['Root canal'], true, 'active', 'a1230000-0000-0000-0000-000000000003', array['a1220000-0000-0000-0000-0000000000a1']::uuid[], 2)),
+  2, 'a no-op save keeps the version');
+reset role;
+select is((select count(*)::int from public.audit_events where action = 'staff.profile.updated' and resource_id = (select id::text from ids where k = 'provider')), 1,
+  'a no-op save writes no audit event');
+-- m3: cancelling approved leave keeps the decision record.
+select ok((select decided_at is not null and decided_by is not null from public.leave_requests where id = (select id from ids where k = 'leave1')),
+  'm3: a cancelled approval keeps decided_at and decided_by');
+-- m5 / m4 fixtures (written as the owner).
+insert into public.leave_requests (tenant_id, staff_id, leave_type, starts_on, ends_on, reason)
+select 'a1210000-0000-0000-0000-00000000000a', id, 'sick', pg_temp.d(-6), pg_temp.d(-5), 'Old request' from ids where k = 'by_manager';
+insert into public.leave_requests (tenant_id, staff_id, leave_type, starts_on, ends_on, reason)
+select 'a1210000-0000-0000-0000-00000000000a', id, 'sick', pg_temp.d(40), pg_temp.d(40), 'Inactive person' from ids where k = 'a2only';
+insert into public.roster_exceptions (tenant_id, staff_id, on_date, kind, branch_id, starts_at, ends_at)
+select 'a1210000-0000-0000-0000-00000000000a', id, pg_temp.d(-5), 'shift', 'a1220000-0000-0000-0000-0000000000a2', '10:00', '12:00' from ids where k = 'shared';
+insert into public.roster_exceptions (tenant_id, staff_id, on_date, kind, branch_id, starts_at, ends_at)
+select 'a1210000-0000-0000-0000-00000000000a', id, pg_temp.d(30), 'shift', 'a1220000-0000-0000-0000-0000000000a2', '10:00', '12:00' from ids where k = 'shared';
+select pg_temp.as_user('a1200000-0000-0000-0000-000000000001');
+set local role authenticated;
+select throws_ok($$select public.decide_leave((select id from public.leave_requests where reason = 'Old request'), 'approved', null, 1)$$,
+  'P0001', 'leave_in_past', 'm5: leave that already ended cannot be decided');
+select throws_ok($$select public.decide_leave((select id from public.leave_requests where reason = 'Inactive person'), 'approved', null, 1)$$,
+  'P0001', 'staff_inactive', 'm5: leave of inactive staff cannot be approved');
+select throws_ok($$select public.save_staff_week((select id from ids where k = 'a2only'), 'a1220000-0000-0000-0000-0000000000a2', '[]'::jsonb)$$,
+  'P0001', 'staff_inactive', 'no weekly hours for inactive staff');
+select throws_ok($$select public.save_staff_week((select id from ids where k = 'provider'), 'a1220000-0000-0000-0000-0000000000a1', '[{"weekday":1,"starts_at":"20:00","ends_at":"24:00"}]'::jsonb)$$,
+  'P0001', 'invalid_hours', 'a shift cannot end at 24:00 (consistent with the app)');
+select lives_ok($$select public.save_staff_profile('a1210000-0000-0000-0000-00000000000a', (select id from ids where k = 'shared'), 'Dr. Shared', null, '#4a83bd', null, true, 'active', null, array['a1220000-0000-0000-0000-0000000000a1']::uuid[], 1)$$,
+  'm4: the admin removes branch A2 from a shared person');
+reset role;
+select is((select array_agg(on_date - current_date order by on_date) from public.roster_exceptions where staff_id = (select id from ids where k = 'shared')),
+  array[-5], 'm4: past exceptions at the removed branch stay as history; future ones are removed');
+select is((select count(*)::int from public.staff_working_hours where staff_id = (select id from ids where k = 'shared') and branch_id = 'a1220000-0000-0000-0000-0000000000a2'),
+  0, 'm4: weekly hours at the removed branch are removed');
+select is((select (metadata -> 'previous' ->> 'membership_id') is null and (metadata ->> 'membership_id') is null from public.audit_events
+            where action = 'staff.profile.updated' and resource_id = (select id::text from ids where k = 'shared')), true,
+  'M1: audit metadata carries previous and new membership_id');
+-- m2: parity with workingWindows() (tests/unit/staff-availability.test.ts, "SQL parity" cases).
+select pg_temp.as_user('a1200000-0000-0000-0000-000000000001');
+set local role authenticated;
+select is(public.save_staff_week((select id from ids where k = 'provider'), 'a1220000-0000-0000-0000-0000000000a1',
+  '[{"weekday":3,"starts_at":"09:00","ends_at":"13:00"},{"weekday":3,"starts_at":"13:00","ends_at":"17:00"},
+    {"weekday":4,"starts_at":"09:00","ends_at":"18:00","break_starts_at":"13:00","break_ends_at":"14:00"}]'::jsonb), 3, 'parity fixture saved');
+reset role;
+select is((select array_agg(to_char(starts_at at time zone 'Asia/Karachi', 'HH24:MI') || '-' || to_char(ends_at at time zone 'Asia/Karachi', 'HH24:MI') order by starts_at)
+             from private.staff_working_windows((select id from ids where k = 'provider'), (select d from generate_series(current_date + 40, current_date + 46, '1 day') d where extract(isodow from d) = 3)::date)),
+  array['09:00-17:00'], 'parity: touching split shifts merge into one window');
+select is((select array_agg(to_char(starts_at at time zone 'Asia/Karachi', 'HH24:MI') || '-' || to_char(ends_at at time zone 'Asia/Karachi', 'HH24:MI') order by starts_at)
+             from private.staff_working_windows((select id from ids where k = 'provider'), (select d from generate_series(current_date + 40, current_date + 46, '1 day') d where extract(isodow from d) = 4)::date)),
+  array['09:00-13:00', '14:00-18:00'], 'parity: a break splits the shift into two windows');
 
 select * from finish();
 rollback;

@@ -121,7 +121,11 @@ export function RosterManager({
   const [week, setWeek] = useState<WeekDraft | null>(null);
   const [exception, setException] = useState<ExceptionDraft | null>(null);
   const [leave, setLeave] = useState<LeaveDraft | null>(null);
-  const [rejecting, setRejecting] = useState<{ row: LeaveRow; note: string } | null>(null);
+  const [rejecting, setRejecting] = useState<{
+    row: LeaveRow;
+    note: string;
+    decision: 'approved' | 'rejected';
+  } | null>(null);
   const [profile, setProfile] = useState<ProfileDraft | null>(null);
 
   const staffById = useMemo(() => new Map(data.staff.map((s) => [s.id, s])), [data.staff]);
@@ -394,6 +398,9 @@ export function RosterManager({
               </tr>
             ))}
           </DataTable>
+          {data.truncated.exceptions ? (
+            <p className="tiny muted">Showing the first 500 dates; later ones are not listed.</p>
+          ) : null}
         </Card>
         <Card title="Leave & exceptions" subtitle="Approved leave blocks availability">
           <DataTable
@@ -437,19 +444,10 @@ export function RosterManager({
                               className="text-link"
                               disabled={pending}
                               aria-label={`Approve leave for ${name(l.staffId)}`}
-                              onClick={() =>
-                                runInline(
-                                  () =>
-                                    decideLeave({
-                                      tenant,
-                                      leaveId: l.id,
-                                      version: l.version,
-                                      decision: 'approved',
-                                      note: '',
-                                    }),
-                                  'Leave approved',
-                                )
-                              }
+                              onClick={() => {
+                                setError(null);
+                                setRejecting({ row: l, note: '', decision: 'approved' });
+                              }}
                             >
                               Approve
                             </button>
@@ -461,7 +459,7 @@ export function RosterManager({
                               aria-label={`Reject leave for ${name(l.staffId)}`}
                               onClick={() => {
                                 setError(null);
-                                setRejecting({ row: l, note: '' });
+                                setRejecting({ row: l, note: '', decision: 'rejected' });
                               }}
                             >
                               Reject
@@ -499,6 +497,9 @@ export function RosterManager({
               );
             })}
           </DataTable>
+          {data.truncated.leave ? (
+            <p className="tiny muted">Showing the first 500 requests; others are not listed.</p>
+          ) : null}
         </Card>
       </div>
 
@@ -932,7 +933,7 @@ export function RosterManager({
       <Modal
         open={rejecting !== null}
         size="narrow"
-        title="Reject leave request?"
+        title={rejecting?.decision === 'approved' ? 'Approve leave request?' : 'Reject leave request?'}
         subtitle={rejecting ? `${name(rejecting.row.staffId)} · ${monthFmt(rejecting.row.startsOn)}` : ''}
         onClose={() => setRejecting(null)}
         footer={
@@ -941,7 +942,7 @@ export function RosterManager({
               Keep pending
             </Button>
             <Button
-              variant="danger"
+              variant={rejecting?.decision === 'approved' ? 'primary' : 'danger'}
               disabled={pending}
               onClick={() =>
                 rejecting &&
@@ -951,15 +952,15 @@ export function RosterManager({
                       tenant,
                       leaveId: rejecting.row.id,
                       version: rejecting.row.version,
-                      decision: 'rejected',
+                      decision: rejecting.decision,
                       note: rejecting.note,
                     }),
-                  'Leave rejected',
+                  rejecting.decision === 'approved' ? 'Leave approved' : 'Leave rejected',
                   () => setRejecting(null),
                 )
               }
             >
-              Reject request
+              {rejecting?.decision === 'approved' ? 'Approve request' : 'Reject request'}
             </Button>
           </>
         }
@@ -969,7 +970,7 @@ export function RosterManager({
             <Field
               type="textarea"
               name="note"
-              label="Note for the employee"
+              label="Note for the employee (optional)"
               maxLength={300}
               value={rejecting.note}
               onChange={(e) => setRejecting({ ...rejecting, note: e.target.value })}

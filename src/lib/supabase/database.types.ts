@@ -290,11 +290,11 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "roster_exceptions_assignment_fk"
-      columns: ["tenant_id","staff_id","branch_id"]
+      foreignKeyName: "roster_exceptions_branch_fk"
+      columns: ["tenant_id","branch_id"]
 isOneToOne: false
-      referencedRelation: "staff_branches"
-      referencedColumns: ["tenant_id","staff_id","branch_id"]
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "roster_exceptions_staff_fk"
       columns: ["tenant_id","staff_id"]

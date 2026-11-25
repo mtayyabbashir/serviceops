@@ -9,6 +9,11 @@ const MESSAGES: Record<string, string> = {
   branch_out_of_scope: 'You can only assign branches you manage.',
   invalid_branch: 'One of the selected branches no longer exists. Reload and try again.',
   invalid_member: 'That team member can’t be linked. Choose an active member of this business.',
+  member_self_link:
+    'You can’t link or unlink your own team account. Ask another administrator to make this change.',
+  member_change_has_leave:
+    'This profile has leave history, so its team account can’t change. Create a new profile instead.',
+  leave_in_past: 'This request is for dates that have already passed, so it can’t be decided.',
   member_already_linked: 'That team member is already linked to another staff profile.',
   staff_limit_reached: 'Your business has reached the limit of 500 staff profiles.',
   staff_version_conflict: 'This staff profile was changed by someone else. Reload and try again.',

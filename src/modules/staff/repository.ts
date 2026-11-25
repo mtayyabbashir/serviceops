@@ -73,12 +73,15 @@ export interface RosterData {
   exceptions: ExceptionRow[];
   leave: LeaveRow[];
   members: MemberOption[];
+  /** True when a list was cut at the row limit (more rows exist). */
+  truncated: { exceptions: boolean; leave: boolean };
   /** Branches where the viewer manages staff profiles (UI convenience; the database decides). */
   staffBranchScope: string[];
 }
 
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null);
-const TIME_ZONE = 'Asia/Karachi';
+const DEFAULT_TIME_ZONE = 'Asia/Karachi';
+const ROW_LIMIT = 500;
 
 /**
  * Loads the roster page under RLS with the user-scoped client: rows the viewer may not see are simply
@@ -87,7 +90,9 @@ const TIME_ZONE = 'Asia/Karachi';
 export async function loadRosterData(workspace: Workspace): Promise<RosterData> {
   const supabase = await createSupabaseServerClient();
   const tenantId = workspace.tenant.id;
-  const today = localDateOf(new Date(), TIME_ZONE);
+  // "Today" in the business's own time zone, the same rule as private.tenant_today().
+  const { data: tz } = await supabase.from('tenants').select('time_zone').eq('id', tenantId).maybeSingle();
+  const today = localDateOf(new Date(), tz?.time_zone || DEFAULT_TIME_ZONE);
   const canLinkMembers = workspace.permissions.has('staff.manage');
 
   const [branchesRes, staffRes, hoursRes, exceptionsRes, leaveRes, meRes] = await Promise.all([
@@ -118,14 +123,14 @@ export async function loadRosterData(workspace: Workspace): Promise<RosterData> 
       .eq('tenant_id', tenantId)
       .gte('on_date', today)
       .order('on_date')
-      .limit(500),
+      .limit(ROW_LIMIT),
     supabase
       .from('leave_requests')
       .select('id, staff_id, leave_type, starts_on, ends_on, reason, status, decision_note, version')
       .eq('tenant_id', tenantId)
       .gte('ends_on', addDays(today, -30))
       .order('starts_on')
-      .limit(500),
+      .limit(ROW_LIMIT),
     supabase
       .from('memberships')
       .select('id, membership_roles(branch_id, roles(scope, role_permissions(permission_code)))')
@@ -238,5 +243,9 @@ export async function loadRosterData(workspace: Workspace): Promise<RosterData> 
     })),
     members,
     staffBranchScope,
+    truncated: {
+      exceptions: exceptionsRes.data.length >= ROW_LIMIT,
+      leave: leaveRes.data.length >= ROW_LIMIT,
+    },
   };
 }

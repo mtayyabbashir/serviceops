@@ -99,7 +99,12 @@ describe('FEAT-012 input validation', () => {
 
 describe('FEAT-012 error keys', () => {
   it('every error key raised by the migration has a message', () => {
-    const sql = readFileSync('supabase/migrations/20261125191114_feat012_staff_rosters_leave.sql', 'utf8');
+    const sql = [
+      'supabase/migrations/20261125191114_feat012_staff_rosters_leave.sql',
+      'supabase/migrations/20261125224041_feat012_review_hardening.sql',
+    ]
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n');
     const raised = new Set([...sql.matchAll(/raise exception '([a-z_]+)'/g)].map((m) => m[1]!));
     for (const key of raised) expect(STAFF_ERROR_KEYS, key).toContain(key);
     expect(staffErrorMessage('unknown_key')).toMatch(/Couldn’t save/);

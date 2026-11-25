@@ -321,3 +321,30 @@ describe('merge and slot checks', () => {
     expect(() => workingWindows(schedule(), '2026-02-30')).toThrow(RangeError);
   });
 });
+
+// Same fixtures and expectations as the "parity" cases in supabase/tests/090_staff_rosters_leave.test.sql.
+describe('SQL parity (private.staff_working_windows)', () => {
+  const WED = '2026-12-02';
+  const THU = '2026-12-03';
+  const s = schedule({
+    weekly: [
+      { branchId: DHA, weekday: 3, startsAt: '09:00', endsAt: '13:00' },
+      { branchId: DHA, weekday: 3, startsAt: '13:00', endsAt: '17:00' },
+      {
+        branchId: DHA,
+        weekday: 4,
+        startsAt: '09:00',
+        endsAt: '18:00',
+        breakStartsAt: '13:00',
+        breakEndsAt: '14:00',
+      },
+    ],
+  });
+  const local = (date: string) =>
+    localWorkingIntervals(s, date).map(
+      (i) => `${minutesToTime(i.startMinute)}-${minutesToTime(i.endMinute)}`,
+    );
+  it('touching split shifts merge into one window', () => expect(local(WED)).toEqual(['09:00-17:00']));
+  it('a break splits the shift into two windows', () =>
+    expect(local(THU)).toEqual(['09:00-13:00', '14:00-18:00']));
+});
