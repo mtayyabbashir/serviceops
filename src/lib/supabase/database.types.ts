@@ -63,6 +63,60 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"email_events": {
+                  Row: {
+                    "id": number,"message_id": string | null,"occurred_at": string | null,"payload_minimal": NonNullable<Json>,"provider_message_id": string | null,"received_at": string,"svix_id": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"message_id"?: string | null,"occurred_at"?: string | null,"payload_minimal"?: NonNullable<Json>,"provider_message_id"?: string | null,"received_at"?: string,"svix_id": string,"type": string
+                  }
+                  Update: {
+                    "id"?: never,"message_id"?: string | null,"occurred_at"?: string | null,"payload_minimal"?: NonNullable<Json>,"provider_message_id"?: string | null,"received_at"?: string,"svix_id"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_events_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "email_messages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_messages": {
+                  Row: {
+                    "attempts": number,"created_at": string,"delivered_at": string | null,"failed_at": string | null,"id": string,"idempotency_key": string,"last_attempt_at": string | null,"last_error": string | null,"locked_until": string | null,"next_attempt_at": string,"provider": string | null,"provider_message_id": string | null,"recipient_email": string,"recipient_user_id": string | null,"related_id": string | null,"related_type": string | null,"sent_at": string | null,"status": string,"status_changed_at": string,"template_version": number,"tenant_id": string | null,"type": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"delivered_at"?: string | null,"failed_at"?: string | null,"id"?: string,"idempotency_key": string,"last_attempt_at"?: string | null,"last_error"?: string | null,"locked_until"?: string | null,"next_attempt_at"?: string,"provider"?: string | null,"provider_message_id"?: string | null,"recipient_email": string,"recipient_user_id"?: string | null,"related_id"?: string | null,"related_type"?: string | null,"sent_at"?: string | null,"status"?: string,"status_changed_at"?: string,"template_version"?: number,"tenant_id"?: string | null,"type": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"delivered_at"?: string | null,"failed_at"?: string | null,"id"?: string,"idempotency_key"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"locked_until"?: string | null,"next_attempt_at"?: string,"provider"?: string | null,"provider_message_id"?: string | null,"recipient_email"?: string,"recipient_user_id"?: string | null,"related_id"?: string | null,"related_type"?: string | null,"sent_at"?: string | null,"status"?: string,"status_changed_at"?: string,"template_version"?: number,"tenant_id"?: string | null,"type"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_messages_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_suppressions": {
+                  Row: {
+                    "created_at": string,"email": string,"lifted_at": string | null,"lifted_by": string | null,"reason": string,"source": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"lifted_at"?: string | null,"lifted_by"?: string | null,"reason": string,"source": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"lifted_at"?: string | null,"lifted_by"?: string | null,"reason"?: string,"source"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"membership_roles": {
                   Row: {
                     "assigned_at": string,"assigned_by": string | null,"branch_id": string | null,"id": string,"membership_id": string,"role_id": string,"tenant_id": string
@@ -228,6 +282,35 @@ isOneToOne: false
                            },
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"email_claim_batch":
+{ Args: { "p_lease_seconds"?: number,"p_limit"?: number }; Returns: {
+              "attempt": number,"id": string,"recipient_email": string,"template_version": number,"tenant_id": string,"type": string,"variables": Json
+            }[]
+                           },
+"email_enqueue":
+{ Args: { "p_idempotency_key": string,"p_recipient": string,"p_recipient_user_id"?: string,"p_related_id"?: string,"p_related_type"?: string,"p_template_version"?: number,"p_tenant_id"?: string,"p_type": string,"p_variables": Json }; Returns: string
+                           },
+"email_erase_address":
+{ Args: { "p_email": string,"p_keep_suppression"?: boolean }; Returns: number
+                           },
+"email_mark_failed":
+{ Args: { "p_attempt": number,"p_error": string,"p_id": string,"p_permanent": boolean }; Returns: string
+                           },
+"email_mark_sent":
+{ Args: { "p_attempt": number,"p_id": string,"p_provider": string,"p_provider_message_id": string }; Returns: boolean
+                           },
+"email_purge_expired":
+{ Args: { "p_retention_days"?: number }; Returns: number
+                           },
+"email_record_event":
+{ Args: { "p_bounce_type"?: string,"p_occurred_at": string,"p_provider_message_id": string,"p_recipient"?: string,"p_svix_id": string,"p_type": string }; Returns: string
+                           },
+"email_release_claim":
+{ Args: { "p_attempt": number,"p_id": string }; Returns: boolean
+                           },
+"email_webhook_rejected":
+{ Args: { "p_reason": string }; Returns: boolean
                            },
 "my_assurance":
 { Args: { "p_tenant_id"?: string }; Returns: {

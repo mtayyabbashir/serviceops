@@ -6,7 +6,7 @@ import { supabasePublicConfig } from './config';
 
 /**
  * PRIVILEGED client (secret key, bypasses RLS). Server-only. Use ONLY for the operations listed in
- * docs/PERMISSIONS.md "Privileged operations" (currently: login rate limiting and auth audit events).
+ * docs/PERMISSIONS.md "Privileged operations" (auth rate limiting and audit, email outbox and webhooks, …).
  */
 export function createSupabaseAdminClient() {
   const { NEXT_PUBLIC_SUPABASE_URL } = supabasePublicConfig();
