@@ -4,18 +4,18 @@ Supabase PostgreSQL. The **foundation schema** (identity, tenancy, access, invit
 
 ## 1. Conventions
 
-| Topic | Standard |
-|---|---|
-| Schemas | `public`: tables exposed through the Data API (RLS mandatory). `private`: helper functions and internal tables, **not exposed**. `auth`/`storage`: Supabase-managed, never altered. |
-| Names | `snake_case`, plural tables, `id uuid primary key default gen_random_uuid()`, FKs `<entity>_id` |
-| Tenancy | `tenant_id uuid not null references tenants(id)` on all tenant-owned rows; composite FKs to prevent cross-tenant references |
-| Time | `timestamptz` always (UTC stored); `created_at`/`updated_at default now()`, with `updated_at` maintained by a trigger. Schedules: branch `time_zone text not null default 'Asia/Karachi'` |
-| Money | `bigint` **paisa** (`amount_paisa`), `currency char(3) default 'PKR'`; never `float`/`real` |
-| Status | `text` + `check` constraint (simpler migrations than enums) |
-| Soft delete | Only where history matters (`status = 'archived'`/`deactivated`); no generic `deleted_at` |
-| Concurrency | `version int` on user-edited aggregates for optimistic locking; exclusion constraints for bookings |
-| Email | `citext` for email columns; normalized lowercase + trimmed |
-| Migrations | `supabase/migrations/<timestamp>_<name>.sql`, forward-only, reviewed; no manual schema changes |
+| Topic       | Standard                                                                                                                                                                                  |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schemas     | `public`: tables exposed through the Data API (RLS mandatory). `private`: helper functions and internal tables, **not exposed**. `auth`/`storage`: Supabase-managed, never altered.       |
+| Names       | `snake_case`, plural tables, `id uuid primary key default gen_random_uuid()`, FKs `<entity>_id`                                                                                           |
+| Tenancy     | `tenant_id uuid not null references tenants(id)` on all tenant-owned rows; composite FKs to prevent cross-tenant references                                                               |
+| Time        | `timestamptz` always (UTC stored); `created_at`/`updated_at default now()`, with `updated_at` maintained by a trigger. Schedules: branch `time_zone text not null default 'Asia/Karachi'` |
+| Money       | `bigint` **paisa** (`amount_paisa`), `currency char(3) default 'PKR'`; never `float`/`real`                                                                                               |
+| Status      | `text` + `check` constraint (simpler migrations than enums)                                                                                                                               |
+| Soft delete | Only where history matters (`status = 'archived'`/`deactivated`); no generic `deleted_at`                                                                                                 |
+| Concurrency | `version int` on user-edited aggregates for optimistic locking; exclusion constraints for bookings                                                                                        |
+| Email       | `citext` for email columns; normalized lowercase + trimmed                                                                                                                                |
+| Migrations  | `supabase/migrations/<timestamp>_<name>.sql`, forward-only, reviewed; no manual schema changes                                                                                            |
 
 ## 2. Foundation ERD
 
@@ -42,57 +42,70 @@ erDiagram
 ## 3. Foundation tables
 
 ### `tenants`
+
 `id`, `slug citext unique not null` (URL-safe), `name text not null`, `name_normalized` unique (BR-TN-01), `industry text not null`, `plan text check in ('starter','growth','enterprise')`, `status text check in ('trial','active','suspended','closed')`, `time_zone text default 'Asia/Karachi'`, `currency char(3) default 'PKR'`, `settings jsonb not null default '{}'` (validated by check + Zod; moves to typed columns when stable), `created_by uuid`, timestamps.
 
 ### `branches`
+
 `id`, `tenant_id`, `name`, `city`, `address`, `phone`, `time_zone`, `opens_at time`, `closes_at time` with `check (closes_at > opens_at)`, `status check in ('active','suspended')`, `unique (tenant_id, name)`, `unique (tenant_id, id)` (target for composite FKs).
 
 ### `profiles` (1:1 with `auth.users`)
+
 `id uuid primary key references auth.users on delete cascade`, `first_name`, `last_name`, `phone`, `avatar_path`, `last_seen_at`, timestamps. Created by a trigger on `auth.users` insert. **No role or privilege data here, and nothing trusted from `user_metadata`.**
 
 ### `platform_admins`
+
 `user_id uuid primary key references auth.users`, `granted_by`, `granted_at`, `revoked_at`. Writable only by the bootstrap script or another platform admin through an audited function.
 
 ### `memberships`
+
 `id`, `tenant_id`, `user_id references auth.users`, `status check in ('active','suspended','deactivated')`, `invitation_id`, `activated_at`, `suspended_at`, `deactivated_at`, `status_reason`, `version`, timestamps, **`unique (tenant_id, user_id)`**.
 Invitation lifecycle is kept in `invitations`; identity state stays in `auth.users`. The three are deliberately separate (see [USER_MANAGEMENT.md](USER_MANAGEMENT.md)).
 
 ### `permissions` (server-owned catalogue, seeded by migration)
+
 `code text primary key` (e.g. `appointment.create`), `module text`, `description`, `is_high_privilege bool`, `scope_kind check in ('tenant','branch')`.
 
 ### `roles`
+
 `id`, `tenant_id uuid null` (**null = system template**), `key text` (system: `business_admin`, `branch_manager`, `receptionist`, `service_provider`, `cashier`, `mobile_booking_agent`), `name`, `description`, `scope check in ('organization','branch')`, `view_mode check in ('full','mobile')`, `status check in ('active','archived')`, `version`; `unique (tenant_id, lower(name))`.
 
 ### `role_permissions`
+
 `role_id`, `permission_code`, primary key on both.
 
 ### `membership_roles`
+
 `id`, `tenant_id`, `membership_id`, `role_id`, `branch_id null` (required when the role scope is `branch`, enforced by trigger), `assigned_by`, `assigned_at`; `unique (membership_id, role_id, branch_id) nulls not distinct`.
 
 ### `invitations`
+
 `id`, `tenant_id`, `email citext not null`, `first_name`, `last_name`, `role_id`, `branch_id null`, `message text check (length ≤ 500)`, `token_hash bytea unique not null` (SHA-256 of a 256-bit random token; the raw token is never stored), `status check in ('pending','accepted','expired','revoked')`, `expires_at timestamptz not null`, `invited_by`, `accepted_by`, `accepted_at`, `revoked_by`, `revoked_at`, `send_count int`, `last_sent_at`, `version`, timestamps.
 **Partial unique index:** `unique (tenant_id, email) where status = 'pending'` (BR-ID-03). "Expired" is derived when `expires_at < now()` and written by acceptance attempts and a nightly job.
 
 ### `audit_events` (append-only)
+
 `id bigint generated always as identity`, `occurred_at`, `tenant_id null`, `actor_user_id null`, `actor_type check in ('user','system','platform_admin')`, `action text` (e.g. `invitation.created`), `resource_type`, `resource_id`, `outcome check in ('success','denied','failure')`, `request_id`, `ip inet null`, `metadata jsonb` (no secrets, tokens or passwords; PII minimized). Inserts only through `private.log_audit_event()`. `UPDATE`/`DELETE` revoked from every API role; a trigger rejects modification. Indexed on `(tenant_id, occurred_at desc)`.
 
 ### `email_messages`, `email_events`, `email_suppressions`
+
 See [EMAIL_ARCHITECTURE.md §6](EMAIL_ARCHITECTURE.md#6-data-model). `email_messages` doubles as the **outbox**.
 
 ### `private.rate_limits`
+
 `key text`, `window_start timestamptz`, `count int`, primary key `(key, window_start)`; called through `private.check_rate_limit(key, limit, window)`, which increments atomically and returns allowed/denied.
 
 ## 4. Authorization helper functions (`private` schema)
 
 All are `stable`, `security definer`, `set search_path = ''`, with `execute` granted only to `authenticated`. They are wrapped in `(select …)` inside policies so Postgres evaluates them once per statement. Justification for `security definer`: they read membership/role tables that are themselves protected by RLS, and doing so as the caller would recurse.
 
-| Function | Returns |
-|---|---|
-| `private.is_active_member(tenant uuid)` | caller has an `active` membership and the tenant is not suspended/closed |
-| `private.has_permission(tenant uuid, perm text)` | active membership with a role granting `perm` (any branch) |
-| `private.has_branch_permission(tenant uuid, branch uuid, perm text)` | organization-scoped grant, or a grant scoped to that branch |
-| `private.is_platform_admin()` | row in `platform_admins` with `revoked_at is null` **and** `auth.jwt()->>'aal' = 'aal2'` |
-| `private.delegable_permissions(tenant uuid)` | the caller's own permission set (role assignment is limited to it) |
+| Function                                                             | Returns                                                                                  |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `private.is_active_member(tenant uuid)`                              | caller has an `active` membership and the tenant is not suspended/closed                 |
+| `private.has_permission(tenant uuid, perm text)`                     | active membership with a role granting `perm` (any branch)                               |
+| `private.has_branch_permission(tenant uuid, branch uuid, perm text)` | organization-scoped grant, or a grant scoped to that branch                              |
+| `private.is_platform_admin()`                                        | row in `platform_admins` with `revoked_at is null` **and** `auth.jwt()->>'aal' = 'aal2'` |
+| `private.delegable_permissions(tenant uuid)`                         | the caller's own permission set (role assignment is limited to it)                       |
 
 Because membership status is read **live** on every query, suspending a member takes effect on the next request even though their access token stays valid until it expires (Supabase bans do not revoke issued tokens).
 
@@ -115,14 +128,14 @@ Sensitive writes (`memberships`, `membership_roles`, `invitations`, `roles`, `au
 
 ## 6. Business schema outline (specified per feature later)
 
-| Module | Tables | Notable constraints |
-|---|---|---|
-| Catalog | `services`, `resources` | price `bigint` paisa; `resource_type` check |
-| Workforce | `staff_members` (optional `membership_id`, because not every provider has a login), `staff_weekly_shifts`, `roster_shifts`, `leave_requests` | `unique (staff_id, date)` on roster; break within shift |
-| Customers | `customers` | `phone_normalized` indexed, **not unique** (BR-CU-01); `pg_trgm` index for name search |
-| Scheduling | `appointments` (`starts_at`, `ends_at`, `blocked_until` = end + buffer), `appointment_resources`, `appointment_status_history` | `exclude using gist (staff_id with =, tstzrange(starts_at, blocked_until) with &&) where status not in ('cancelled','no_show')`; the same for resources (requires `btree_gist`) |
-| Billing | `invoices`, `payments`, `refunds` | `unique (tenant_id, receipt_reference)`; balance checks under `select … for update` |
-| Packages | `packages`, `customer_entitlements`, `entitlement_usages` | `check (remaining >= 0)` |
+| Module     | Tables                                                                                                                                       | Notable constraints                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalog    | `services`, `resources`                                                                                                                      | price `bigint` paisa; `resource_type` check                                                                                                                                     |
+| Workforce  | `staff_members` (optional `membership_id`, because not every provider has a login), `staff_weekly_shifts`, `roster_shifts`, `leave_requests` | `unique (staff_id, date)` on roster; break within shift                                                                                                                         |
+| Customers  | `customers`                                                                                                                                  | `phone_normalized` indexed, **not unique** (BR-CU-01); `pg_trgm` index for name search                                                                                          |
+| Scheduling | `appointments` (`starts_at`, `ends_at`, `blocked_until` = end + buffer), `appointment_resources`, `appointment_status_history`               | `exclude using gist (staff_id with =, tstzrange(starts_at, blocked_until) with &&) where status not in ('cancelled','no_show')`; the same for resources (requires `btree_gist`) |
+| Billing    | `invoices`, `payments`, `refunds`                                                                                                            | `unique (tenant_id, receipt_reference)`; balance checks under `select … for update`                                                                                             |
+| Packages   | `packages`, `customer_entitlements`, `entitlement_usages`                                                                                    | `check (remaining >= 0)`                                                                                                                                                        |
 
 ## 7. Seed and environments
 
@@ -130,10 +143,10 @@ Sensitive writes (`memberships`, `membership_roles`, `invitations`, `roles`, `au
 
 ## 8. Data retention (proposed defaults; Product Owner to confirm)
 
-| Data | Retention |
-|---|---|
-| Audit events | 2 years, then archive or delete |
-| Email messages / events | 180 days (metadata only; bodies are not stored) |
-| Expired/revoked invitations | 90 days after final status, then token hash nulled |
-| Rate-limit rows | 24 hours |
-| Deactivated memberships | Kept for audit; profile PII erasable on verified request |
+| Data                        | Retention                                                |
+| --------------------------- | -------------------------------------------------------- |
+| Audit events                | 2 years, then archive or delete                          |
+| Email messages / events     | 180 days (metadata only; bodies are not stored)          |
+| Expired/revoked invitations | 90 days after final status, then token hash nulled       |
+| Rate-limit rows             | 24 hours                                                 |
+| Deactivated memberships     | Kept for audit; profile PII erasable on verified request |

@@ -21,17 +21,17 @@ flowchart LR
   WH --> OB
 ```
 
-| Email | Path | Template |
-|---|---|---|
-| Password recovery | Supabase Auth → SMTP | `supabase/templates/recovery.html` (token-hash link + 6-digit code) |
-| Email address change | Supabase Auth → SMTP | `email_change.html` |
-| Reauthentication (if used) | Supabase Auth → SMTP | `reauthentication.html` |
-| **Invitation** | App → Resend API | `emails/invitation.tsx` (application token, see ADR-0004) |
-| Welcome / membership activated | App | `emails/welcome.tsx` |
-| Password changed, MFA changed (security notices) | App | `emails/security-notice.tsx` |
-| Account suspended / reactivated (optional, per tenant setting) | App | `emails/account-status.tsx` |
-| Admin alert: delivery failures | App | `emails/admin-alert.tsx` |
-| Appointment confirmations/reminders | App (Pilot wave; email first, WhatsApp later) | later |
+| Email                                                          | Path                                          | Template                                                            |
+| -------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| Password recovery                                              | Supabase Auth → SMTP                          | `supabase/templates/recovery.html` (token-hash link + 6-digit code) |
+| Email address change                                           | Supabase Auth → SMTP                          | `email_change.html`                                                 |
+| Reauthentication (if used)                                     | Supabase Auth → SMTP                          | `reauthentication.html`                                             |
+| **Invitation**                                                 | App → Resend API                              | `emails/invitation.tsx` (application token, see ADR-0004)           |
+| Welcome / membership activated                                 | App                                           | `emails/welcome.tsx`                                                |
+| Password changed, MFA changed (security notices)               | App                                           | `emails/security-notice.tsx`                                        |
+| Account suspended / reactivated (optional, per tenant setting) | App                                           | `emails/account-status.tsx`                                         |
+| Admin alert: delivery failures                                 | App                                           | `emails/admin-alert.tsx`                                            |
+| Appointment confirmations/reminders                            | App (Pilot wave; email first, WhatsApp later) | later                                                               |
 
 Supabase's own invite template is not used (invitations are application emails), so there is no double send.
 
@@ -46,16 +46,16 @@ Supabase's own invite template is not used (invitations are application emails),
 
 `queued → processing → sent → delivered`, with branches `delayed`, `bounced`, `complained`, `failed`, `suppressed`.
 
-| Resend event | Internal status |
-|---|---|
-| API 2xx | `sent` (accepted by provider, **not** delivered) |
-| `email.delivered` | `delivered` |
-| `email.delivery_delayed` | `delayed` |
-| `email.bounced` | `bounced` + suppression (hard bounce) |
-| `email.complained` | `complained` + suppression |
-| `email.failed` | `failed` |
-| `email.suppressed` | `suppressed` |
-| `email.opened` / `clicked` | not tracked (privacy; tracking off) |
+| Resend event               | Internal status                                  |
+| -------------------------- | ------------------------------------------------ |
+| API 2xx                    | `sent` (accepted by provider, **not** delivered) |
+| `email.delivered`          | `delivered`                                      |
+| `email.delivery_delayed`   | `delayed`                                        |
+| `email.bounced`            | `bounced` + suppression (hard bounce)            |
+| `email.complained`         | `complained` + suppression                       |
+| `email.failed`             | `failed`                                         |
+| `email.suppressed`         | `suppressed`                                     |
+| `email.opened` / `clicked` | not tracked (privacy; tracking off)              |
 
 Out-of-order events: a status only moves "forward" by rank (`delivered` is not overwritten by a late `delayed`); every event is stored in `email_events`.
 
@@ -81,7 +81,7 @@ API key and webhook secret only in server env vars (never `NEXT_PUBLIC_`); SMTP 
 
 ## 8. Domain and deliverability (Product Owner action, after approval)
 
-Use a dedicated subdomain, e.g. `notify.<yourdomain>` (placeholder until the domain is confirmed). From `ServiceOps <no-reply@notify.<yourdomain>>`, reply-to a monitored support mailbox. Resend shows the SPF (MX + TXT on a `send.` sub-subdomain) and DKIM (TXT) records to add; add DMARC `p=none` with reporting first, then tighten to `quarantine` after 2–4 weeks of clean reports. Using a subdomain avoids touching the root domain's existing mail records. **No DNS changes will be made without your approval**, and email is not production-ready until the domain shows *Verified* in Resend and a test send to a real inbox passes SPF/DKIM/DMARC.
+Use a dedicated subdomain, e.g. `notify.<yourdomain>` (placeholder until the domain is confirmed). From `ServiceOps <no-reply@notify.<yourdomain>>`, reply-to a monitored support mailbox. Resend shows the SPF (MX + TXT on a `send.` sub-subdomain) and DKIM (TXT) records to add; add DMARC `p=none` with reporting first, then tighten to `quarantine` after 2–4 weeks of clean reports. Using a subdomain avoids touching the root domain's existing mail records. **No DNS changes will be made without your approval**, and email is not production-ready until the domain shows _Verified_ in Resend and a test send to a real inbox passes SPF/DKIM/DMARC.
 
 ## 9. Testing
 

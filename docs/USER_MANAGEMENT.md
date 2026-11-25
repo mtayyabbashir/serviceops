@@ -4,13 +4,13 @@ Extends the prototype's **Team & users** screen (SCR-13) without redesigning it.
 
 ## 1. Three independent states
 
-| Concept | Lives in | Values | Who changes it |
-|---|---|---|---|
-| Identity | `auth.users` (Supabase) | exists / email confirmed / banned | Supabase; platform (ban) |
-| Invitation | `invitations` | pending, accepted, expired, revoked | inviter / system |
-| Membership (per tenant) | `memberships` | active, suspended, deactivated | tenant admins with `user.manage` / `user.suspend` |
+| Concept                 | Lives in                | Values                              | Who changes it                                    |
+| ----------------------- | ----------------------- | ----------------------------------- | ------------------------------------------------- |
+| Identity                | `auth.users` (Supabase) | exists / email confirmed / banned   | Supabase; platform (ban)                          |
+| Invitation              | `invitations`           | pending, accepted, expired, revoked | inviter / system                                  |
+| Membership (per tenant) | `memberships`           | active, suspended, deactivated      | tenant admins with `user.manage` / `user.suspend` |
 
-The list shows a combined **display status**: *Invited* (pending invitation, no membership), *Active*, *Suspended*, *Deactivated*, plus a delivery hint for invitations.
+The list shows a combined **display status**: _Invited_ (pending invitation, no membership), _Active_, _Suspended_, _Deactivated_, plus a delivery hint for invitations.
 
 ## 2. Members list
 
@@ -30,19 +30,19 @@ stateDiagram-v2
   deactivated --> active: re-invite or reactivate (user.manage)
 ```
 
-| Transition | Permission | Effects |
-|---|---|---|
-| Suspend | `user.suspend` | Immediate data lockout for that tenant (RLS live check); audit; optional email notice |
-| Reactivate | `user.manage` | Access restored; audit |
-| Deactivate | `user.manage` | Lockout; role assignments kept for history but inactive; if the user has no other active membership → Supabase ban + global sign-out (server-only admin call); audit |
-| Change roles | `role.assign` | Only delegable roles; new permissions apply on the next request; audit with before/after |
+| Transition   | Permission     | Effects                                                                                                                                                              |
+| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Suspend      | `user.suspend` | Immediate data lockout for that tenant (RLS live check); audit; optional email notice                                                                                |
+| Reactivate   | `user.manage`  | Access restored; audit                                                                                                                                               |
+| Deactivate   | `user.manage`  | Lockout; role assignments kept for history but inactive; if the user has no other active membership → Supabase ban + global sign-out (server-only admin call); audit |
+| Change roles | `role.assign`  | Only delegable roles; new permissions apply on the next request; audit with before/after                                                                             |
 
 ## 4. Guard rails
 
 - **Last admin:** an RPC refuses any change that would leave a tenant with zero active members holding the `business_admin` role (BR-ID-05). This is tested.
 - **Self-protection:** users cannot suspend or deactivate themselves, or remove their own last admin role.
 - **No escalation:** a caller cannot assign a role containing permissions they lack (BR-RL-05).
-- **Tenant boundary:** every RPC derives the tenant from the target membership and checks the caller's permission in *that* tenant.
+- **Tenant boundary:** every RPC derives the tenant from the target membership and checks the caller's permission in _that_ tenant.
 - **Platform admins** manage tenant users only through audited platform functions.
 
 ## 5. User profile data

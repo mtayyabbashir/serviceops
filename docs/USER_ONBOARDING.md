@@ -6,12 +6,12 @@ Invitation-only onboarding for staff and business owners. The design rationale i
 
 Supabase's `inviteUserByEmail` is used as the reference, but it alone cannot meet the requirements (verified against official docs, 2026-11-25):
 
-| Need | Supabase invite alone |
-|---|---|
-| 7-day validity | Link lifetime = the project-wide email OTP expiry (default 1 h, also used by password recovery; > 24 h discouraged) |
-| Invite an **existing** user to a second business | Returns an error for an existing confirmed user |
-| Bind invitation to tenant + role, revoke it, track status | Not modelled (only `user_metadata`, which is user-editable and must not carry privileges) |
-| PKCE / scanner resistance | PKCE is not supported for invites |
+| Need                                                      | Supabase invite alone                                                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 7-day validity                                            | Link lifetime = the project-wide email OTP expiry (default 1 h, also used by password recovery; > 24 h discouraged) |
+| Invite an **existing** user to a second business          | Returns an error for an existing confirmed user                                                                     |
+| Bind invitation to tenant + role, revoke it, track status | Not modelled (only `user_metadata`, which is user-editable and must not carry privileges)                           |
+| PKCE / scanner resistance                                 | PKCE is not supported for invites                                                                                   |
 
 **Design:** an application `invitations` record (tenant, role, branch, expiry, status) with a single-use, high-entropy token whose SHA-256 hash is stored. When the invitee accepts, Supabase Auth creates or verifies the identity and issues the session. Supabase remains the authority for identity, passwords and sessions. The invitation token only proves receipt of the email (the same guarantee a Supabase invite link gives) and is exchanged once.
 
@@ -19,14 +19,14 @@ Supabase's `inviteUserByEmail` is used as the reference, but it alone cannot mee
 
 Opened from **Team & users → Invite user** (prototype button styles, modal pattern).
 
-| Field | Rules |
-|---|---|
-| First name, Last name | Required, 1–80 chars, trimmed |
-| Email | Required, RFC-valid, ≤ 254 chars, normalized lowercase; not already an *active* member of this tenant |
-| Organization | Fixed to the current tenant (platform admins choose a tenant only in the platform console) |
-| Role | Dropdown limited to roles the inviter **may delegate** (every permission of the role ⊆ the inviter's permissions; system `business_admin` only by Business Admins/platform) |
-| Branch | Required if the role scope is `branch`; limited to branches the inviter manages |
-| Personal message | Optional, ≤ 500 chars, plain text (escaped in the email) |
+| Field                 | Rules                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First name, Last name | Required, 1–80 chars, trimmed                                                                                                                                               |
+| Email                 | Required, RFC-valid, ≤ 254 chars, normalized lowercase; not already an _active_ member of this tenant                                                                       |
+| Organization          | Fixed to the current tenant (platform admins choose a tenant only in the platform console)                                                                                  |
+| Role                  | Dropdown limited to roles the inviter **may delegate** (every permission of the role ⊆ the inviter's permissions; system `business_admin` only by Business Admins/platform) |
+| Branch                | Required if the role scope is `branch`; limited to branches the inviter manages                                                                                             |
+| Personal message      | Optional, ≤ 500 chars, plain text (escaped in the email)                                                                                                                    |
 
 ## 3. Workflow
 
@@ -67,8 +67,9 @@ sequenceDiagram
 ```
 
 Notes:
+
 - Role, tenant and branch come **only from the invitation row**, never from the URL or form. URL tampering is therefore impossible by construction.
-- `accept_invitation` matches `auth.jwt()->>'email'` against the invitation email (case-insensitive). A different signed-in account gets *"This invitation was sent to j•••@example.com. Sign out and continue."*
+- `accept_invitation` matches `auth.jwt()->>'email'` against the invitation email (case-insensitive). A different signed-in account gets _"This invitation was sent to j•••@example.com. Sign out and continue."_
 - Whether the admin `generateLink` endpoint works with public email sign-ups disabled must be **verified in implementation** (expected: admin endpoints are unaffected). The fallback is `auth.admin.createUser({ email, email_confirm: true })` followed by a magic-link exchange.
 - Accepting creates a membership for the **new** tenant without touching the user's password or other memberships.
 
@@ -89,20 +90,20 @@ stateDiagram-v2
 - **Resend:** permission `user.invite`; rotates the token (old links stop working); max 5 sends per invitation and 1 per 10 minutes; resets `expires_at`.
 - **Revoke:** sets `revoked`; old links show the invalid state. A revoked or expired invitation can never create a membership, because `accept_invitation` checks the status under row lock. Previously issued Supabase sessions grant nothing without a membership.
 - **Re-invite after expiry/revoke:** allowed (the partial unique index only covers `pending`).
-- **Delivery status is separate** (`email_messages.status`): an invitation can be `pending` with delivery `bounced`. The admin list shows both (badge + delivery hint) and offers *Edit email & resend*.
+- **Delivery status is separate** (`email_messages.status`): an invitation can be `pending` with delivery `bounced`. The admin list shows both (badge + delivery hint) and offers _Edit email & resend_.
 
 ## 5. Failure handling and consistency
 
 Auth, database and email do not share a transaction, so the design makes each step idempotent and recoverable:
 
-| Failure | Behaviour |
-|---|---|
-| Double-click / retry of Invite | Client idempotency key + partial unique index → returns the existing pending invitation |
-| Email provider down | Invitation committed; outbox retries with backoff (1 m, 5 m, 30 m, 2 h, 6 h); after max attempts → `failed`, admin sees "Delivery failed – Resend" |
-| Hard bounce / complaint | Webhook marks delivery `bounced`/`complained`, address added to `email_suppressions`; further sends blocked until an admin corrects it |
+| Failure                                          | Behaviour                                                                                                                                                                     |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Double-click / retry of Invite                   | Client idempotency key + partial unique index → returns the existing pending invitation                                                                                       |
+| Email provider down                              | Invitation committed; outbox retries with backoff (1 m, 5 m, 30 m, 2 h, 6 h); after max attempts → `failed`, admin sees "Delivery failed – Resend"                            |
+| Hard bounce / complaint                          | Webhook marks delivery `bounced`/`complained`, address added to `email_suppressions`; further sends blocked until an admin corrects it                                        |
 | Auth user created but `accept_invitation` failed | Idempotent: the user can retry Accept (same token is still pending); a reconciliation job lists auth users created by invitations without a membership after 24 h, for review |
-| Membership exists but suspended/deactivated | Invitation acceptance **reactivates** only if the inviter had `user.manage`; otherwise creation is refused with "User exists, use Reactivate" |
-| Never silently succeed | The UI shows *Sent*, *Delivered*, *Delayed*, *Bounced*, *Failed* from real events only |
+| Membership exists but suspended/deactivated      | Invitation acceptance **reactivates** only if the inviter had `user.manage`; otherwise creation is refused with "User exists, use Reactivate"                                 |
+| Never silently succeed                           | The UI shows _Sent_, _Delivered_, _Delayed_, _Bounced_, _Failed_ from real events only                                                                                        |
 
 ## 6. Security controls (summary; full analysis in [THREAT_MODEL.md](THREAT_MODEL.md))
 

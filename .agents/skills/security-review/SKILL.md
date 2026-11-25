@@ -8,6 +8,7 @@ description: Perform a STRIDE / OWASP ASVS / API Top 10 security review of a Ser
 Inputs: the feature's FSD/TSD or the diff; docs/THREAT_MODEL.md (reuse its threat IDs).
 
 Check, at minimum:
+
 - **Authorization:** every server entry point calls `requireUser` + `requirePermission`; every table/RPC has RLS allow/deny + cross-tenant tests; no role-name checks; tenant from verified membership; no privilege from `user_metadata`.
 - **Escalation:** role assignment and invitation paths enforce delegation; system roles immutable.
 - **Input:** Zod on the server, allow-listed fields (mass assignment), size limits, safe redirects.

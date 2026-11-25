@@ -6,18 +6,18 @@ Authorization is **permission-based**: code and policies check permission codes 
 
 Prototype flag → split permissions (as the prototype's own RBAC document requested). ★ = high privilege (needs full view mode; MFA `aal2` when D-07 is approved).
 
-| Module | Codes | From prototype flag |
-|---|---|---|
-| Appointments | `appointment.view`, `appointment.view_own`, `appointment.create`, `appointment.update`, `appointment.cancel`, `appointment.status.update`, `availability.view`, `calendar.view` | `edit_appointment`, `view_calendar` |
-| Front desk | `frontdesk.view` | `view_frontdesk` |
-| Customers | `customer.search_minimal`, `customer.view`, `customer.create`, `customer.update`, `customer.export`★, `customer.delete`★ | `edit_customer` |
-| Payments | `payment.record`, `payment.refund`★, `finance.view`, `finance.manage`★ | `record_payment`, `manage_finance` |
-| Workforce | `staff.view`, `staff.manage`, `roster.manage`, `leave.request`, `leave.approve` | `edit_staff`, `manage_roster` |
-| Catalog & settings | `service.manage`, `resource.manage`, `branch.manage`★, `settings.manage`★ | `manage_settings` |
-| Growth | `lead.manage`, `inventory.manage`, `package.manage`, `package.sell`, `messaging.manage`★, `workflow.manage`★, `analytics.view` | `manage_leads`, `manage_inventory`, `manage_automation` |
-| Users & access | `user.view`, `user.invite`★, `user.manage`★, `user.suspend`★, `role.view`, `role.manage`★, `role.assign`★ | `edit_staff`, `manage_roles` |
-| Audit | `audit.view`★ | — |
-| Tasks | `task.view_own`, `task.manage` | — |
+| Module             | Codes                                                                                                                                                                           | From prototype flag                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Appointments       | `appointment.view`, `appointment.view_own`, `appointment.create`, `appointment.update`, `appointment.cancel`, `appointment.status.update`, `availability.view`, `calendar.view` | `edit_appointment`, `view_calendar`                     |
+| Front desk         | `frontdesk.view`                                                                                                                                                                | `view_frontdesk`                                        |
+| Customers          | `customer.search_minimal`, `customer.view`, `customer.create`, `customer.update`, `customer.export`★, `customer.delete`★                                                        | `edit_customer`                                         |
+| Payments           | `payment.record`, `payment.refund`★, `finance.view`, `finance.manage`★                                                                                                          | `record_payment`, `manage_finance`                      |
+| Workforce          | `staff.view`, `staff.manage`, `roster.manage`, `leave.request`, `leave.approve`                                                                                                 | `edit_staff`, `manage_roster`                           |
+| Catalog & settings | `service.manage`, `resource.manage`, `branch.manage`★, `settings.manage`★                                                                                                       | `manage_settings`                                       |
+| Growth             | `lead.manage`, `inventory.manage`, `package.manage`, `package.sell`, `messaging.manage`★, `workflow.manage`★, `analytics.view`                                                  | `manage_leads`, `manage_inventory`, `manage_automation` |
+| Users & access     | `user.view`, `user.invite`★, `user.manage`★, `user.suspend`★, `role.view`, `role.manage`★, `role.assign`★                                                                       | `edit_staff`, `manage_roles`                            |
+| Audit              | `audit.view`★                                                                                                                                                                   | —                                                       |
+| Tasks              | `task.view_own`, `task.manage`                                                                                                                                                  | —                                                       |
 
 Foundation waves seed only the codes that the delivered modules use; the rest are added with their modules.
 
@@ -25,29 +25,29 @@ Foundation waves seed only the codes that the delivered modules use; the rest ar
 
 O = organization scope · B = branch scope (limited to the assigned branch) · own = only records assigned to the user · — = none
 
-| Permission | Business Admin | Branch Manager | Receptionist | Service Provider | Cashier | Mobile Booking Agent |
-|---|---|---|---|---|---|---|
-| Scope | O | B | B | B | B | B |
-| appointment.view | ✓ | ✓ | ✓ | own | ✓ | branch, today+ |
-| appointment.create | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| appointment.update / cancel | ✓ | ✓ | ✓ | own (update) | — | — |
-| appointment.status.update | ✓ | ✓ | ✓ | own | — | — |
-| customer.search_minimal | ✓ | ✓ | ✓ | own | ✓ | ✓ |
-| customer.view / update | ✓ | ✓ | ✓ | own (view) | view | — |
-| customer.create | ✓ | ✓ | ✓ | — | — | ✓ (minimal) |
-| customer.export | ✓ | ✓ | — | — | — | — |
-| payment.record | ✓ | ✓ | ✓ | — | ✓ | — |
-| payment.refund | ✓ | ✓ | — | — | ✓ | — |
-| finance.view | ✓ | ✓ | — | — | ✓ | — |
-| staff.manage / roster.manage | ✓ | ✓ | — | — | — | — |
-| leave.request | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| leave.approve | ✓ | ✓ | — | — | — | — |
-| settings.manage, branch.manage | ✓ | — | — | — | — | — |
-| user.view | ✓ | ✓ (branch) | — | — | — | — |
-| user.invite / role.assign | ✓ | ✓ (branch roles ≤ own) | — | — | — | — |
-| user.manage / user.suspend | ✓ | ✓ (branch, not admins) | — | — | — | — |
-| role.manage | ✓ | — | — | — | — | — |
-| audit.view | ✓ | — | — | — | — | — |
+| Permission                     | Business Admin | Branch Manager         | Receptionist | Service Provider | Cashier | Mobile Booking Agent |
+| ------------------------------ | -------------- | ---------------------- | ------------ | ---------------- | ------- | -------------------- |
+| Scope                          | O              | B                      | B            | B                | B       | B                    |
+| appointment.view               | ✓              | ✓                      | ✓            | own              | ✓       | branch, today+       |
+| appointment.create             | ✓              | ✓                      | ✓            | ✓                | —       | ✓                    |
+| appointment.update / cancel    | ✓              | ✓                      | ✓            | own (update)     | —       | —                    |
+| appointment.status.update      | ✓              | ✓                      | ✓            | own              | —       | —                    |
+| customer.search_minimal        | ✓              | ✓                      | ✓            | own              | ✓       | ✓                    |
+| customer.view / update         | ✓              | ✓                      | ✓            | own (view)       | view    | —                    |
+| customer.create                | ✓              | ✓                      | ✓            | —                | —       | ✓ (minimal)          |
+| customer.export                | ✓              | ✓                      | —            | —                | —       | —                    |
+| payment.record                 | ✓              | ✓                      | ✓            | —                | ✓       | —                    |
+| payment.refund                 | ✓              | ✓                      | —            | —                | ✓       | —                    |
+| finance.view                   | ✓              | ✓                      | —            | —                | ✓       | —                    |
+| staff.manage / roster.manage   | ✓              | ✓                      | —            | —                | —       | —                    |
+| leave.request                  | ✓              | ✓                      | ✓            | ✓                | ✓       | ✓                    |
+| leave.approve                  | ✓              | ✓                      | —            | —                | —       | —                    |
+| settings.manage, branch.manage | ✓              | —                      | —            | —                | —       | —                    |
+| user.view                      | ✓              | ✓ (branch)             | —            | —                | —       | —                    |
+| user.invite / role.assign      | ✓              | ✓ (branch roles ≤ own) | —            | —                | —       | —                    |
+| user.manage / user.suspend     | ✓              | ✓ (branch, not admins) | —            | —                | —       | —                    |
+| role.manage                    | ✓              | —                      | —            | —                | —       | —                    |
+| audit.view                     | ✓              | —                      | —            | —                | —       | —                    |
 
 The Branch Manager's prototype access to refunds, inventory and marketing is preserved in later waves. This matrix is a **proposal for approval** (decision D-06): it fixes the prototype's ungated refund and gives Receptionists no refunds.
 
@@ -64,22 +64,22 @@ The Branch Manager's prototype access to refunds, inventory and marketing is pre
 
 ## 4. Enforcement map
 
-| Layer | Mechanism |
-|---|---|
-| UI | `usePermissions()` hides navigation/actions (the prototype's `navForRole` derives from permissions, not role names) |
-| Server | `requirePermission(tenantId, code)` in every Server Action / Route Handler |
-| Database | RLS via `private.has_permission` / `has_branch_permission`; privileged mutations only via RPC |
-| Storage | Storage policies call the same helpers on path prefix `tenant_id/` |
+| Layer    | Mechanism                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------- |
+| UI       | `usePermissions()` hides navigation/actions (the prototype's `navForRole` derives from permissions, not role names) |
+| Server   | `requirePermission(tenantId, code)` in every Server Action / Route Handler                                          |
+| Database | RLS via `private.has_permission` / `has_branch_permission`; privileged mutations only via RPC                       |
+| Storage  | Storage policies call the same helpers on path prefix `tenant_id/`                                                  |
 
 ## Privileged operations
 
 The only operations allowed to use the Supabase **secret key** (server-only `lib/supabase/admin.ts`):
 
-| Operation | Why privileged | Guard |
-|---|---|---|
-| Create/verify identity during invitation acceptance (`generateLink` + `verifyOtp`, or `createUser`) | Admin Auth API | Valid pending invitation token, rate limit, audit |
-| Ban + global sign-out on full deactivation | Admin Auth API | `user.manage` in the caller's tenant + user has no other active membership |
-| Read auth email/last sign-in for the member directory | `auth` schema | Restricted definer function, members of permitted tenants only |
-| Reset a member's MFA factors | Admin Auth API | `user.manage` + `aal2` + audit |
-| Email outbox worker, Resend webhook processing | Background, no user session | `CRON_SECRET` / Svix signature |
-| Platform bootstrap script | One-time, local | Refuses if a platform admin exists |
+| Operation                                                                                           | Why privileged              | Guard                                                                      |
+| --------------------------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- |
+| Create/verify identity during invitation acceptance (`generateLink` + `verifyOtp`, or `createUser`) | Admin Auth API              | Valid pending invitation token, rate limit, audit                          |
+| Ban + global sign-out on full deactivation                                                          | Admin Auth API              | `user.manage` in the caller's tenant + user has no other active membership |
+| Read auth email/last sign-in for the member directory                                               | `auth` schema               | Restricted definer function, members of permitted tenants only             |
+| Reset a member's MFA factors                                                                        | Admin Auth API              | `user.manage` + `aal2` + audit                                             |
+| Email outbox worker, Resend webhook processing                                                      | Background, no user session | `CRON_SECRET` / Svix signature                                             |
+| Platform bootstrap script                                                                           | One-time, local             | Refuses if a platform admin exists                                         |

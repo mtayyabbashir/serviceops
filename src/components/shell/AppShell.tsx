@@ -1,0 +1,215 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Icon } from '@/components/ui/Icon';
+import type { NavGroup } from '@/modules/access/navigation';
+import { initials } from '@/lib/format';
+
+export interface ShellTenant {
+  slug: string;
+  name: string;
+  logo: string;
+  industry: string;
+  plan: string;
+}
+
+export interface ShellUser {
+  name: string;
+  roleLabel: string;
+}
+
+// Matches the prototype's mobile breakpoint (prototype.css: max-width 950px moves the sidebar off-canvas).
+const MOBILE_QUERY = '(max-width: 950px)';
+function subscribeMobile(onChange: () => void) {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+}
+function useIsMobileLayout() {
+  return useSyncExternalStore(
+    subscribeMobile,
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false,
+  );
+}
+
+/**
+ * Prototype `layout()` + `navHtml()`: same DOM structure and class names, so prototype.css styles it
+ * identically. Additions: real links, aria-current, skip link, keyboard-accessible mobile menu.
+ */
+export function AppShell({
+  tenant,
+  user,
+  navigation,
+  pageTitles,
+  canCreateBooking,
+  children,
+}: {
+  tenant: ShellTenant;
+  user: ShellUser;
+  navigation: NavGroup[];
+  pageTitles: Record<string, string>;
+  canCreateBooking: boolean;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  // The menu remembers the path it was opened on, so any navigation closes it without an effect.
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const mobileOpen = openedOn === pathname;
+  const setMobileOpen = (open: boolean) => setOpenedOn(open ? pathname : null);
+  const base = `/app/${tenant.slug}`;
+  const activeId = pathname === base ? '' : (pathname.slice(base.length + 1).split('/')[0] ?? '');
+  const pageTitle = pageTitles[activeId] ?? 'Workspace';
+
+  const isMobileLayout = useIsMobileLayout();
+  // D-UI-02: off-canvas and closed = inert (removed from the tab order and accessibility tree).
+  const sidebarInert = isMobileLayout && !mobileOpen;
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
+
+  // Focus management for the mobile menu: into the menu on open, back to the menu button on close.
+  useEffect(() => {
+    if (mobileOpen) {
+      wasOpen.current = true;
+      sidebarRef.current?.querySelector<HTMLElement>('.nav-link')?.focus();
+      const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenedOn(null);
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      // Only return focus when the menu button is visible (mobile layout).
+      if (menuButtonRef.current?.offsetParent) menuButtonRef.current.focus();
+    }
+  }, [mobileOpen]);
+
+  return (
+    <div className="app">
+      <a className="skip-link" href="#page-content">
+        Skip to content
+      </a>
+      <div
+        className={`mobile-overlay ${mobileOpen ? 'open' : ''}`}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden="true"
+      />
+      <aside
+        ref={sidebarRef}
+        className={`sidebar ${mobileOpen ? 'open' : ''}`}
+        id="app-sidebar"
+        aria-label="Main navigation"
+        inert={sidebarInert}
+      >
+        <div className="logo">
+          <div className="logo-mark">
+            <Icon name="layers" size={23} />
+          </div>
+          <div>
+            <div className="logo-name">
+              service<span style={{ fontWeight: 440 }}>ops</span>
+            </div>
+            <span className="logo-sub">Enterprise workspace</span>
+          </div>
+        </div>
+        <div className="workspace-tile">
+          <div className="workspace-avatar">{tenant.logo}</div>
+          <div style={{ minWidth: 0 }}>
+            <div className="workspace-name">{tenant.name}</div>
+            <span>
+              {tenant.industry} · {tenant.plan}
+            </span>
+          </div>
+        </div>
+        <nav className="nav-body">
+          {navigation.map((group) => (
+            <div key={group.label} role="group" aria-label={group.label}>
+              <div className="nav-label">{group.label}</div>
+              {group.items.map((item) => {
+                const href = item.id ? `${base}/${item.id}` : base;
+                const active = item.id === activeId;
+                return (
+                  <Link
+                    key={item.id || 'overview'}
+                    href={href}
+                    className={`nav-link ${active ? 'active' : ''}`}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => setOpenedOn(null)}
+                  >
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="version">SERVICEOPS · v0.1 FOUNDATION</div>
+        </div>
+      </aside>
+      <div className="main-area">
+        <header className="topbar">
+          <div className="top-left">
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="head-icon mobile-menu"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileOpen}
+              aria-controls="app-sidebar"
+            >
+              <Icon name="menu" />
+            </button>
+            <div className="breadcrumb">
+              Workspace <span className="crumb-line">/</span> <strong>{pageTitle}</strong>
+            </div>
+          </div>
+          <div className="top-actions">
+            <div className="search-shell">
+              <Icon name="search" size={15} />
+              <input
+                placeholder="Search commands & records"
+                aria-label="Search (available in Wave 2)"
+                title="Search arrives with the business modules (Wave 2)"
+                disabled
+                autoComplete="off"
+              />
+              <kbd>⌘ K</kbd>
+            </div>
+            {canCreateBooking ? (
+              <Link className="btn primary topbar-cta" href={`${base}/appointments`} aria-label="New booking">
+                <Icon name="plus" size={15} /> <span className="btn-label">New booking</span>
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              className="head-icon"
+              aria-label="Notifications (available in Wave 3)"
+              aria-disabled="true"
+              title="Notifications arrive with the growth modules (Wave 3)"
+            >
+              <Icon name="bell" size={17} />
+            </button>
+            <div className="role-trigger">
+              <span className="mini-avatar" aria-hidden="true">
+                {initials(user.name)}
+              </span>
+              <span className="nameblock">
+                <strong>{user.name}</strong>
+                <br />
+                <span className="small">{user.roleLabel}</span>
+              </span>
+              <Icon name="down" size={13} />
+            </div>
+          </div>
+        </header>
+        <main className="content" id="page-content" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

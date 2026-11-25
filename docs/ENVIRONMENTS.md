@@ -2,15 +2,15 @@
 
 ## 1. Environment matrix
 
-| | Local | CI (automated tests) | Preview / Staging | Production |
-|---|---|---|---|---|
-| App | `pnpm dev` (localhost:3000) | GitHub Actions runner | Vercel Preview deployments (per PR) + a `staging` branch deployment | Vercel Production (custom domain) |
-| Supabase | Local stack via Supabase CLI + Docker | Local stack started in the CI job | **Separate** Supabase project `serviceops-staging` (Free tier acceptable; it pauses when idle) | **Separate** project `serviceops-prod` on **Pro** |
-| Data | Synthetic `seed.sql` | Synthetic, recreated each run | Synthetic only | Real customer data |
-| Auth email | Mailpit (http://localhost:54324) | Mailpit / FakeProvider | Resend SMTP with a non-production key | Resend SMTP, production key, verified domain |
-| App email | Mailpit/Console provider | FakeProvider | Resend with `EMAIL_ALLOWED_RECIPIENTS` allow-list | Resend, no allow-list |
-| Secrets | `.env.local` (git-ignored, local keys printed by `supabase status`) | GitHub Actions secrets only where unavoidable (none needed for local stack) | Vercel *Preview* env vars | Vercel *Production* env vars only |
-| Redirect URLs | `http://localhost:3000/**` | same | Staging URL + preview pattern (staging project only) | Exact production URLs only |
+|               | Local                                                               | CI (automated tests)                                                        | Preview / Staging                                                                              | Production                                        |
+| ------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| App           | `pnpm dev` (localhost:3000)                                         | GitHub Actions runner                                                       | Vercel Preview deployments (per PR) + a `staging` branch deployment                            | Vercel Production (custom domain)                 |
+| Supabase      | Local stack via Supabase CLI + Docker                               | Local stack started in the CI job                                           | **Separate** Supabase project `serviceops-staging` (Free tier acceptable; it pauses when idle) | **Separate** project `serviceops-prod` on **Pro** |
+| Data          | Synthetic `seed.sql`                                                | Synthetic, recreated each run                                               | Synthetic only                                                                                 | Real customer data                                |
+| Auth email    | Mailpit (http://localhost:54324)                                    | Mailpit / FakeProvider                                                      | Resend SMTP with a non-production key                                                          | Resend SMTP, production key, verified domain      |
+| App email     | Mailpit/Console provider                                            | FakeProvider                                                                | Resend with `EMAIL_ALLOWED_RECIPIENTS` allow-list                                              | Resend, no allow-list                             |
+| Secrets       | `.env.local` (git-ignored, local keys printed by `supabase status`) | GitHub Actions secrets only where unavoidable (none needed for local stack) | Vercel _Preview_ env vars                                                                      | Vercel _Production_ env vars only                 |
+| Redirect URLs | `http://localhost:3000/**`                                          | same                                                                        | Staging URL + preview pattern (staging project only)                                           | Exact production URLs only                        |
 
 Preview deployments **never** receive production credentials: Vercel env vars are scoped per environment, and production keys exist only in "Production".
 
@@ -18,40 +18,48 @@ Preview deployments **never** receive production credentials: Vercel env vars ar
 
 See [../.env.example](../.env.example). Summary:
 
-| Variable | Exposure | Environments | Purpose |
-|---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Public | all | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS) | all | Client/server user-scoped access |
-| `NEXT_PUBLIC_APP_URL` | Public | all | Absolute links, redirects |
-| `SUPABASE_SECRET_KEY` | **Secret, server-only** | all except CI unit tests | Privileged admin operations (see PERMISSIONS §Privileged operations) |
-| `RESEND_API_KEY` | **Secret** | staging, prod (local optional) | Application email |
-| `RESEND_WEBHOOK_SECRET` | **Secret** | staging, prod | Webhook verification |
-| `EMAIL_FROM`, `EMAIL_REPLY_TO` | Config | all | Sender identity |
-| `EMAIL_PROVIDER` | Config | all | `resend` \| `mailpit` \| `console` \| `fake` |
-| `EMAIL_ALLOWED_RECIPIENTS` | Config | non-prod | Comma-separated patterns; empty = block all except Mailpit |
-| `CRON_SECRET` | **Secret** | staging, prod | Protects job routes (Vercel sends it as a Bearer token) |
-| `INVITATION_TTL_HOURS` | Config | all | Default 168 |
+| Variable                               | Exposure                | Environments                   | Purpose                                                              |
+| -------------------------------------- | ----------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Public                  | all                            | Supabase project URL                                                 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS)  | all                            | Client/server user-scoped access                                     |
+| `NEXT_PUBLIC_APP_URL`                  | Public                  | all                            | Absolute links, redirects                                            |
+| `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests       | Privileged admin operations (see PERMISSIONS §Privileged operations) |
+| `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional) | Application email                                                    |
+| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                  | Webhook verification                                                 |
+| `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                            | Sender identity                                                      |
+| `EMAIL_PROVIDER`                       | Config                  | all                            | `resend` \| `mailpit` \| `console` \| `fake`                         |
+| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                       | Comma-separated patterns; empty = block all except Mailpit           |
+| `CRON_SECRET`                          | **Secret**              | staging, prod                  | Protects job routes (Vercel sends it as a Bearer token)              |
+| `INVITATION_TTL_HOURS`                 | Config                  | all                            | Default 168                                                          |
 
 Supabase SMTP credentials are entered in the **Supabase dashboard** (Auth → SMTP), not in the app's environment. `DATABASE_URL` is not needed by the app (it uses the Supabase client); it is only used locally by the CLI.
 
-## 3. Local setup (to be implemented in Phase 3, step 1)
+## 3. Local setup
 
-Prerequisites: Docker (installed), Node 22 LTS, pnpm (via `corepack enable`). The Supabase CLI is a project dev dependency (`npx supabase`), so no global install is needed.
+Prerequisites: Docker, Node 22 LTS (`.nvmrc`), pnpm via `corepack enable`. The Supabase CLI (3.1.0) is a project dev dependency, so no global install is needed.
 
 ```bash
-pnpm install                 # install exact lockfile versions
+pnpm install                 # exact lockfile versions (only supabase and esbuild may run install scripts)
 pnpm db:start                # supabase start (Docker): Postgres, Auth, Storage, Studio, Mailpit
-pnpm db:reset                # LOCAL ONLY: re-applies migrations + seed.sql
-pnpm db:types                # regenerate src/lib/supabase/database.types.ts
-cp .env.example .env.local   # fill local values from `npx supabase status`
+pnpm db:reset                # LOCAL ONLY: re-applies migrations + seed.sql (wrapper refuses remote flags)
+pnpm db:types                # regenerate src/lib/supabase/database.types.ts (from FEAT-002)
+cp .env.example .env.local   # from FEAT-002: fill local values from `pnpm db:status`
 pnpm dev                     # http://localhost:3000
-pnpm test                    # unit; pnpm test:db (pgTAP); pnpm test:e2e (Playwright)
+pnpm check                   # format, lint, typecheck, unit tests
+pnpm test:db                 # pgTAP database tests (needs db:start)
+pnpm build && pnpm test:e2e:docker                  # Playwright in the CI image (renderer-consistent snapshots)
+pnpm test:e2e:docker --update-snapshots             # after an intentional visual change (review the diff)
+pnpm baseline:compare        # shell regions vs the prototype baseline
 pnpm db:stop
 ```
 
 Local URLs: Studio http://localhost:54323 · API http://localhost:54321 · Mailpit http://localhost:54324.
 
-**Safety:** the `db:reset` script refuses to run unless the target is local (it checks that the project is not linked, or that `--local` is in effect). Remote resets are never scripted.
+Notes:
+
+- `supabase migration new <name>` waits for SQL on standard input when no terminal is attached (e.g. in scripts or agents). Run it with `</dev/null`, then write the file.
+- Visual snapshots must be generated in the Playwright image (`test:e2e:docker`); snapshots from a desktop OS will differ in font rendering.
+- Local auth settings in `supabase/config.toml` mirror production intent: sign-ups disabled (invitation-only), 10-character passwords, 15-minute access tokens, email confirmations, secure password change, TOTP MFA enabled.
 
 ## 4. Data separation rules
 

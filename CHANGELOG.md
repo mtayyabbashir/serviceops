@@ -3,5 +3,17 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: SemVer from the first release.
 
 ## [Unreleased]
+
 ### Added
+
+- 2026-11-25 · **FEAT-001 Engineering foundation (Wave 0)**:
+  - Next.js 16 + TypeScript app with the prototype design system ported verbatim.
+  - Permission-driven navigation and preview workspace.
+  - Baseline security headers.
+  - Local Supabase config (invitation-only, 10-char passwords, 15-min tokens, TOTP).
+  - Database security baseline migration with pgTAP guard tests.
+  - Vitest, Playwright (E2E, accessibility, visual, prototype parity), Docker-based E2E runner.
+  - GitHub Actions CI and security workflows, Dependabot.
+  - Vercel region `bom1`.
+
 - 2026-11-25: Repository initialized. Prototype v1.2 preserved in `prototype/`. Phase 0 audit, visual baseline (27 screenshots), Phase 1 engineering foundation proposal (governance, architecture, database, authentication, onboarding, permissions, email, threat model, environments, deployment, testing, ADR-0001…0006, roadmap with costs and decisions).

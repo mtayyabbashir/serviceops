@@ -1,0 +1,1 @@
+-- Synthetic local data only. Never run against remote projects. Populated from FEAT-002 onward.
