@@ -21,13 +21,23 @@ $$;
 update private.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';
 
 -- Tenants ----------------------------------------------------------------------------------------
-insert into public.tenants (id, slug, name, industry, plan, status, settings) values
+-- Business settings (FEAT-010): every key is validated by the tenants_settings_valid constraint.
+insert into public.tenants (id, slug, name, industry, plan, status, contact_phone, contact_email, address, settings) values
   ('11111111-1111-4111-8111-111111111111', 'elmwood-dental', 'Elmwood Dental Studio', 'Dental Clinic', 'growth', 'active',
-   '{"slot_minutes":30,"cancel_hours":12,"lead_hours":1,"allow_online":true}'),
+   '0300-1112244', 'hello@elmwood.test', 'Sector C, DHA Phase 5, Lahore',
+   '{"default_opens_at":"09:00","default_closes_at":"20:00","slot_minutes":30,"cancel_hours":12,"lead_hours":1,
+     "deposit_percent":20,"require_deposit":false,"allow_online":true,"send_reminders":true,"notifications":true,
+     "default_daily_capacity":10,"max_extra_patients":5,"allow_extended_shifts":true}'),
   ('22222222-2222-4222-8222-222222222222', 'aura-skin', 'Aura Skin & Wellness', 'Aesthetic Clinic', 'growth', 'active',
-   '{"slot_minutes":30,"cancel_hours":8,"lead_hours":2,"allow_online":true}'),
+   '0321-2244556', 'hello@aura.test', 'Block G, Johar Town, Lahore',
+   '{"default_opens_at":"10:00","default_closes_at":"21:00","slot_minutes":30,"cancel_hours":8,"lead_hours":2,
+     "deposit_percent":25,"require_deposit":true,"allow_online":true,"send_reminders":true,"notifications":true,
+     "default_daily_capacity":12,"max_extra_patients":4,"allow_extended_shifts":false}'),
   ('33333333-3333-4333-8333-333333333333', 'momentum-physio', 'Momentum Physio & Rehab', 'Physiotherapy', 'starter', 'trial',
-   '{"slot_minutes":30,"cancel_hours":6,"lead_hours":1,"allow_online":true}');
+   '0333-6655441', 'hello@momentum.test', 'Model Town, Lahore',
+   '{"default_opens_at":"08:00","default_closes_at":"19:00","slot_minutes":30,"cancel_hours":6,"lead_hours":1,
+     "deposit_percent":0,"require_deposit":false,"allow_online":true,"send_reminders":true,"notifications":true,
+     "default_daily_capacity":8,"max_extra_patients":3,"allow_extended_shifts":false}');
 
 insert into public.branches (id, tenant_id, name, city, address, phone, opens_at, closes_at) values
   ('11111111-0000-4000-8000-0000000000b1', '11111111-1111-4111-8111-111111111111', 'DHA Phase 5', 'Lahore', 'Sector C, DHA Phase 5, Lahore', '042-30011001', '09:00', '20:00'),
@@ -55,7 +65,9 @@ with people(id, email, first_name, last_name) as (values
   ('aaaaaaaa-0000-4000-8000-000000000014'::uuid, 'mfa.desktop@elmwood.test', 'Nida', 'Aslam'),
   ('aaaaaaaa-0000-4000-8000-000000000015'::uuid, 'mfa.mobile@elmwood.test', 'Fahad', 'Mirza'),
   ('aaaaaaaa-0000-4000-8000-000000000016'::uuid, 'password.desktop@elmwood.test', 'Areeba', 'Shah'),
-  ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'password.mobile@elmwood.test', 'Usman', 'Ali')
+  ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'password.mobile@elmwood.test', 'Usman', 'Ali'),
+  -- FEAT-010: Branch Manager persona (Gulberg branch)
+  ('aaaaaaaa-0000-4000-8000-000000000101'::uuid, 'manager@elmwood.test', 'Kashif', 'Rana')
 ), new_users as (
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -89,7 +101,8 @@ update public.profiles p set first_name = v.first_name, last_name = v.last_name
     ('aaaaaaaa-0000-4000-8000-000000000014'::uuid, 'Nida', 'Aslam'),
     ('aaaaaaaa-0000-4000-8000-000000000015'::uuid, 'Fahad', 'Mirza'),
     ('aaaaaaaa-0000-4000-8000-000000000016'::uuid, 'Areeba', 'Shah'),
-    ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'Usman', 'Ali')
+    ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'Usman', 'Ali'),
+    ('aaaaaaaa-0000-4000-8000-000000000101'::uuid, 'Kashif', 'Rana')
   ) as v(id, first_name, last_name)
  where p.id = v.id;
 
@@ -113,7 +126,8 @@ insert into public.memberships (id, tenant_id, user_id, status, activated_at, su
   ('cccccccc-0000-4000-8000-000000000014', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000014', 'active', now(), null, null),
   ('cccccccc-0000-4000-8000-000000000015', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000015', 'active', now(), null, null),
   ('cccccccc-0000-4000-8000-000000000016', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000016', 'active', now(), null, null),
-  ('cccccccc-0000-4000-8000-000000000017', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000017', 'active', now(), null, null);
+  ('cccccccc-0000-4000-8000-000000000017', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000017', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000101', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000101', 'active', now(), null, null);
 
 insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
 select m.tenant_id, m.id, r.id, x.branch_id::uuid
@@ -134,7 +148,8 @@ select m.tenant_id, m.id, r.id, x.branch_id::uuid
     ('cccccccc-0000-4000-8000-000000000014', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
     ('cccccccc-0000-4000-8000-000000000015', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
     ('cccccccc-0000-4000-8000-000000000016', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
-    ('cccccccc-0000-4000-8000-000000000017', 'receptionist', '11111111-0000-4000-8000-0000000000b1')
+    ('cccccccc-0000-4000-8000-000000000017', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000101', 'branch_manager', '11111111-0000-4000-8000-0000000000b2')
   ) as x(membership_id, role_key, branch_id)
   join public.memberships m on m.id = x.membership_id::uuid
   join public.roles r on r.tenant_id is null and r.key = x.role_key;

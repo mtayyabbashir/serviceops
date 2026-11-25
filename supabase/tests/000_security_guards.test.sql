@@ -72,7 +72,8 @@ select is(
     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (select unnest(array[
         'my_assurance', 'my_permissions', 'my_workspaces',  -- FEAT-003, reviewed: answer only about auth.uid()
-        'my_grantable_permissions', 'role_assignment_counts', 'save_custom_role', 'set_custom_role_status'  -- FEAT-004, reviewed: role.view / role.manage checked inside
+        'my_grantable_permissions', 'role_assignment_counts', 'save_custom_role', 'set_custom_role_status',  -- FEAT-004, reviewed: role.view / role.manage checked inside
+        'update_business_settings', 'save_branch', 'my_branch_scope'  -- FEAT-010, reviewed: settings.manage / branch.manage (business-wide) checked inside; my_branch_scope answers only about auth.uid()
       ]::text[]))),
   null::text[],
   'no public function is executable by authenticated users unless listed as a reviewed RPC'

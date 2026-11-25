@@ -120,10 +120,10 @@ select is((select count(*)::int from public.branches), 2, 'AC-002-01: admin A se
 select is((select count(*)::int from public.memberships where tenant_id <> '10000000-0000-0000-0000-00000000000a'), 0, 'AC-002-01: admin A sees no other tenant''s memberships');
 select throws_ok($$insert into public.branches (tenant_id, name, city) values ('10000000-0000-0000-0000-00000000000b', 'Intrusion', 'Lahore')$$,
   '42501', null, 'AC-002-02: admin A cannot create a branch in tenant B');
-select lives_ok($$insert into public.branches (tenant_id, name, city) values ('10000000-0000-0000-0000-00000000000a', 'A Three', 'Lahore')$$,
-  'AC-002-02: admin A can create a branch in tenant A');
-select is_empty($$update public.branches set city = 'Hacked' where tenant_id = '10000000-0000-0000-0000-00000000000b' returning 1$$,
-  'admin A cannot update tenant B''s branches');
+select lives_ok($$select public.save_branch('10000000-0000-0000-0000-00000000000a', null, 'A Three', 'Lahore', null, null, '09:00', '20:00', 'active', null)$$,
+  'AC-002-02: admin A can create a branch in tenant A (FEAT-010: through save_branch)');
+select throws_ok($$update public.branches set city = 'Hacked' where tenant_id = '10000000-0000-0000-0000-00000000000b' returning 1$$,
+  '42501', null, 'admin A cannot update tenant B''s branches (FEAT-010: no direct branch writes at all)');
 select throws_ok($$delete from public.branches where id = '20000000-0000-0000-0000-0000000000a2'$$, '42501', null, 'branches cannot be deleted (suspend instead)');
 select throws_ok($$insert into public.memberships (tenant_id, user_id) values ('10000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a')$$,
   '42501', null, 'AC-002-08: no direct membership inserts (no self-join into tenant B)');
@@ -133,7 +133,7 @@ select throws_ok($$insert into public.audit_events (actor_type, action) values (
   '42501', null, 'AC-002-08: no direct audit inserts');
 select throws_ok($$select private.log_audit_event('test.forged')$$, '42501', null, 'audit writer is not callable by users');
 select throws_ok($$select public.check_rate_limit('x', 1, 60)$$, '42501', null, 'rate limiter is not callable by users');
-select is((select array_agg(action order by action) from public.audit_events), array['test.event_a'], 'FR-002-07: admin A sees only tenant A audit events');
+select is((select array_agg(action order by action) from public.audit_events), array['branch.created', 'test.event_a'], 'FR-002-07: admin A sees only tenant A audit events (incl. the FEAT-010 branch.created above)');
 select ok((select count(*) from public.profiles where id = 'a0000000-0000-0000-0000-00000000000b') = 1
       and (select count(*) from public.profiles where id = 'b0000000-0000-0000-0000-00000000000a') = 0,
   'FR-002-03: admin A sees A members'' profiles, not tenant B''s');
@@ -152,8 +152,8 @@ select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.branches), 3, 'AC-002-03: receptionist can read the tenant''s branches');
 select throws_ok($$insert into public.branches (tenant_id, name, city) values ('10000000-0000-0000-0000-00000000000a', 'Recep Branch', 'Lahore')$$,
   '42501', null, 'AC-002-03: receptionist cannot create branches');
-select is_empty($$update public.branches set city = 'Karachi' where tenant_id = '10000000-0000-0000-0000-00000000000a' returning 1$$,
-  'AC-002-03: receptionist cannot update branches');
+select throws_ok($$update public.branches set city = 'Karachi' where tenant_id = '10000000-0000-0000-0000-00000000000a' returning 1$$,
+  '42501', null, 'AC-002-03: receptionist cannot update branches');
 select is((select count(*)::int from public.audit_events), 0, 'receptionist cannot read the audit log');
 select is((select count(*)::int from public.memberships), 1, 'receptionist sees only their own membership');
 select ok(private.has_branch_permission('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', 'payment.record')
