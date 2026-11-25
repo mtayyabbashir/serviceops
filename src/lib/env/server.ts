@@ -13,7 +13,11 @@ const serverSchema = z
     EMAIL_PROVIDER: z.enum(['resend', 'mailpit', 'console', 'fake']).optional(),
     EMAIL_FROM: z.string().min(3).default('ServiceOps <no-reply@notify.example.com>'),
     EMAIL_REPLY_TO: z.email().optional(),
+    // Recipient allow-list for providers that deliver externally (resend). Empty = nobody; `*` = everyone
+    // (production only). See src/modules/email/recipients.ts (D7-5).
     EMAIL_ALLOWED_RECIPIENTS: z.string().default(''),
+    MAILPIT_URL: z.url().optional(),
+    VERCEL_ENV: z.enum(['production', 'preview', 'development']).optional(),
     INVITATION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
     AUTH_HASH_PEPPER: z.string().min(32).optional(),
   })
@@ -21,6 +25,13 @@ const serverSchema = z
     // In production nothing about email may be implicit: a silent fallback would misroute or drop mail.
     if (env.NODE_ENV === 'production' && !env.EMAIL_PROVIDER)
       ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'required in production' });
+    // The local catcher and the test double never run on a Vercel deployment.
+    if (env.VERCEL_ENV && (env.EMAIL_PROVIDER === 'mailpit' || env.EMAIL_PROVIDER === 'fake'))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_PROVIDER'],
+        message: 'not allowed on Vercel deployments',
+      });
     if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY)
       ctx.addIssue({
         code: 'custom',
