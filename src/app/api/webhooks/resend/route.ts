@@ -2,17 +2,35 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { verifySvixSignature } from '@/modules/email/signatures';
 import { createOutboxRepository } from '@/modules/email/server';
 import { parseResendEvent } from '@/modules/email/webhook';
+import { RejectionSampler } from '@/modules/email/rejection-sampler';
 
 /**
  * Resend delivery webhooks (EMAIL_ARCHITECTURE §5, FR-007-05). The Svix signature is verified on the
  * RAW body before anything is parsed; stale timestamps are refused (replay); events are stored
- * idempotently on svix-id. Refusals are audited (rate-capped in the database). No session, no CORS.
+ * idempotently on svix-id. Every refusal answers 401 (also when no secret is configured, so the
+ * configuration isn't revealed, review MN-7). Refusals are audited, sampled per instance so forged
+ * traffic doesn't cost a database call per request (the database caps them again at 60/hour).
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const NO_STORE = { 'Cache-Control': 'no-store' };
+const sampler = new RejectionSampler(10, 60_000);
+
+async function refuse(reason: string, status = 401) {
+  if (sampler.allow()) {
+    try {
+      await createOutboxRepository().webhookRejected(reason);
+    } catch {
+      // Auditing a refusal must never change the answer.
+    }
+  }
+  return NextResponse.json(
+    { error: status === 401 ? 'unauthorized' : 'invalid_request' },
+    { status, headers: NO_STORE },
+  );
+}
 
 export async function POST(request: NextRequest) {
   const declared = Number(request.headers.get('content-length') ?? '0');
@@ -31,21 +49,13 @@ export async function POST(request: NextRequest) {
     body,
     secret: process.env.RESEND_WEBHOOK_SECRET,
   });
+  if (!verification.ok) return refuse(verification.reason);
+
+  const event = parseResendEvent(body);
+  if (!event || !svixId || svixId.length > 100) return refuse('invalid_payload', 400);
 
   try {
-    const repository = createOutboxRepository();
-    if (!verification.ok) {
-      await repository.webhookRejected(verification.reason).catch(() => undefined);
-      // Not configured: 503 so the provider retries once the secret is set. Otherwise 401.
-      const status = verification.reason === 'not_configured' ? 503 : 401;
-      return NextResponse.json({ error: 'unauthorized' }, { status, headers: NO_STORE });
-    }
-    const event = parseResendEvent(body);
-    if (!event || !svixId) {
-      await repository.webhookRejected('invalid_payload').catch(() => undefined);
-      return NextResponse.json({ error: 'invalid_payload' }, { status: 400, headers: NO_STORE });
-    }
-    await repository.recordEvent(svixId, event);
+    await createOutboxRepository().recordEvent(svixId, event);
     return NextResponse.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
     console.error(

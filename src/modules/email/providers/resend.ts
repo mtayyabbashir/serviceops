@@ -30,7 +30,8 @@ export class ResendProvider implements EmailProvider {
   constructor(
     private readonly apiKey: string,
     private readonly fetchImpl: FetchLike = fetch,
-    private readonly timeoutMs = 10_000,
+    // Kept short so a worker batch always finishes inside the function's maxDuration (review MJ-1).
+    private readonly timeoutMs = 8_000,
   ) {}
 
   async send(message: OutgoingEmail, { idempotencyKey }: SendOptions): Promise<SendResult> {

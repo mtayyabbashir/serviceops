@@ -190,4 +190,58 @@ test.describe('email platform (FEAT-007)', () => {
       await worker.end();
     }
   });
+
+  test('a webhook racing the worker is attached to its message (review MJ-2, advisory lock)', async () => {
+    const stamp = Date.now();
+    const providerId = `re_race_${stamp}`;
+    const id = await enqueue(
+      'system_notice',
+      `race-${stamp}@serviceops.test`,
+      { heading: 'h', message: 'm' },
+      `e2e:race:${stamp}`,
+    );
+    // The worker has claimed the message (attempt 1) and the provider accepted it.
+    await queryLocal(
+      "update public.email_messages set status = 'processing', attempts = 1, locked_until = now() + interval '2 minutes' where id = $1",
+      [id],
+    );
+    const worker = await localClient();
+    const webhook = await localClient();
+    try {
+      await webhook.query("set statement_timeout = '10s'");
+      await worker.query('begin');
+      const marked = await worker.query<{ ok: boolean }>(
+        "select public.email_mark_sent($1, 1, 'resend', $2) as ok",
+        [id, providerId],
+      );
+      expect(marked.rows[0]?.ok).toBe(true);
+      // The webhook arrives while the worker's transaction is still open: it must wait, not miss it.
+      let settled = false;
+      const pending = webhook
+        .query<{
+          outcome: string;
+        }>("select public.email_record_event($1, 'email.delivered', now(), $2) as outcome", [
+          `msg_race_${stamp}`,
+          providerId,
+        ])
+        .finally(() => {
+          settled = true;
+        });
+      await new Promise((r) => setTimeout(r, 500));
+      expect(settled).toBe(false);
+      await worker.query('commit');
+      expect((await pending).rows[0]?.outcome).toBe('recorded');
+      const [row] = await queryLocal<{ status: string; attached: boolean }>(
+        `select m.status, (e.message_id = m.id) as attached
+           from public.email_messages m join public.email_events e on e.svix_id = $2
+          where m.id = $1`,
+        [id, `msg_race_${stamp}`],
+      );
+      expect(row).toEqual({ status: 'delivered', attached: true });
+    } finally {
+      await worker.query('rollback').catch(() => undefined);
+      await worker.end();
+      await webhook.end();
+    }
+  });
 });

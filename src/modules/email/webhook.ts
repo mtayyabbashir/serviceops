@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseMailbox } from './recipients';
 
 /**
  * Minimal view of a Resend webhook payload (only what the status model needs; everything else,
@@ -49,7 +50,8 @@ export function parseResendEvent(body: string): ParsedResendEvent | null {
     type,
     occurredAt: occurred,
     providerMessageId: data?.email_id ?? null,
-    recipient: to ? to.trim().toLowerCase() : null,
+    // Resend may send `Name <address>`; only a single valid address is kept.
+    recipient: to ? (parseMailbox(to)?.email ?? null) : null,
     bounceType: data?.bounce?.type ?? null,
   };
 }

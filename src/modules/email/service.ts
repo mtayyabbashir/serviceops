@@ -1,4 +1,10 @@
-import { isRecipientAllowed, isValidEmailAddress, normalizeEmail, type RecipientPolicy } from './recipients';
+import {
+  isEmptyPolicy,
+  isRecipientAllowed,
+  isValidEmailAddress,
+  normalizeEmail,
+  type RecipientPolicy,
+} from './recipients';
 import {
   TEMPLATE_VERSIONS,
   TemplateRenderError,
@@ -46,6 +52,8 @@ export interface OutboxRepository {
     providerMessageId: string,
   ): Promise<boolean>;
   markFailed(id: string, attempt: number, errorCode: string, permanent: boolean): Promise<string>;
+  /** Returns a claimed but unsent message to the queue without using up an attempt. */
+  releaseClaim(id: string, attempt: number): Promise<boolean>;
 }
 
 export interface EmailServiceConfig {
@@ -61,11 +69,14 @@ export interface EmailServiceConfig {
 export interface DrainOptions {
   /** Upper bound of messages handled in one run (default 25). */
   maxMessages?: number;
-  /** Messages claimed per round trip (default 5). */
+  /** Messages claimed per round trip (default 3). */
   batchSize?: number;
-  /** Lease per claimed message, seconds (default 120). */
+  /** Lease per claimed message, seconds (default 120; longer than the route's maxDuration). */
   leaseSeconds?: number;
-  /** Stop claiming after this many milliseconds (default 30 s; Vercel functions have a hard limit). */
+  /**
+   * No new send starts after this many milliseconds (default 25 s). Must leave room for one provider
+   * timeout (8 s) plus database calls inside the function's maxDuration (review MJ-1).
+   */
   timeBudgetMs?: number;
 }
 
@@ -75,6 +86,16 @@ export interface DrainSummary {
   retrying: number;
   failed: number;
   stale: number;
+  /** Claimed but handed back unsent because the time budget ran out. */
+  released: number;
+}
+
+/** Thrown before anything is claimed when delivery is misconfigured; messages stay queued (MN-3). */
+export class EmailConfigurationError extends Error {
+  constructor(readonly code: 'empty_recipient_allow_list') {
+    super(code);
+    this.name = 'EmailConfigurationError';
+  }
 }
 
 export class EnqueueError extends Error {
@@ -126,15 +147,21 @@ export class EmailService {
 
   /** Worker: claims due messages in small batches and delivers them until a limit is reached. */
   async drainOutbox(options: DrainOptions = {}): Promise<DrainSummary> {
+    const { provider, recipientPolicy, repository } = this.config;
+    // An external provider with an empty allow-list could only fail every message permanently: refuse
+    // to run instead, loudly, and leave the queue untouched until the configuration is fixed (MN-3).
+    if (provider.deliversExternally && isEmptyPolicy(recipientPolicy)) {
+      throw new EmailConfigurationError('empty_recipient_allow_list');
+    }
     const now = this.config.now ?? Date.now;
     const maxMessages = clamp(options.maxMessages ?? 25, 1, 100);
-    const batchSize = clamp(options.batchSize ?? 5, 1, 50);
+    const batchSize = clamp(options.batchSize ?? 3, 1, 50);
     const leaseSeconds = clamp(options.leaseSeconds ?? 120, 30, 900);
-    const deadline = now() + clamp(options.timeBudgetMs ?? 30_000, 1_000, 280_000);
-    const summary: DrainSummary = { claimed: 0, sent: 0, retrying: 0, failed: 0, stale: 0 };
+    const deadline = now() + clamp(options.timeBudgetMs ?? 25_000, 1_000, 280_000);
+    const summary: DrainSummary = { claimed: 0, sent: 0, retrying: 0, failed: 0, stale: 0, released: 0 };
 
     while (summary.claimed < maxMessages && now() < deadline) {
-      const batch = await this.config.repository.claimBatch(
+      const batch = await repository.claimBatch(
         Math.min(batchSize, maxMessages - summary.claimed),
         leaseSeconds,
       );
@@ -142,6 +169,12 @@ export class EmailService {
       summary.claimed += batch.length;
       // Sequential on purpose: providers rate-limit (Resend: a few requests per second).
       for (const message of batch) {
+        // The deadline is checked before EVERY send (MJ-1): what can't start in time goes back unsent.
+        if (now() >= deadline) {
+          const released = await repository.releaseClaim(message.id, message.attempt).catch(() => false);
+          summary[released ? 'released' : 'stale'] += 1;
+          continue;
+        }
         const outcome = await this.deliver(message);
         summary[outcome] += 1;
       }
@@ -194,7 +227,10 @@ export class EmailService {
         permanent = false;
       }
     }
-    const status = await repository.markFailed(message.id, message.attempt, code, permanent);
+    // A database error here must not abort the batch (MN-8): the lease expires and the claim retries.
+    const status = await repository
+      .markFailed(message.id, message.attempt, code, permanent)
+      .catch(() => 'stale');
     if (status === 'queued') return 'retrying';
     if (status === 'failed') return 'failed';
     return 'stale';

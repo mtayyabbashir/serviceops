@@ -23,8 +23,12 @@ export interface RenderContext {
   supportEmail?: string;
 }
 
-const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
-const CONTROL_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029]/;
+// Control, line/paragraph separators, zero-width and bidi-override characters (review MN-4).
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
+const CONTROL_EXCEPT_NEWLINE =
+  /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
+// Names come from tenants and are shown as plain text: links in them would look like ours (D7-17).
+const LOOKS_LIKE_URL = /:\/\/|www\./i;
 
 const line = (max: number) =>
   z
@@ -33,6 +37,7 @@ const line = (max: number) =>
     .min(1)
     .max(max)
     .refine((v) => !CONTROL.test(v), 'control characters are not allowed');
+const name = (max: number) => line(max).refine((v) => !LOOKS_LIKE_URL.test(v), 'links are not allowed');
 const paragraph = (max: number) =>
   z
     .string()
@@ -50,15 +55,15 @@ export const templateSchemas = {
   system_notice: z.object({
     heading: line(120),
     message: paragraph(2000),
-    businessName: line(120).optional(),
+    businessName: name(120).optional(),
   }),
   invitation: z.object({
-    businessName: line(120),
-    inviterName: line(120),
-    roleName: line(80),
+    businessName: name(120),
+    inviterName: name(120),
+    roleName: name(80),
     acceptUrl: z.url({ protocol: /^https?$/ }).max(2000),
     expiresAt: z.iso.datetime({ offset: true }),
-    recipientFirstName: line(80).optional(),
+    recipientFirstName: name(80).optional(),
     personalMessage: paragraph(500).optional(),
   }),
 } satisfies Record<TemplateKey, z.ZodType>;
@@ -89,10 +94,9 @@ function escapeMultiline(value: string): string {
 
 /** Subjects are single-line; anything that slipped through is collapsed, never passed to a header. */
 function subjectLine(value: string): string {
-  return value
-    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
-    .trim()
-    .slice(0, 200);
+  const collapsed = value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
+  // Cut by code points so a surrogate pair (emoji) is never split.
+  return Array.from(collapsed).slice(0, 200).join('');
 }
 
 const KARACHI_DATE = new Intl.DateTimeFormat('en-GB', {
@@ -182,17 +186,22 @@ function renderInvitation(
     : '';
   const bodyHtml = `<p style="${P}">${escapeHtml(greeting)}</p>
 <p style="${P}">${escapeHtml(intro)}</p>
-${message}<p style="margin:22px 0"><a href="${escapeHtml(v.acceptUrl)}" style="display:inline-block;background:#087f78;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:8px">Accept invitation</a></p>
+<p style="margin:22px 0"><a href="${escapeHtml(v.acceptUrl)}" style="display:inline-block;background:#087f78;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:8px">Accept invitation</a></p>
 <p style="margin:0 0 14px;font-size:12px;line-height:1.6;color:#72808d">This invitation expires on ${escapeHtml(expires)}. If the button does not work, copy this link into your browser:<br /><span style="word-break:break-all;color:#087f78">${escapeHtml(v.acceptUrl)}</span></p>
-<p style="margin:0;font-size:12px;line-height:1.6;color:#72808d">If you were not expecting this invitation, you can ignore this email.</p>`;
+${message}<p style="margin:0;font-size:12px;line-height:1.6;color:#72808d">If you were not expecting this invitation, you can ignore this email.</p>`;
   const text = [
     greeting,
     '',
     intro,
-    ...(v.personalMessage ? ['', `Message from ${v.inviterName}:`, v.personalMessage] : []),
     '',
     `Accept the invitation: ${v.acceptUrl}`,
     `This invitation expires on ${expires}.`,
+    // The personal message comes after the real link and every line is quoted, so text in it can't
+    // pass for our own link line (review MN-4).
+    ...(v.personalMessage
+      ? ['', `Message from ${v.inviterName}:`, ...v.personalMessage.split('\n').map((l) => `> ${l}`)]
+      : []),
+    '',
     'If you were not expecting this invitation, you can ignore this email.',
     textFooter(ctx, v.businessName),
   ].join('\n');

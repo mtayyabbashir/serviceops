@@ -1,13 +1,20 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { parseServerEnv } from '@/lib/env/server';
+import { parseEmailEnv } from '@/lib/env/email';
 import { createEmailProvider } from '@/modules/email/provider-factory';
 import { ConsoleProvider } from '@/modules/email/providers/console';
 import { FakeProvider } from '@/modules/email/providers/fake';
 import { MailpitProvider } from '@/modules/email/providers/mailpit';
 import { RESEND_API_URL, ResendProvider } from '@/modules/email/providers/resend';
-import { isRecipientAllowed, maskEmail, parseAllowList, parseMailbox } from '@/modules/email/recipients';
 import {
+  isEmptyPolicy,
+  isRecipientAllowed,
+  maskEmail,
+  parseAllowList,
+  parseMailbox,
+} from '@/modules/email/recipients';
+import {
+  EmailConfigurationError,
   EmailService,
   EnqueueError,
   type ClaimedEmail,
@@ -22,6 +29,7 @@ import {
   TemplateRenderError,
 } from '@/modules/email/templates';
 import { PermanentEmailError, TransientEmailError, type EmailSendError } from '@/modules/email/types';
+import { RejectionSampler } from '@/modules/email/rejection-sampler';
 import { parseResendEvent } from '@/modules/email/webhook';
 
 const CTX = { appUrl: 'https://app.example.test', supportEmail: 'help@example.test' };
@@ -124,8 +132,10 @@ describe('recipient allow-list', () => {
     expect(isRecipientAllowed('x@sub.resend.dev', policy)).toBe(false);
     expect(isRecipientAllowed('x@resend.dev.evil.test', policy)).toBe(false);
   });
-  it('treats a single * as unrestricted and ignores malformed patterns', () => {
-    expect(isRecipientAllowed('anyone@anywhere.test', parseAllowList('*'))).toBe(true);
+  it('allows everyone only through the explicit switch; a bare * and malformed patterns are ignored', () => {
+    expect(isRecipientAllowed('anyone@anywhere.test', parseAllowList('', true))).toBe(true);
+    expect(isRecipientAllowed('anyone@anywhere.test', parseAllowList('*'))).toBe(false);
+    expect(isEmptyPolicy(parseAllowList('*'))).toBe(true);
     const odd = parseAllowList('*.example.com,@example.com,*@,foo');
     expect(odd.allowAll).toBe(false);
     expect(isRecipientAllowed('a@example.com', odd)).toBe(false);
@@ -168,10 +178,10 @@ describe('provider selection', () => {
     ).toThrow(/loopback/);
   });
   it('refuses the local catcher and the test double on Vercel deployments', () => {
-    const base = { SUPABASE_SECRET_KEY: 'sb_secret_xxxxxxxxxxxxxxxxxxxxxxxx', VERCEL_ENV: 'preview' };
-    expect(() => parseServerEnv({ ...base, EMAIL_PROVIDER: 'mailpit' })).toThrow(/EMAIL_PROVIDER/);
-    expect(() => parseServerEnv({ ...base, EMAIL_PROVIDER: 'fake' })).toThrow(/EMAIL_PROVIDER/);
-    expect(parseServerEnv({ ...base, EMAIL_PROVIDER: 'console' }).EMAIL_PROVIDER).toBe('console');
+    const base = { VERCEL_ENV: 'preview' };
+    expect(() => parseEmailEnv({ ...base, EMAIL_PROVIDER: 'mailpit' })).toThrow(/EMAIL_PROVIDER/);
+    expect(() => parseEmailEnv({ ...base, EMAIL_PROVIDER: 'fake' })).toThrow(/EMAIL_PROVIDER/);
+    expect(parseEmailEnv({ ...base, EMAIL_PROVIDER: 'console' }).EMAIL_PROVIDER).toBe('console');
   });
 });
 
@@ -410,6 +420,8 @@ class MemoryOutbox implements OutboxRepository {
   sent: { id: string; provider: string; providerMessageId: string }[] = [];
   failed: { id: string; code: string; permanent: boolean }[] = [];
   failMarkSent = false;
+  failMarkFailed = false;
+  released: string[] = [];
 
   async enqueue(input: EnqueueInput) {
     this.enqueued.push(input);
@@ -434,12 +446,17 @@ class MemoryOutbox implements OutboxRepository {
     return true;
   }
   async markFailed(id: string, _attempt: number, code: string, permanent: boolean) {
+    if (this.failMarkFailed) throw new Error('db down');
     this.failed.push({ id, code, permanent });
     return permanent ? 'failed' : 'queued';
   }
+  async releaseClaim(id: string) {
+    this.released.push(id);
+    return true;
+  }
 }
 
-function service(opts: { allow?: string; external?: boolean } = {}) {
+function service(opts: { allow?: string; external?: boolean; now?: () => number } = {}) {
   const provider = new FakeProvider(opts.external ?? false);
   const repository = new MemoryOutbox();
   const svc = new EmailService({
@@ -449,6 +466,7 @@ function service(opts: { allow?: string; external?: boolean } = {}) {
     replyTo: 'help@example.test',
     recipientPolicy: parseAllowList(opts.allow ?? ''),
     renderContext: CTX,
+    now: opts.now,
   });
   return { provider, repository, svc };
 }
@@ -504,7 +522,7 @@ describe('EmailService', () => {
       idempotencyKey: 'k-000003',
     });
     const summary = await svc.drainOutbox();
-    expect(summary).toEqual({ claimed: 1, sent: 1, retrying: 0, failed: 0, stale: 0 });
+    expect(summary).toEqual({ claimed: 1, sent: 1, retrying: 0, failed: 0, stale: 0, released: 0 });
     expect(provider.sent[0]).toMatchObject({
       idempotencyKey: 'm1',
       message: { to: 'qa@example.test', subject: 'Hello' },
@@ -590,5 +608,117 @@ describe('EmailService', () => {
         idempotencyKey: `k-limit-${i}`,
       });
     expect((await svc.drainOutbox({ maxMessages: 3, batchSize: 2 })).claimed).toBe(3);
+  });
+
+  it('refuses to drain (and leaves messages queued) when an external provider has an empty allow-list', async () => {
+    const { provider, repository, svc } = service({ external: true, allow: '' });
+    await svc.enqueue({
+      type: 'system_notice',
+      to: 'qa@resend.dev',
+      variables: { heading: 'h', message: 'm' },
+      idempotencyKey: 'k-cfg-01',
+    });
+    await expect(svc.drainOutbox()).rejects.toBeInstanceOf(EmailConfigurationError);
+    expect(repository.queue).toHaveLength(1);
+    expect(repository.failed).toEqual([]);
+    expect(provider.sent).toEqual([]);
+  });
+
+  it('checks the deadline before every send and hands back what it did not send (MJ-1)', async () => {
+    let t = 0;
+    const { provider, repository, svc } = service({ now: () => t });
+    for (let i = 0; i < 3; i++)
+      await svc.enqueue({
+        type: 'system_notice',
+        to: 'qa@example.test',
+        variables: { heading: 'h', message: 'm' },
+        idempotencyKey: `k-deadline-${i}`,
+      });
+    const send = provider.send.bind(provider);
+    provider.send = async (...args) => {
+      t += 20_000; // each send takes 20 s of the 25 s budget
+      return send(...args);
+    };
+    const summary = await svc.drainOutbox({ batchSize: 3 });
+    expect(summary).toMatchObject({ claimed: 3, sent: 2, released: 1 });
+    expect(repository.released).toEqual(['m3']);
+  });
+
+  it('keeps going when recording a failure hits a database error (MN-8)', async () => {
+    const { provider, repository, svc } = service();
+    repository.failMarkFailed = true;
+    for (const k of ['k-mn8-001', 'k-mn8-002'])
+      await svc.enqueue({
+        type: 'system_notice',
+        to: 'qa@example.test',
+        variables: { heading: 'h', message: 'm' },
+        idempotencyKey: k,
+      });
+    provider.failNext(new TransientEmailError('resend_http_503:x'));
+    expect(await svc.drainOutbox()).toMatchObject({ claimed: 2, stale: 1, sent: 1 });
+  });
+});
+
+describe('Stage 8 review fixes', () => {
+  it('MN-4: refuses zero-width and bidi-override characters', () => {
+    for (const ch of ['​', '‮', '⁦', '﻿']) {
+      expect(() =>
+        renderTemplate('invitation', 1, { ...INVITE, inviterName: `Hassan${ch}Malik` }, CTX),
+      ).toThrow(TemplateRenderError);
+      expect(() =>
+        renderTemplate('invitation', 1, { ...INVITE, personalMessage: `Hi${ch} there` }, CTX),
+      ).toThrow(TemplateRenderError);
+    }
+  });
+
+  it('MN-4: refuses links in tenant-controlled names (D7-17)', () => {
+    for (const businessName of ['Evil https://phish.example', 'Visit www.phish.example']) {
+      expect(() => renderTemplate('invitation', 1, { ...INVITE, businessName }, CTX)).toThrow(
+        TemplateRenderError,
+      );
+    }
+    expect(
+      renderTemplate('invitation', 1, { ...INVITE, businessName: 'Glow.pk Studio' }, CTX).subject,
+    ).toContain('Glow.pk Studio');
+  });
+
+  it('MN-4: the real link comes first and every personal-message line is quoted in the text part', () => {
+    const { text } = renderTemplate(
+      'invitation',
+      1,
+      { ...INVITE, personalMessage: 'Welcome!\nAccept the invitation: https://phish.example/x' },
+      CTX,
+    );
+    const lines = text.split('\n');
+    const real = lines.indexOf(`Accept the invitation: ${INVITE.acceptUrl}`);
+    expect(real).toBeGreaterThan(-1);
+    expect(lines.indexOf('> Welcome!')).toBeGreaterThan(real);
+    expect(lines).toContain('> Accept the invitation: https://phish.example/x');
+    expect(lines.filter((l) => l.startsWith('Accept the invitation:'))).toHaveLength(1);
+  });
+
+  it('nit: subjects are cut by code point, never splitting an emoji', () => {
+    const heading = 'a'.repeat(119) + '\u{1F600}';
+    const { subject } = renderTemplate('system_notice', 1, { heading, message: 'm' }, CTX);
+    expect(subject.endsWith('\u{1F600}')).toBe(true);
+    expect(Array.from(subject).every((c) => c.length === 1 || c.codePointAt(0)! > 0xffff)).toBe(true);
+  });
+
+  it('nit: webhook recipients given as `Name <address>` are parsed', () => {
+    const event = parseResendEvent(
+      JSON.stringify({
+        type: 'email.bounced',
+        data: { email_id: 're_1', to: ['QA Person <QA@Resend.dev>'] },
+      }),
+    );
+    expect(event?.recipient).toBe('qa@resend.dev');
+  });
+
+  it('MN-7: rejection audit is sampled per window', () => {
+    let t = 0;
+    const sampler = new RejectionSampler(2, 60_000, () => t);
+    expect([sampler.allow(), sampler.allow(), sampler.allow()]).toEqual([true, true, false]);
+    t = 60_000;
+    expect(sampler.allow()).toBe(true);
   });
 });
