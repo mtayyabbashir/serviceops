@@ -3,7 +3,8 @@ import type { EmailAddress } from './types';
 /**
  * Recipient allow-list for providers that deliver to real inboxes (EMAIL_ARCHITECTURE §7, D7-5).
  * `EMAIL_ALLOWED_RECIPIENTS` is a comma-separated list of exact addresses (`qa@example.com`), domain
- * wildcards (`*@resend.dev`) or the single entry `*` (no restriction: production only).
+ * wildcards (`*@resend.dev`). Allowing everyone needs the separate switch EMAIL_ALLOW_ALL_RECIPIENTS=true
+ * (production only; a bare `*` is never honoured, review MN-3).
  * Fail closed: an empty list allows nobody, so a staging deployment without configuration cannot email
  * real people. (Staging deploys as a Vercel "production" deployment, so VERCEL_ENV cannot tell them apart.)
  */
@@ -25,22 +26,25 @@ export function isValidEmailAddress(email: string): boolean {
   );
 }
 
-export function parseAllowList(raw: string | undefined): RecipientPolicy {
+export function parseAllowList(raw: string | undefined, allowAll = false): RecipientPolicy {
   const entries = (raw ?? '')
     .split(',')
     .map((e) => normalizeEmail(e))
     .filter(Boolean);
   const addresses = new Set<string>();
   const domains = new Set<string>();
-  let allowAll = false;
   for (const entry of entries) {
-    if (entry === '*') allowAll = true;
-    else if (entry.startsWith('*@') && entry.length > 2 && !entry.slice(2).includes('@'))
+    if (entry.startsWith('*@') && entry.length > 2 && !entry.slice(2).includes('@'))
       domains.add(entry.slice(2));
     else if (isValidEmailAddress(entry)) addresses.add(entry);
-    // Anything else (e.g. "*.example.com" or a typo) is ignored: it never widens the list.
+    // Anything else (`*`, "*.example.com" or a typo) is ignored: it never widens the list.
   }
   return { allowAll, addresses, domains };
+}
+
+/** True when the policy can't allow anyone: delivery through an external provider is misconfigured. */
+export function isEmptyPolicy(policy: RecipientPolicy): boolean {
+  return !policy.allowAll && policy.addresses.size === 0 && policy.domains.size === 0;
 }
 
 export function isRecipientAllowed(email: string, policy: RecipientPolicy): boolean {

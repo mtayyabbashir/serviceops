@@ -9,3 +9,13 @@
 - **Routes:** `src/app/api/jobs/email-outbox/route.ts` (GET for Vercel Cron, POST; 401 without the secret; `maxDuration` 60) and `src/app/api/webhooks/resend/route.ts` (raw body ≤ 64 KB; 401 bad signature, 503 not configured, 400 bad payload, 200 recorded/duplicate, 500 → Resend retries).
 - **Config:** `MAILPIT_URL` and `VERCEL_ENV` added to `src/lib/env/server.ts` (`mailpit`/`fake` refused when `VERCEL_ENV` is set); `.env.example`, `docs/ENVIRONMENTS.md`; `vercel.json` daily cron (D7-9).
 - **Errors:** database functions raise `P0001` with keys `invalid_recipient`, `invalid_idempotency_key`, `unknown_template`, `invalid_variables`, `idempotency_conflict`, `invalid_provider`, `invalid_event`, `invalid_reason`. Worker error codes: `resend_http_<status>:<name>`, `resend_timeout`, `resend_network_error`, `mailpit_*`, `recipient_not_allowed`, `invalid_recipient`, `template_<code>`, `unexpected_error`, `lease_expired`.
+
+## After the Stage 8 review (migration `20261125183746_feat007_review_hardening.sql`)
+
+- **Enqueue contract (for FEAT-006):** signature and return value unchanged. Only the conflict rule is stricter: an existing key whose `type`, recipient, `tenant_id`, `related_type` or `related_id` differs raises `idempotency_conflict` (D7-19). Keys must embed a unique id and never contain secrets.
+- `email_claim_batch`: fails expired leases older than 23 h as `lease_expired_unknown` (D7-15); never claims rows with no attempts left; links orphan events first.
+- New `email_release_claim(id, attempt)`: returns an unsent claim to the queue and gives the attempt back. New `email_erase_address(email, keep_suppression)`: operator erasure (D7-18). Both `service_role` only.
+- `email_mark_sent` and `email_record_event` take `pg_advisory_xact_lock` on the provider message id (`private.email_lock_provider_id`), so an early webhook can't be stored unattached; `private.email_link_orphan_events()` (claim and purge) is the safety net.
+- `email_purge_expired` also deletes suppressions lifted before the cutoff.
+- Column grants on `email_messages` for `authenticated` (D7-21).
+- App: `drainOutbox` checks the deadline before each send (defaults: 25 s budget, batches of 3) and releases what it didn't send; a failing `markFailed` no longer aborts the batch; an empty allow-list with an external provider throws `EmailConfigurationError` before claiming. The worker route runs the purge in its own `try`. The webhook route answers 401 to every refusal, 400 for a bad payload or a `svix-id` over 100 characters, and samples the refusal audit (`rejection-sampler.ts`). `parseEmailEnv` replaces the email part of `parseServerEnv`.

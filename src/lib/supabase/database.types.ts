@@ -343,6 +343,9 @@ isOneToOne: false
 "email_enqueue":
 { Args: { "p_idempotency_key": string,"p_recipient": string,"p_recipient_user_id"?: string,"p_related_id"?: string,"p_related_type"?: string,"p_template_version"?: number,"p_tenant_id"?: string,"p_type": string,"p_variables": Json }; Returns: string
                            },
+"email_erase_address":
+{ Args: { "p_email": string,"p_keep_suppression"?: boolean }; Returns: number
+                           },
 "email_mark_failed":
 { Args: { "p_attempt": number,"p_error": string,"p_id": string,"p_permanent": boolean }; Returns: string
                            },
@@ -354,6 +357,9 @@ isOneToOne: false
                            },
 "email_record_event":
 { Args: { "p_bounce_type"?: string,"p_occurred_at": string,"p_provider_message_id": string,"p_recipient"?: string,"p_svix_id": string,"p_type": string }; Returns: string
+                           },
+"email_release_claim":
+{ Args: { "p_attempt": number,"p_id": string }; Returns: boolean
                            },
 "email_webhook_rejected":
 { Args: { "p_reason": string }; Returns: boolean

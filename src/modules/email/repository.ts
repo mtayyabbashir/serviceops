@@ -67,6 +67,12 @@ export class SupabaseOutboxRepository implements OutboxRepository {
     return data ?? 'stale';
   }
 
+  async releaseClaim(id: string, attempt: number) {
+    const { data, error } = await this.db.rpc('email_release_claim', { p_id: id, p_attempt: attempt });
+    if (error) throw new Error(`email_release_claim failed: ${error.code ?? 'unknown'}`);
+    return data === true;
+  }
+
   async recordEvent(svixId: string, event: ParsedResendEvent): Promise<string> {
     const { data, error } = await this.db.rpc('email_record_event', {
       p_svix_id: svixId,

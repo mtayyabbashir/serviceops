@@ -1,6 +1,6 @@
 import 'server-only';
 import { after } from 'next/server';
-import { parseServerEnv } from '@/lib/env/server';
+import { parseEmailEnv } from '@/lib/env/email';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { supabasePublicConfig } from '@/lib/supabase/config';
 import { createEmailProvider } from './provider-factory';
@@ -17,7 +17,7 @@ export function createOutboxRepository() {
 }
 
 export function createEmailService(repository = createOutboxRepository()) {
-  const env = parseServerEnv(process.env);
+  const env = parseEmailEnv(process.env);
   const { NEXT_PUBLIC_APP_URL } = supabasePublicConfig();
   const from = parseMailbox(env.EMAIL_FROM);
   if (!from) throw new Error('EMAIL_FROM is not a single valid mailbox');
@@ -26,7 +26,7 @@ export function createEmailService(repository = createOutboxRepository()) {
     repository,
     from,
     replyTo: env.EMAIL_REPLY_TO,
-    recipientPolicy: parseAllowList(env.EMAIL_ALLOWED_RECIPIENTS),
+    recipientPolicy: parseAllowList(env.EMAIL_ALLOWED_RECIPIENTS, env.EMAIL_ALLOW_ALL_RECIPIENTS),
     renderContext: { appUrl: NEXT_PUBLIC_APP_URL, supportEmail: env.EMAIL_REPLY_TO },
   });
 }
@@ -39,7 +39,7 @@ export function createEmailService(repository = createOutboxRepository()) {
 export function deliverOutboxAfterResponse() {
   after(async () => {
     try {
-      await createEmailService().drainOutbox({ maxMessages: 5, timeBudgetMs: 15_000 });
+      await createEmailService().drainOutbox({ maxMessages: 5, batchSize: 3, timeBudgetMs: 10_000 });
     } catch (error) {
       console.error(
         JSON.stringify({
