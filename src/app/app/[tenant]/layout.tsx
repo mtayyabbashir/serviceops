@@ -19,7 +19,10 @@ export default async function TenantLayout({
   const path = (await headers()).get('x-pathname') ?? `/app/${slug}`;
   const workspace = await requireWorkspace(slug, path, { allowMfaSetup: true });
   const navigation = filterNavigation(WORKSPACE_NAVIGATION, workspace.permissions);
-  const pageTitles = Object.fromEntries(navigation.flatMap((g) => g.items.map((i) => [i.id, i.title])));
+  const pageTitles = {
+    ...Object.fromEntries(navigation.flatMap((g) => g.items.map((i) => [i.id, i.title]))),
+    profile: 'My profile & security',
+  };
   const workspaceCount = (await getMyWorkspaces()).filter((w) => w.canAccess).length;
   return (
     <AppShell

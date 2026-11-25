@@ -82,6 +82,24 @@ All use the password `ServiceOps-local-1` (local-only; the seed never runs on st
 | `owner@momentum.test`                  | Business Admin, Momentum Physio (trial)                                                           |
 | `recovery.*@elmwood.test` (4 accounts) | Receptionists reserved for automated password-recovery tests (their passwords change during runs) |
 
+## Staging (created 2026-11-25)
+
+| Item              | Value                                                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App               | https://serviceops-staging.vercel.app (Vercel project `serviceops-staging`, team `mtayyabbashir`, region `bom1`)                                                                       |
+| Database/Auth     | Supabase project `serviceops-staging` (ref `sfdpoymrhynufnighqcr`), Mumbai `ap-south-1`, Free plan                                                                                     |
+| Data              | Synthetic only: Elmwood Dental Studio, Aura Skin & Wellness, Momentum Physio (from the prototype)                                                                                      |
+| Logins            | The Product Owner's account (Business Admin, Elmwood). No published passwords; the staging seed is NOT `supabase/seed.sql` (that file refuses non-local databases)                     |
+| Auth settings     | Invitation-only, 10-character passwords, 15-minute tokens, current password required to change it, TOTP enabled, redirects only to `/auth/confirm`, admin MFA required (D-07 default)  |
+| Env vars (Vercel) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`, `SUPABASE_SECRET_KEY` (sensitive), `AUTH_HASH_PEPPER` (sensitive), `EMAIL_PROVIDER=console` |
+| Migrations        | Applied through the Supabase Management API and recorded in `supabase_migrations.schema_migrations` (compatible with `supabase db push`)                                               |
+| Deploys           | Vercel CLI from a session (`vercel deploy --prod` on the staging project). Automatic deploys per push need the Vercel GitHub App on the repository                                     |
+
+Known staging limitations:
+
+- **Default Supabase email templates.** Free plan + built-in sender = 2 emails/hour. Our token-hash recovery link and code template can't be applied until custom SMTP (Resend, FEAT-007) is configured, so password-reset emails on staging use Supabase's default link and won't complete our reset flow yet. Use "change password" in the profile instead.
+- **Hobby plan.** The Vercel project is on the free Hobby plan: fine for evaluation, but not for commercial use (D-02).
+
 ## 4. Data separation rules
 
 No production data in local, CI or staging. Synthetic seeds only. Production database access is limited to the Product Owner and named operators; any access to production customer data by an AI agent needs explicit approval per occasion.
