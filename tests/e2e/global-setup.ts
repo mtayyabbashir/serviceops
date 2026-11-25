@@ -28,6 +28,14 @@ export default async function globalSetup() {
     await client.query(
       "delete from auth.mfa_factors where user_id in (select id from auth.users where email like 'mfa.%@elmwood.test' or email like 'password.%@elmwood.test')",
     );
+    // Platform-console test admins start without an authenticator (the tests enrol one), and the
+    // business the FEAT-008 tests suspend starts each run in trial.
+    await client.query(
+      "delete from auth.mfa_factors where user_id in (select id from auth.users where email like 'platform.%@serviceops.test')",
+    );
+    await client.query(
+      "update public.tenants set status = 'trial', plan = 'starter', updated_at = now() where slug = 'momentum-physio'",
+    );
     // Custom roles created by the FEAT-004 tests (names start with "E2E ").
     await client.query(
       "delete from public.roles where tenant_id is not null and name like 'E2E %' and not exists (select 1 from public.membership_roles mr where mr.role_id = roles.id)",

@@ -50,6 +50,9 @@ select m.tenant_id, m.id, r.id, x.branch_id::uuid
   join public.roles r on r.tenant_id is null and r.key = x.role_key;
 
 insert into public.platform_admins (user_id) values ('d0000000-0000-0000-0000-00000000000a');
+-- FEAT-008 D8-7: platform access also needs a verified authenticator.
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+values ('d5000000-0000-0000-0000-00000000000a', 'd0000000-0000-0000-0000-00000000000a', 'Phone', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP');
 insert into public.roles (id, tenant_id, name, scope) values
   ('40000000-0000-0000-0000-0000000000a1', '10000000-0000-0000-0000-00000000000a', 'A Custom Role', 'branch'),
   ('40000000-0000-0000-0000-0000000000b1', '10000000-0000-0000-0000-00000000000b', 'B Custom Role', 'organization');
@@ -180,10 +183,10 @@ select ok(not private.has_permission('10000000-0000-0000-0000-00000000000a', 'br
 
 -- Persona: platform admin -----------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"d0000000-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal1"}', true);
-select is((select count(*)::int from public.tenants), 0, 'AC-002-09: platform admin without MFA (aal1) has no platform access');
+select is((select count(*)::int from public.tenants), 0, 'AC-002-09: platform admin at aal1 (second step not passed) has no platform access');
 select set_config('request.jwt.claims', '{"sub":"d0000000-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal2"}', true);
 select ok((select count(*) from public.tenants where slug like 'test-tenant-%') = 3, 'AC-002-09: platform admin with aal2 sees all tenants, including suspended');
-select ok((select count(*) from public.audit_events where action like 'test.event_%') = 2, 'FR-002-06: platform admin with aal2 reads all audit events');
+select is((select count(*)::int from public.audit_events where action like 'test.event_%'), 0, 'FEAT-008 D8-8: platform admins do not read businesses'' internal audit events');
 select throws_ok($$insert into public.tenants (slug, name, industry) values ('plat-made', 'Platform Made', 'Other')$$,
   '42501', null, 'platform admins have no direct write path (provisioning RPC comes in FEAT-008)');
 

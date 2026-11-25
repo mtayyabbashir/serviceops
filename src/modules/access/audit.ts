@@ -10,7 +10,7 @@ import { clientIp, isIp } from '@/modules/identity/request-context';
 export async function recordAccessDenied(
   action: `access.${string}`,
   userId: string,
-  tenantId: string,
+  tenantId: string | null,
   metadata: Record<string, string | null>,
 ): Promise<void> {
   try {
@@ -19,7 +19,7 @@ export async function recordAccessDenied(
       p_action: action,
       p_outcome: 'denied',
       p_actor_user_id: userId,
-      p_tenant_id: tenantId,
+      p_tenant_id: tenantId ?? undefined,
       p_ip: isIp(ip) ? ip : undefined,
       p_metadata: metadata,
     });

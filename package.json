@@ -29,7 +29,8 @@
     "test:e2e:docker": "bash scripts/e2e-docker.sh",
     "baseline:capture:docker": "docker run --rm --ipc=host --init -v \"$PWD\":/work -w /work -e HOME=/tmp mcr.microsoft.com/playwright:v1.63.0-noble node scripts/capture-baseline.mjs",
     "env:local": "node scripts/write-local-env.mjs",
-    "deploy:staging": "bash scripts/deploy-staging.sh"
+    "deploy:staging": "bash scripts/deploy-staging.sh",
+    "bootstrap:platform-admin": "node scripts/bootstrap-platform-admin.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

@@ -47,6 +47,9 @@ export function AppShell({
   pageTitles,
   canCreateBooking,
   canSwitchBusiness = false,
+  basePath,
+  profileHref,
+  crumbRoot = 'Workspace',
   children,
 }: {
   tenant: ShellTenant;
@@ -55,6 +58,12 @@ export function AppShell({
   pageTitles: Record<string, string>;
   canCreateBooking: boolean;
   canSwitchBusiness?: boolean;
+  /** Root of the navigation links; defaults to the tenant workspace (`/app/<slug>`). */
+  basePath?: string;
+  /** Target of "My profile & security" in the user menu; defaults to `<basePath>/profile`. */
+  profileHref?: string;
+  /** First breadcrumb segment ("Workspace" in businesses, "Platform" in the console). */
+  crumbRoot?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -62,7 +71,7 @@ export function AppShell({
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   const mobileOpen = openedOn === pathname;
   const setMobileOpen = (open: boolean) => setOpenedOn(open ? pathname : null);
-  const base = `/app/${tenant.slug}`;
+  const base = basePath ?? `/app/${tenant.slug}`;
   const activeId = pathname === base ? '' : (pathname.slice(base.length + 1).split('/')[0] ?? '');
   const pageTitle = pageTitles[activeId] ?? 'Workspace';
 
@@ -170,7 +179,7 @@ export function AppShell({
               <Icon name="menu" />
             </button>
             <div className="breadcrumb">
-              Workspace <span className="crumb-line">/</span> <strong>{pageTitle}</strong>
+              {crumbRoot} <span className="crumb-line">/</span> <strong>{pageTitle}</strong>
             </div>
           </div>
           <div className="top-actions">
@@ -227,7 +236,7 @@ export function AppShell({
                 <span>{user.email}</span>
               </div>
               <div className="role-section" />
-              <Link className="popover-item" role="menuitem" href={`${base}/profile`}>
+              <Link className="popover-item" role="menuitem" href={profileHref ?? `${base}/profile`}>
                 <Icon name="settings" size={15} /> My profile &amp; security
               </Link>
               {canSwitchBusiness ? (
