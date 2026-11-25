@@ -1,12 +1,14 @@
 -- FEAT-008a: platform bootstrap, directory and tenant plan/status changes.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email, aud, role) values
   ('f1000000-0000-0000-0000-000000000001', 'platform.p@test.local', 'authenticated', 'authenticated'),
   ('f1000000-0000-0000-0000-000000000002', 'owner.p@test.local', 'authenticated', 'authenticated'),
   ('f1000000-0000-0000-0000-000000000003', 'newadmin.p@test.local', 'authenticated', 'authenticated');
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+values ('f5000000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'Phone', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP');
 insert into public.profiles (id, first_name, last_name) values ('f1000000-0000-0000-0000-000000000002', 'Ayesha', 'Khan')
 on conflict (id) do update set first_name = excluded.first_name, last_name = excluded.last_name;
 insert into public.tenants (id, slug, name, industry, status, plan) values
@@ -44,7 +46,7 @@ select ok(not has_function_privilege('authenticated', 'public.bootstrap_platform
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000001', 'aal1');
 set local role authenticated;
 select ok(public.my_platform_access(), 'my_platform_access reports the grant even at aal1 (routing to set-up)');
-select is((select count(*)::int from public.platform_tenant_directory()), 0, 'AC-008-08: no directory data at aal1');
+select is((select count(*)::int from public.platform_tenant_directory()), 0, 'AC-008-08: no directory data at aal1 (factor enrolled, second step not passed)');
 select throws_ok($$select public.platform_update_tenant('f2000000-0000-0000-0000-00000000000a', 'growth', 'trial', null, now())$$,
   'P0001', 'forbidden', 'AC-008-08: no tenant changes at aal1');
 
@@ -59,6 +61,11 @@ select pg_temp.as_user('f1000000-0000-0000-0000-000000000001', 'aal2');
 select is((select row(branch_count, member_count, owners)::text from public.platform_tenant_directory() where tenant_id = 'f2000000-0000-0000-0000-00000000000a'),
   row(1, 1, '[{"name": "Ayesha Khan", "email": "owner.p@test.local"}]'::jsonb)::text, 'AC-008-04: directory shows branches, team and owner contact');
 select ok((select count(*) from public.platform_tenant_directory()) >= 4, 'directory lists every business (seed + fixture)');
+
+select pg_temp.as_user('f1000000-0000-0000-0000-000000000002', 'aal2');
+select is((select count(*)::int from public.tenants where id = 'f2000000-0000-0000-0000-00000000000a'), 1,
+  'control: the owner sees the business before it is suspended');
+select pg_temp.as_user('f1000000-0000-0000-0000-000000000001', 'aal2');
 
 -- Status changes (AC-008-05/06) ----------------------------------------------------------------------
 select throws_ok($$select public.platform_update_tenant('f2000000-0000-0000-0000-00000000000a', 'starter', 'suspended', 'no', (select updated_at from public.tenants where id = 'f2000000-0000-0000-0000-00000000000a'))$$,

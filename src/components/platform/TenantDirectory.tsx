@@ -77,6 +77,13 @@ export function TenantDirectory({ rows }: { rows: TenantRow[] }) {
         expectedUpdatedAt: editing.updatedAt,
       });
       if (!result.ok) {
+        if (result.code === 'tenant_version_conflict') {
+          // Someone else changed it: close, reload the directory and say so.
+          setEditing(null);
+          toast(result.error ?? 'This business was changed by someone else.', true);
+          router.refresh();
+          return;
+        }
         setError(result.error ?? 'Couldn’t save the change.');
         return;
       }
@@ -250,7 +257,10 @@ export function TenantDirectory({ rows }: { rows: TenantRow[] }) {
                 )}
                 value={status}
                 disabled={editing.status === 'closed'}
-                onChange={(e) => setStatus(e.target.value)}
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  if (!['suspended', 'closed'].includes(e.target.value)) setReason('');
+                }}
               />
               {needsReason ? (
                 <Field

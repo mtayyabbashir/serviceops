@@ -49,6 +49,8 @@ export default async function PlatformOverviewPage() {
     supabase
       .from('audit_events')
       .select('id, occurred_at, action, outcome, tenant_id')
+      // D8-8: the console feed shows platform actions only.
+      .like('action', 'platform.%')
       .order('id', { ascending: false })
       .limit(6),
   ]);
@@ -147,7 +149,11 @@ export default async function PlatformOverviewPage() {
           </DataTable>
         </Card>
         <Card title="Recent platform activity" subtitle="Audit trail">
-          {events.length === 0 ? (
+          {activity.error ? (
+            <div className="warning-box" role="alert">
+              Couldn’t load recent activity. Reload the page to try again.
+            </div>
+          ) : events.length === 0 ? (
             <EmptyState
               title="No activity yet"
               description="Audited actions across the platform appear here."
