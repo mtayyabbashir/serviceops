@@ -27,6 +27,13 @@ describe('parseRupeesToPaisa (UT-011-01, BR-PY-07)', () => {
     expect(parseRupeesToPaisa('PKR 700')).toBe(70000);
     expect(parseRupeesToPaisa('rs.700')).toBe(70000);
   });
+  it('accepts South Asian lakh/crore grouping (review m8)', () => {
+    expect(parseRupeesToPaisa('1,50,000')).toBe(15000000);
+    expect(parseRupeesToPaisa('12,34,567.50')).toBe(123456750);
+    expect(parseRupeesToPaisa('Rs 1,00,00,000')).toBe(MAX_PRICE_PAISA);
+    for (const bad of ['1,5,000', '1,50,00', '123,45,678', ',50,000'])
+      expect(parseRupeesToPaisa(bad), bad).toBeNull();
+  });
   it('refuses more than two decimals, negatives, exponents and junk', () => {
     for (const bad of [
       '',
@@ -107,6 +114,17 @@ describe('saveServiceSchema (UT-011-02)', () => {
     expect(saveServiceSchema.safeParse({ ...validService, branchIds: ['x'] }).success).toBe(false);
     expect(saveServiceSchema.safeParse({ ...validService, name: 'Bad\u0000name' }).success).toBe(false);
     expect(saveServiceSchema.safeParse({ ...validService, status: 'deleted' }).success).toBe(false);
+  });
+  it('refuses invisible and bidi characters but keeps line breaks in descriptions (review m1)', () => {
+    for (const name of ['Sca\u200Bling', 'Evil \u202Egnilacs', 'Bell\u0007', 'Soft\u00ADhyphen'])
+      expect(saveServiceSchema.safeParse({ ...validService, name }).success, JSON.stringify(name)).toBe(
+        false,
+      );
+    expect(saveServiceSchema.safeParse({ ...validService, description: 'Line one\nLine two' }).success).toBe(
+      true,
+    );
+    expect(saveServiceSchema.safeParse({ ...validService, description: 'Esc\u001b' }).success).toBe(false);
+    expect(saveServiceSchema.safeParse({ ...validService, description: 'Hidden\u2066' }).success).toBe(false);
   });
 });
 

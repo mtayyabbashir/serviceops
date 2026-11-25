@@ -24,6 +24,10 @@ const MESSAGES: Record<string, string> = {
   service_limit_reached: 'Your business has reached the limit of 500 active services.',
   resource_limit_reached: 'Your business has reached the limit of 300 resources.',
   category_limit_reached: 'Your business has reached the limit of 100 service categories.',
+  category_unknown: 'Only a business-wide administrator can add a new category. Choose an existing category.',
+  resource_type_unknown:
+    'Only a business-wide administrator can add a new resource type. Choose an existing type.',
+  branch_suspended: 'This branch is suspended, so services and resources can’t be added to it.',
   resource_type_limit_reached: 'Your business has reached the limit of 50 resource types.',
 };
 

@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { queryLocal } from './db';
 import { PERSONA, openWorkspace } from './helpers';
 
+/** Gulberg Branch Manager seeded for FEAT-011 (supabase/seed.sql). */
+const BRANCH_MANAGER = 'branch.manager@elmwood.test';
 const SERVICES = '/app/elmwood-dental/services';
 const RESOURCES = '/app/elmwood-dental/resources';
 const unique = (label: string, project: string) => `E2E ${label} ${project} ${Date.now() % 100000}`;
@@ -93,6 +95,33 @@ test.describe('FEAT-011 services & pricing', () => {
     await expect(page.getByRole('button', { name: 'Add service' })).toHaveCount(0);
     await expect(table.getByRole('columnheader', { name: 'Actions' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(0);
+  });
+
+  test('D11-3/15/16: a branch manager sees view-only rows and locked branches outside their scope', async ({
+    page,
+  }) => {
+    await open(page, BRANCH_MANAGER, SERVICES, 'Services & pricing');
+    const table = page.getByRole('region', { name: 'Service catalogue' });
+    // Offered at both Elmwood branches, so the Gulberg manager can't change it.
+    const row = table.getByRole('row', { name: /Teeth Whitening/ });
+    await expect(row).toContainText('View only');
+    await expect(row.getByRole('button', { name: 'Edit Teeth Whitening' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add service' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add Service' });
+    await expect(dialog.getByRole('checkbox', { name: /DHA Phase 5/ })).toBeDisabled();
+    await expect(dialog.getByRole('checkbox', { name: /DHA Phase 5/ })).not.toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: /Gulberg/ })).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: /Gulberg/ })).toBeEnabled();
+    // Existing categories only (new labels are for business-wide administrators).
+    await expect(dialog.getByRole('combobox', { name: /Service category/ })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    await page.goto(RESOURCES);
+    const resources = page.getByRole('region', { name: 'Rooms and resources' });
+    await expect(resources).toContainText('Dental Chair C');
+    await expect(resources).not.toContainText('Dental Chair A');
+    await expect(page.getByRole('button', { name: 'Manage Dental Chair C' })).toBeVisible();
   });
 
   test('a service provider (own appointments only) sees the no-access page', async ({ page }) => {

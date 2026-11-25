@@ -18,9 +18,9 @@
 
 ## Stage 8 (code) — self-review by the implementing agent
 
-No independent reviewer subagent was available to this agent, so **the independent Stage 8 review is still required** (AGENTS.md / CLAUDE.md) before merging. Self-review notes:
+The independent Stage 8 review was done by an independent reviewer subagent (findings and dispositions in [VERIFICATION.md](VERIFICATION.md)). The implementing agent's earlier self-review notes:
 
 - `SECURITY DEFINER` only where needed (5 RPCs, `catalog_visible_branch_ids`); helpers called from them are invoker functions without API grants. All have `search_path = ''` (guard test passes).
-- A concurrent duplicate name can hit the unique index (SQLSTATE 23505) instead of `service_name_taken`; the app then shows the generic error. Acceptable.
-- Branch-scoped managers can create business-wide categories and resource types (labels only, capped).
+- A concurrent duplicate name could hit the unique index (SQLSTATE 23505); fixed after review: mapped to `*_name_taken`.
+- Branch-scoped managers could create business-wide categories and resource types (fixed after review: D11-15).
 - Refused catalogue writes are not audited or throttled separately (D11-11).

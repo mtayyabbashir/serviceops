@@ -19,13 +19,15 @@ export function CatalogToolbar({
   csv: { filename: string; header: readonly string[]; rows: () => (readonly unknown[])[] };
 }) {
   function exportCsv() {
-    const blob = new Blob([toCsv(csv.header, csv.rows())], { type: 'text/csv;charset=utf-8' });
+    // UTF-8 BOM so spreadsheet apps read Urdu and other non-ASCII names correctly.
+    const blob = new Blob(['\ufeff', toCsv(csv.header, csv.rows())], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = csv.filename;
     a.click();
-    URL.revokeObjectURL(url);
+    // Revoke after the download has started (some browsers read the URL asynchronously).
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
     <div className="toolbar">

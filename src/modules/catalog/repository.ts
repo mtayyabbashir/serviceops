@@ -160,6 +160,9 @@ export async function getCatalogAccess(client: Client, tenantId: string) {
   return {
     serviceBranchIds: row?.service_branch_ids ?? [],
     resourceBranchIds: row?.resource_branch_ids ?? [],
+    /** May create new categories / resource types (organization-wide holders only, D11-15). */
+    serviceLabelsOrg: row?.service_labels_org ?? false,
+    resourceLabelsOrg: row?.resource_labels_org ?? false,
   };
 }
 

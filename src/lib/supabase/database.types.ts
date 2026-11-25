@@ -463,7 +463,7 @@ isOneToOne: false
                            },
 "my_catalog_access":
 { Args: { "p_tenant_id": string }; Returns: {
-              "resource_branch_ids": (string)[],"service_branch_ids": (string)[]
+              "resource_branch_ids": (string)[],"resource_labels_org": boolean,"service_branch_ids": (string)[],"service_labels_org": boolean
             }[]
                            },
 "my_grantable_permissions":

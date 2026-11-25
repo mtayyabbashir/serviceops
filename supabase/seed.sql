@@ -148,6 +148,24 @@ select m.tenant_id, m.id, r.id, x.branch_id::uuid
   join public.roles r on r.tenant_id is null and r.key = x.role_key;
 
 -- Service catalogue and resources (FEAT-011), from the prototype's demo data ---------------------
+-- Branch Manager of Gulberg, used by the FEAT-011 tests for branch-scoped catalogue management.
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change_token_new, email_change)
+values ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-8000-000000000111', 'authenticated', 'authenticated',
+        'branch.manager@elmwood.test', extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')), now(),
+        '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
+insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+values (gen_random_uuid(), 'aaaaaaaa-0000-4000-8000-000000000111',
+        '{"sub":"aaaaaaaa-0000-4000-8000-000000000111","email":"branch.manager@elmwood.test","email_verified":true}',
+        'email', 'aaaaaaaa-0000-4000-8000-000000000111', now(), now(), now());
+update public.profiles set first_name = 'Kashif', last_name = 'Anwar' where id = 'aaaaaaaa-0000-4000-8000-000000000111';
+insert into public.memberships (id, tenant_id, user_id, status, activated_at)
+values ('cccccccc-0000-4000-8000-000000000111', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000111', 'active', now());
+insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
+select '11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000111', r.id, '11111111-0000-4000-8000-0000000000b2'
+  from public.roles r where r.tenant_id is null and r.key = 'branch_manager';
+
 insert into public.resource_types (tenant_id, name) values
   ('11111111-1111-4111-8111-111111111111', 'Chair'),
   ('11111111-1111-4111-8111-111111111111', 'Equipment'),

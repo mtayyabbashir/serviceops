@@ -33,7 +33,8 @@ interface Draft {
   onlineBookable: boolean;
   status: 'active' | 'archived';
   branchIds: Set<string>;
-  resourceType: string;
+  /** All required resource types (review m2: kept in full; the select edits the first one). */
+  resourceTypes: string[];
 }
 
 /** Prototype `servicesPage()` + the `services` editor schema, backed by the FEAT-011 RPCs. */
@@ -44,6 +45,7 @@ export function ServicesManager({
   categories,
   resourceTypes,
   manageableBranchIds,
+  canCreateLabels,
 }: {
   tenant: string;
   services: CatalogService[];
@@ -52,6 +54,8 @@ export function ServicesManager({
   resourceTypes: string[];
   /** Branches where the viewer holds service.manage (empty = read-only). */
   manageableBranchIds: string[];
+  /** Organization-wide holders may type new categories / resource types (D11-15). */
+  canCreateLabels: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -65,13 +69,17 @@ export function ServicesManager({
   const canManage = manageable.size > 0;
   // D11-3: a service can be changed only when every branch offering it is one the viewer manages.
   const canEdit = (s: CatalogService) => canManage && s.branchIds.every((b) => manageable.has(b));
+  const activeManageable = useMemo(
+    () => branches.filter((b) => b.status === 'active' && manageable.has(b.id)).map((b) => b.id),
+    [branches, manageable],
+  );
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
   const typeOptions = useMemo(
     () =>
-      [...new Set([...resourceTypes, ...STANDARD_RESOURCE_TYPES])].sort((a, b) =>
+      [...new Set([...resourceTypes, ...(canCreateLabels ? STANDARD_RESOURCE_TYPES : [])])].sort((a, b) =>
         a.localeCompare(b, 'en', { sensitivity: 'base' }),
       ),
-    [resourceTypes],
+    [resourceTypes, canCreateLabels],
   );
 
   const stats = serviceStats(services);
@@ -95,8 +103,9 @@ export function ServicesManager({
       onlineBookable: s?.onlineBookable ?? true,
       status: s?.status ?? 'active',
       // New services are offered at every branch the viewer manages.
-      branchIds: new Set(s?.branchIds ?? manageableBranchIds),
-      resourceType: s?.requirements[0]?.resourceType ?? '',
+      // New services are offered at every ACTIVE branch the viewer manages (D11-16).
+      branchIds: new Set(s?.branchIds ?? activeManageable),
+      resourceTypes: s?.requirements.map((r) => r.resourceType) ?? [],
     });
   }
 
@@ -127,7 +136,7 @@ export function ServicesManager({
         onlineBookable: draft.onlineBookable,
         status: draft.status,
         branchIds: [...draft.branchIds].sort(),
-        resourceTypes: draft.resourceType ? [draft.resourceType] : [],
+        resourceTypes: draft.resourceTypes,
       });
       if (!result.ok) {
         setError(result.error ?? 'Couldn’t save the service.');
@@ -357,21 +366,36 @@ export function ServicesManager({
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
-              <Field
-                name="category"
-                label="Service category"
-                required
-                minLength={2}
-                maxLength={SERVICE_LIMITS.categoryMax}
-                list="service-category-options"
-                value={draft.category}
-                onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-              />
-              <datalist id="service-category-options">
-                {categories.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
+              {canCreateLabels ? (
+                <>
+                  <Field
+                    name="category"
+                    label="Service category"
+                    required
+                    minLength={2}
+                    maxLength={SERVICE_LIMITS.categoryMax}
+                    list="service-category-options"
+                    value={draft.category}
+                    onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                  />
+                  <datalist id="service-category-options">
+                    {categories.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
+                </>
+              ) : (
+                <Field
+                  name="category"
+                  label="Service category"
+                  type="select"
+                  required
+                  hint="New categories are added by a business administrator"
+                  options={[['', 'Choose a category'], ...categories.map((c) => [c, c] as const)]}
+                  value={draft.category}
+                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                />
+              )}
               <Field
                 name="price"
                 label="Price (PKR)"
@@ -408,9 +432,22 @@ export function ServicesManager({
                 name="resourceType"
                 label="Required resource"
                 type="select"
-                options={[['', 'None'], ...typeOptions.map((t) => [t, t] as const)]}
-                value={draft.resourceType}
-                onChange={(e) => setDraft({ ...draft, resourceType: e.target.value })}
+                options={[
+                  ['', 'None'],
+                  ...[...new Set([...typeOptions, ...draft.resourceTypes.slice(0, 1)])].map(
+                    (t) => [t, t] as const,
+                  ),
+                ]}
+                value={draft.resourceTypes[0] ?? ''}
+                hint={
+                  draft.resourceTypes.length > 1
+                    ? `Also requires: ${draft.resourceTypes.slice(1).join(', ')} (kept)`
+                    : undefined
+                }
+                onChange={(e) => {
+                  const rest = draft.resourceTypes.slice(1).filter((t) => t !== e.target.value);
+                  setDraft({ ...draft, resourceTypes: e.target.value ? [e.target.value, ...rest] : rest });
+                }}
               />
               <Field
                 name="bufferBeforeMinutes"
@@ -459,7 +496,9 @@ export function ServicesManager({
                 <legend className="detail-label">Offered at branches *</legend>
                 <div className="permission-grid" style={{ margin: '8px 0 0' }}>
                   {branches.map((b) => {
-                    const locked = !manageable.has(b.id);
+                    const checked = draft.branchIds.has(b.id);
+                    // A suspended branch can be removed from a service but not added (D11-16).
+                    const locked = !manageable.has(b.id) || (b.status !== 'active' && !checked);
                     return (
                       <label
                         key={b.id}
@@ -470,7 +509,7 @@ export function ServicesManager({
                           type="checkbox"
                           name="branchIds"
                           value={b.id}
-                          checked={draft.branchIds.has(b.id)}
+                          checked={checked}
                           disabled={locked}
                           onChange={() => toggleBranch(b.id)}
                         />
@@ -478,7 +517,7 @@ export function ServicesManager({
                           <strong>{b.name}</strong>
                           <small>
                             {b.status === 'active' ? 'Active branch' : 'Suspended branch'}
-                            {locked ? ' · You don’t manage this branch' : ''}
+                            {!manageable.has(b.id) ? ' · You don’t manage this branch' : ''}
                           </small>
                         </span>
                       </label>

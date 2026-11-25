@@ -37,6 +37,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ tenan
       categories={labels.categories}
       resourceTypes={labels.resourceTypes}
       manageableBranchIds={workspace.permissions.has('service.manage') ? access.serviceBranchIds : []}
+      canCreateLabels={access.serviceLabelsOrg}
     />
   );
 }

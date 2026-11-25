@@ -37,6 +37,7 @@ export default async function ResourcesPage({ params }: { params: Promise<{ tena
       branches={branches}
       resourceTypes={labels.resourceTypes}
       manageableBranchIds={workspace.permissions.has('resource.manage') ? access.resourceBranchIds : []}
+      canCreateLabels={access.resourceLabelsOrg}
     />
   );
 }

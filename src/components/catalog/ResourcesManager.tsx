@@ -30,6 +30,7 @@ export function ResourcesManager({
   branches,
   resourceTypes,
   manageableBranchIds,
+  canCreateLabels,
 }: {
   tenant: string;
   resources: CatalogResource[];
@@ -37,6 +38,8 @@ export function ResourcesManager({
   resourceTypes: string[];
   /** Branches where the viewer holds resource.manage (empty = read-only). */
   manageableBranchIds: string[];
+  /** Organization-wide holders may use new resource types (D11-15). */
+  canCreateLabels: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -51,11 +54,14 @@ export function ResourcesManager({
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
   const typeOptions = useMemo(
     () =>
-      [...new Set([...resourceTypes, ...STANDARD_RESOURCE_TYPES])].sort((a, b) =>
+      [...new Set([...resourceTypes, ...(canCreateLabels ? STANDARD_RESOURCE_TYPES : [])])].sort((a, b) =>
         a.localeCompare(b, 'en', { sensitivity: 'base' }),
       ),
-    [resourceTypes],
+    [resourceTypes, canCreateLabels],
   );
+  const activeBranchIds = branches
+    .filter((b) => b.status === 'active' && manageable.has(b.id))
+    .map((b) => b.id);
   const filtered = resources.filter((r) =>
     matchesSearch(query, r.name, r.resourceType, branchName.get(r.branchId), r.status),
   );
@@ -65,9 +71,9 @@ export function ResourcesManager({
     setDraft({
       resourceId: r?.id ?? null,
       version: r?.version ?? null,
-      branchId: r?.branchId ?? manageableBranchIds[0] ?? '',
+      branchId: r?.branchId ?? activeBranchIds[0] ?? '',
       name: r?.name ?? '',
-      resourceType: r?.resourceType ?? 'Room',
+      resourceType: r?.resourceType ?? (typeOptions.includes('Room') ? 'Room' : (typeOptions[0] ?? '')),
       capacity: String(r?.capacity ?? 1),
       status: r?.status ?? 'active',
       notes: r?.notes ?? '',
@@ -106,8 +112,9 @@ export function ResourcesManager({
     });
   }
 
+  // New or moved resources go to active branches only; a suspended current branch stays selectable (D11-16).
   const branchOptions = branches
-    .filter((b) => manageable.has(b.id))
+    .filter((b) => manageable.has(b.id) && (b.status === 'active' || b.id === draft?.branchId))
     .map((b) => [b.id, b.status === 'active' ? b.name : `${b.name} (suspended)`] as const);
 
   return (

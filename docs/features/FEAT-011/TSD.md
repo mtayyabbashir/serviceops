@@ -22,6 +22,13 @@
   - `my_catalog_access(p_tenant_id) → (service_branch_ids, resource_branch_ids)`: answers only about the caller (UI convenience).
 - Error keys (SQLSTATE P0001): `forbidden`, `branch_forbidden`, `not_found`, `rate_limited`, `version_conflict`, `invalid_*`, `branches_required`, `*_name_taken`, `*_limit_reached` (mapped in `src/modules/catalog/errors.ts`).
 
+## Stage 8 review hardening (migration `20261125192130_feat011_review_hardening.sql`)
+
+- `private.catalog_text_ok(text, multiline)` (immutable) + CHECK constraints on names, descriptions and notes: refuses C0/DEL controls (multi-line texts keep tab/LF/CR) and U+00AD, U+061C, U+180E, U+200B–200F, U+202A–202E, U+2060–206F, U+FEFF. `private.catalog_clean_name` caps raw length before any regex, collapses whitespace, checks length and characters (after the permission check).
+- Labels (D11-15): `catalog_category_id` / `catalog_resource_type_id(tenant, name, may_create)` raise `category_unknown` / `resource_type_unknown` for branch-scoped callers; caps count referenced labels; `private.catalog_purge_orphans(tenant)` runs after every save/remove.
+- `my_catalog_access` also returns `service_labels_org`, `resource_labels_org`.
+- RPCs replaced: caps checked when an archived service / retired resource becomes live (m6); `branch_suspended` (D11-16); audit adds category, description, buffers, notes (m5); `remove_service`/`remove_resource` don't re-audit an already archived/retired row; retired→active is `resource.restored`; unique violations map to `*_name_taken`; array inputs capped (branches ≤ 200, types ≤ 20 raw / 5 distinct).
+
 ## App
 
 - `src/modules/catalog/`: `money.ts` (rupees ↔ paisa, string-based), `schema.ts` (Zod), `service.ts` (types, `blockedMinutes`, `isBookableAt`, `isResourceBookable`, stats, search; no framework imports), `repository.ts` (typed reads: `listServices`, `getService`, `listResources`, `listCatalogLabels`, `getCatalogAccess`, `listBranches`; user-scoped client injected), `actions.ts` (Server Actions: Zod → `getUser()` → tenant from verified membership → RPC), `errors.ts`, `csv.ts`.

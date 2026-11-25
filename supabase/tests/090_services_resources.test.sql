@@ -67,7 +67,7 @@ select is((select count(*)::int from public.audit_events where action = 'service
   1, 'AC-011-09: service.created audited with actor and tenant');
 insert into ids select 'consult', id, version from public.save_service('f2000000-0000-0000-0000-00000000000a', null,
   'Consultation', 'cosmetic', null, 30, 5, 0, 250000, 0, true, 'active',
-  array['f3000000-0000-0000-0000-0000000000a1']::uuid[], null, null);
+  array['f3000000-0000-0000-0000-0000000000a1']::uuid[], array['Chair'], null);
 select is((select row(deposit_paisa is null, category_id = (select category_id from public.services where id = (select id from ids where k = 'whitening')))::text
              from public.services where id = (select id from ids where k = 'consult')),
   '(t,t)', 'deposit 0 means none; categories reused ignoring case');
@@ -144,7 +144,7 @@ select throws_ok($$select public.save_resource('f2000000-0000-0000-0000-00000000
 -- Branch manager of X1: branch-scoped service management (D11-3) --------------------------------------
 select pg_temp.as_user('f1000000-0000-0000-0000-000000000002');
 insert into ids select 'mgr_svc', id, version from public.save_service('f2000000-0000-0000-0000-00000000000a', null,
-  'Fluoride Varnish', 'Treatments', null, 15, 0, 0, 150000, null, true, 'active', array['f3000000-0000-0000-0000-0000000000a1']::uuid[], null, null);
+  'Fluoride Varnish', 'Cosmetic', null, 15, 0, 0, 150000, null, true, 'active', array['f3000000-0000-0000-0000-0000000000a1']::uuid[], null, null);
 select ok((select id from ids where k = 'mgr_svc') is not null, 'D11-3: branch manager creates a service for their branch');
 select throws_ok($$select public.save_service('f2000000-0000-0000-0000-00000000000a', null, 'Other Branch', 'Cat', null, 30, 0, 0, 100, null, true, 'active', array['f3000000-0000-0000-0000-0000000000a2']::uuid[], null, null)$$,
   'P0001', 'branch_forbidden', 'D11-3: branch manager cannot offer a service at another branch');

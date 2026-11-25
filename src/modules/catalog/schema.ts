@@ -33,8 +33,20 @@ const singleLine = (min: number, max: number, label: string) =>
         .string()
         .min(min, `${label} must contain at least ${min} characters.`)
         .max(max, `${label} is too long (${max} characters at most).`)
-        // No control characters (the database stores plain text).
-        .regex(/^[^\p{Cc}]*$/u, `${label} contains characters that aren’t allowed.`),
+        // No control or invisible/bidi formatting characters (look-alike names; review m1).
+        .regex(/^[^\p{Cc}\p{Cf}]*$/u, `${label} contains characters that aren’t allowed.`),
+    );
+
+/** Multi-line text: line breaks and tabs allowed; other control and invisible characters are not. */
+const multiline = (max: number, label: string) =>
+  z
+    .string()
+    .max(max * 4)
+    .trim()
+    .max(max, `${label} is too long (${max} characters at most).`)
+    .regex(
+      /^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Cf}]*$/u,
+      `${label} contains characters that aren’t allowed.`,
     );
 
 const minutes = (min: number, max: number, label: string) =>
@@ -73,10 +85,7 @@ export const saveServiceSchema = z
     version: z.number().int().positive().nullable(),
     name: singleLine(2, SERVICE_LIMITS.nameMax, 'Service name'),
     category: singleLine(2, SERVICE_LIMITS.categoryMax, 'Category'),
-    description: z
-      .string()
-      .trim()
-      .max(SERVICE_LIMITS.descriptionMax, 'Description is too long (500 characters at most).'),
+    description: multiline(SERVICE_LIMITS.descriptionMax, 'Description'),
     durationMinutes: minutes(SERVICE_LIMITS.durationMin, SERVICE_LIMITS.durationMax, 'duration'),
     bufferBeforeMinutes: minutes(0, SERVICE_LIMITS.bufferMax, 'preparation buffer'),
     bufferAfterMinutes: minutes(0, SERVICE_LIMITS.bufferMax, 'cleanup buffer'),
@@ -106,7 +115,7 @@ export const saveResourceSchema = z.object({
     .min(1, 'Capacity must be at least 1.')
     .max(SERVICE_LIMITS.capacityMax, `Capacity can be at most ${SERVICE_LIMITS.capacityMax}.`),
   status: z.enum(RESOURCE_STATUSES),
-  notes: z.string().trim().max(SERVICE_LIMITS.notesMax, 'Notes are too long (500 characters at most).'),
+  notes: multiline(SERVICE_LIMITS.notesMax, 'Notes'),
 });
 export type SaveResourceInput = z.input<typeof saveResourceSchema>;
 

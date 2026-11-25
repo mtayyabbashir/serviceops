@@ -11,6 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - Service catalogue with categories, duration, preparation/cleanup buffers, PKR price and optional deposit (integer paisa), online-booking flag, branch offerings and required resource types.
   - Rooms, chairs and equipment per branch with capacity and active/maintenance/retired status; branch managers manage only their branch.
   - Audited database functions; referenced items are archived instead of deleted; synthetic catalogue for the three demo businesses.
+  - Review hardening: only business-wide admins add categories/resource types (unused ones are cleaned up), invisible/control characters refused, caps on restore, no new offerings at suspended branches, lakh-style amounts (1,50,000).
+
 - 2026-11-25 · **FEAT-007 Email platform (Wave 1)**:
   - Transactional outbox in the database: idempotent queueing, leased delivery that never sends twice, retries with backoff (1 m … 6 h), audited final failures, 180-day retention; template variables deleted once sent.
   - EmailService with Resend (HTTP API), Mailpit (local), console and fake providers; escaped system-notice and invitation templates.

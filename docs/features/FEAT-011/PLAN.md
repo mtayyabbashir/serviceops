@@ -7,5 +7,5 @@
 | 3    | `src/modules/catalog` (money, schema, service, repository, actions) + unit | done    |
 | 4    | Pages and components (port of `servicesPage`/`resourcesPage` and editors)  | done    |
 | 5    | E2E `catalog.spec.ts` (desktop + mobile, axe); full suite                  | done    |
-| 6    | Independent Stage 8 review and fixes                                       | pending |
+| 6    | Independent Stage 8 review and fixes                                       | done    |
 | 7    | PR, merge on green, staging migration                                      | pending |

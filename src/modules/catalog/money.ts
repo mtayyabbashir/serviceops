@@ -7,7 +7,7 @@
 export const MAX_PRICE_PAISA = 1_000_000_000;
 
 /**
- * Parses a rupee amount typed by a person ("2500", "2,500", "2500.5", "Rs 2,500.50") into paisa.
+ * Parses a rupee amount typed by a person ("2500", "2,500", "1,50,000", "2500.5", "Rs 2,500.50") into paisa.
  * At most two decimals; no negatives, exponents or other symbols. Returns null when invalid.
  * The string is parsed digit by digit, so there is no floating-point rounding.
  */
@@ -16,8 +16,9 @@ export function parseRupeesToPaisa(input: string): number | null {
     .trim()
     .replace(/^(rs\.?|pkr)\s*/i, '')
     .trim();
-  // Thousands separators are allowed only in their proper places (1,234,567 or 12,34,567 is refused).
-  const match = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  // Separators only in their proper places: international (1,234,567) or South Asian lakh/crore
+  // grouping (1,50,000 · 12,34,567 · 1,00,00,000). Anything else (1,2345 · 12,34) is refused.
+  const match = /^(\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d+)(?:\.(\d{1,2}))?$/.exec(text);
   if (!match) return null;
   const whole = match[1]!.replace(/,/g, '');
   const fraction = (match[2] ?? '').padEnd(2, '0');
