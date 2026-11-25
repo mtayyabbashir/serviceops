@@ -60,6 +60,7 @@ test.describe('FEAT-013 customers', () => {
 
     // Search by number finds it (AC-013-02)
     await page.getByLabel('Search name, number or email').fill(phone.shown);
+    await expect(page).toHaveURL(/q=0345/);
     await expect(directory.getByRole('row')).toHaveCount(2);
     await expect(directory).toContainText(name);
 
@@ -209,6 +210,7 @@ test.describe('FEAT-013 customers', () => {
     await expect(page.getByRole('button', { name: 'Export CSV' })).toHaveCount(0);
     const directory = page.getByRole('region', { name: 'Customer directory' });
     await page.getByLabel('Search name, number or email').fill('Saad Ahmed');
+    await expect(page).toHaveURL(/q=Saad/);
     await directory.getByRole('button', { name: 'View Saad Ahmed' }).click();
     const profile = page.getByRole('dialog', { name: 'Customer profile' });
     await expect(profile).toContainText('Prefers afternoon slots');
