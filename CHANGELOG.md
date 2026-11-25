@@ -12,6 +12,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - `/invite/[token]` accept page (nothing happens until Accept is pressed); new people get an account and set their name and password, existing accounts sign in first; expired, revoked, used and invalid links show neutral messages.
   - Delegation safety in the database (no escalation, Business Admin only by Business Admins, Branch Managers for their branch), rate limits, audit events, daily expiry.
 
+- 2026-11-25 · **FEAT-010 Business settings & branches (Wave 2)**:
+  - Business settings screen (ported from the prototype): business profile, default hours, slot size, cancellation and lead times, deposit, booking/reminder/notification policies, medical capacity and extended shifts.
+  - Branches screen: add, edit, suspend and reactivate branches; Branch Managers see their own branch (new `branch.view` permission).
+  - Audited database functions with strict validation (unknown keys refused, BR-WF-06, unique branch names, last active branch kept), business-wide authority, optimistic versions and rate limits.
+  - `getTenantSettings(tenantId)` typed reader for booking; seed settings for the three demo businesses and a Branch Manager persona.
+
+- 2026-11-25 · **FEAT-009 Activity & audit log viewer (Wave 1)**:
+  - Activity & audit screen (ported from the prototype) for `audit.view` holders: 50-event pages, filters (Asia/Karachi dates, type, outcome, person), search, readable labels and names, details dialog with masked values.
+  - Server-side CSV export of the current filter: permission-checked, rate-limited (10/hour), capped at 10,000 rows, formula-injection safe, and recorded as `audit.exported` in the same transaction.
 - 2026-11-25 · **FEAT-007 Email platform (Wave 1)**:
   - Transactional outbox in the database: idempotent queueing, leased delivery that never sends twice, retries with backoff (1 m … 6 h), audited final failures, 180-day retention; template variables deleted once sent.
   - EmailService with Resend (HTTP API), Mailpit (local), console and fake providers; escaped system-notice and invitation templates.

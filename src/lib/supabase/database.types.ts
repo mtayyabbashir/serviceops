@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"branches": {
                   Row: {
-                    "address": string | null,"city": string,"closes_at": string,"created_at": string,"id": string,"name": string,"opens_at": string,"phone": string | null,"status": string,"tenant_id": string,"time_zone": string,"updated_at": string
+                    "address": string | null,"city": string,"closes_at": string,"created_at": string,"id": string,"name": string,"opens_at": string,"phone": string | null,"status": string,"tenant_id": string,"time_zone": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city": string,"closes_at"?: string,"created_at"?: string,"id"?: string,"name": string,"opens_at"?: string,"phone"?: string | null,"status"?: string,"tenant_id": string,"time_zone"?: string,"updated_at"?: string
+                    "address"?: string | null,"city": string,"closes_at"?: string,"created_at"?: string,"id"?: string,"name": string,"opens_at"?: string,"phone"?: string | null,"status"?: string,"tenant_id": string,"time_zone"?: string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string,"closes_at"?: string,"created_at"?: string,"id"?: string,"name"?: string,"opens_at"?: string,"phone"?: string | null,"status"?: string,"tenant_id"?: string,"time_zone"?: string,"updated_at"?: string
+                    "address"?: string | null,"city"?: string,"closes_at"?: string,"created_at"?: string,"id"?: string,"name"?: string,"opens_at"?: string,"phone"?: string | null,"status"?: string,"tenant_id"?: string,"time_zone"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -303,14 +303,14 @@ isOneToOne: false
                   ]
                 },"tenants": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"currency": string,"id": string,"industry": string,"name": string,"name_normalized": string | null,"plan": string,"settings": NonNullable<Json>,"slug": string,"status": string,"time_zone": string,"updated_at": string
+                    "address": string | null,"contact_email": string | null,"contact_phone": string | null,"created_at": string,"created_by": string | null,"currency": string,"id": string,"industry": string,"name": string,"name_normalized": string | null,"plan": string,"settings": NonNullable<Json>,"settings_version": number,"slug": string,"status": string,"time_zone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"industry": string,"name": string,"name_normalized"?: never,"plan"?: string,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"time_zone"?: string,"updated_at"?: string
+                    "address"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"industry": string,"name": string,"name_normalized"?: never,"plan"?: string,"settings"?: NonNullable<Json>,"settings_version"?: number,"slug": string,"status"?: string,"time_zone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"industry"?: string,"name"?: string,"name_normalized"?: never,"plan"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"time_zone"?: string,"updated_at"?: string
+                    "address"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"industry"?: string,"name"?: string,"name_normalized"?: never,"plan"?: string,"settings"?: NonNullable<Json>,"settings_version"?: number,"slug"?: string,"status"?: string,"time_zone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -321,9 +321,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "accept_invitation":
-{ Args: { "p_token_hash": string,"p_user_id": string }; Returns: {
-              "membership_id": string,"result": string,"tenant_slug": string
+            "audit_actor_names":
+{ Args: { "p_tenant_id": string,"p_user_ids"?: (string)[] }; Returns: {
+              "display_name": string,"user_id": string
+            }[]
+                           },
+"audit_events_search":
+{ Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_after_id"?: number,"p_before_id"?: number,"p_from"?: string,"p_limit"?: number,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: {
+              "action": string,"actor_type": string,"actor_user_id": string,"id": number,"ip": unknown,"metadata": Json,"occurred_at": string,"outcome": string,"request_id": string,"resource_id": string,"resource_type": string
             }[]
                            },
 "bootstrap_platform_admin":
@@ -366,30 +371,17 @@ isOneToOne: false
 "email_webhook_rejected":
 { Args: { "p_reason": string }; Returns: boolean
                            },
-"expire_invitations":
-{ Args: Record<PropertyKey, never>; Returns: number
-                           },
-"invitable_roles":
-{ Args: { "p_tenant_id": string }; Returns: {
-              "branch_id": string,"branch_name": string,"role_id": string,"role_name": string,"scope": string
-            }[]
-                           },
-"invitation_configure":
-{ Args: { "p_app_origin": string,"p_ttl_hours": number }; Returns: undefined
-                           },
-"invitation_preview":
-{ Args: { "p_token_hash": string }; Returns: {
-              "account_state": string,"branch_name": string,"email": string,"expires_at": string,"invitation_id": string,"inviter_name": string,"role_name": string,"state": string,"tenant_name": string,"tenant_slug": string
-            }[]
-                           },
-"list_invitations":
-{ Args: { "p_tenant_id": string }; Returns: {
-              "accepted_at": string,"branch_id": string,"branch_name": string,"can_manage": boolean,"created_at": string,"delivery_status": string,"email": string,"expires_at": string,"first_name": string,"id": string,"invited_by_name": string,"last_name": string,"last_sent_at": string,"revoked_at": string,"role_id": string,"role_name": string,"send_count": number,"status": string
-            }[]
+"export_audit_events":
+{ Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_from"?: string,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: Json
                            },
 "my_assurance":
 { Args: { "p_tenant_id"?: string }; Returns: {
               "aal": string,"has_verified_factor": boolean,"mfa_setup_required": boolean
+            }[]
+                           },
+"my_branch_scope":
+{ Args: { "p_permission": string,"p_tenant_id": string }; Returns: {
+              "branch_ids": (string)[],"organization_wide": boolean
             }[]
                            },
 "my_grantable_permissions":
@@ -413,7 +405,10 @@ isOneToOne: false
                            },
 "platform_update_tenant":
 { Args: { "p_expected_updated_at": string,"p_plan": string,"p_reason": string,"p_status": string,"p_tenant_id": string }; Returns: {
-              "created_at": string,
+              "address": string | null,
+"contact_email": string | null,
+"contact_phone": string | null,
+"created_at": string,
 "created_by": string | null,
 "currency": string,
 "id": string,
@@ -422,6 +417,7 @@ isOneToOne: false
 "name_normalized": string | null,
 "plan": string,
 "settings": NonNullable<Json>,
+"settings_version": number,
 "slug": string,
 "status": string,
 "time_zone": string,
@@ -452,6 +448,9 @@ isOneToOne: false
 { Args: { "p_tenant_id": string }; Returns: {
               "assigned": number,"role_id": string
             }[]
+                           },
+"save_branch":
+{ Args: { "p_address": string,"p_branch_id": string,"p_city": string,"p_closes_at": string,"p_expected_version": number,"p_name": string,"p_opens_at": string,"p_phone": string,"p_status": string,"p_tenant_id": string }; Returns: string
                            },
 "save_custom_role":
 { Args: { "p_description": string,"p_expected_version": number,"p_name": string,"p_permissions": (string)[],"p_role_id": string,"p_scope": string,"p_tenant_id": string,"p_view_mode": string }; Returns: {
@@ -492,7 +491,10 @@ isOneToOne: false
         to: "roles"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"update_business_settings":
+{ Args: { "p_address": string,"p_contact_email": string,"p_contact_phone": string,"p_expected_version": number,"p_name": string,"p_settings": Json,"p_tenant_id": string }; Returns: number
+                           }
           }
           Enums: {
             [_ in never]: never

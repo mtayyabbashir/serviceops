@@ -51,7 +51,7 @@ select throws_ok($$select public.save_custom_role('e2000000-0000-0000-0000-00000
   'P0001', 'role_name_taken', 'm1: uniqueness compares normalised names');
 
 -- m8: grantable set ------------------------------------------------------------------------------------
-select ok((select count(*) from public.my_grantable_permissions('e2000000-0000-0000-0000-00000000000a')) = 45,
+select ok((select count(*) from public.my_grantable_permissions('e2000000-0000-0000-0000-00000000000a')) = (select count(*) from public.permissions),
   'm8: an organization-wide admin may grant every catalogue permission');
 
 -- m3: counts include every assignment row (same rule as the archive guard) -----------------------------
