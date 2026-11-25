@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import { parseServerEnv } from '@/lib/env/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { supabasePublicConfig } from '@/lib/supabase/config';
@@ -27,5 +28,25 @@ export function createEmailService(repository = createOutboxRepository()) {
     replyTo: env.EMAIL_REPLY_TO,
     recipientPolicy: parseAllowList(env.EMAIL_ALLOWED_RECIPIENTS),
     renderContext: { appUrl: NEXT_PUBLIC_APP_URL, supportEmail: env.EMAIL_REPLY_TO },
+  });
+}
+
+/**
+ * Attempts delivery right after the current response is sent (EMAIL_ARCHITECTURE §2: `after()` first,
+ * cron for the rest). Call from a Server Action or Route Handler after enqueueing. Failures are left
+ * to the outbox retry policy; nothing is thrown to the caller.
+ */
+export function deliverOutboxAfterResponse() {
+  after(async () => {
+    try {
+      await createEmailService().drainOutbox({ maxMessages: 5, timeBudgetMs: 15_000 });
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: 'email.outbox.after_error',
+          error: error instanceof Error ? error.name : 'unknown',
+        }),
+      );
+    }
   });
 }
