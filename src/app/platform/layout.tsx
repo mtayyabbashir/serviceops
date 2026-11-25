@@ -26,6 +26,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
       canSwitchBusiness={workspaces > 0}
       basePath="/platform"
       profileHref="/platform/security"
+      crumbRoot="Platform"
     >
       {children}
     </AppShell>

@@ -8,7 +8,7 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 | --------------------- | ------------------------------------------------------------------------------------ |
 | Phase                 | **Phase 3: implementation. Wave 0 and FEAT-002…004 merged to `main` and on staging** |
 | Last updated          | 2026-11-25                                                                           |
-| Current task          | FEAT-008 platform bootstrap & tenant provisioning (next)                             |
+| Current task          | FEAT-008a platform console: Stage 8 review, then PR and staging                      |
 | Next recommended task | FEAT-008 platform bootstrap and tenant provisioning, then FEAT-007 email (Resend)    |
 
 ## Phase checklist
@@ -39,7 +39,7 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 2. [x] FEAT-002 Database foundation migrations: tenants, branches, profiles, memberships, permissions, roles, audit, rate limits, RLS helpers + pgTAP
 3. [x] FEAT-003 Authentication: login, logout, recovery, account-state pages, `proxy.ts`, profile, change password, TOTP MFA
 4. [x] FEAT-004 Roles & permissions: catalogue seed, system roles, custom role CRUD (port of prototype screen), delegation RPCs
-5. [ ] FEAT-008 Platform admin bootstrap script + tenant provisioning wizard (ported)
+5. [~] FEAT-008a Platform admin bootstrap + platform console (in review); FEAT-008b onboarding wizard after FEAT-006 (D-14)
 6. [ ] FEAT-007 Email platform: provider interface, templates, outbox, worker, webhooks, Mailpit locally, Supabase SMTP config docs
 7. [ ] FEAT-006 Invitations: invite/resend/revoke, accept flows (new + existing user), expiry & reconciliation jobs
 8. [ ] FEAT-005 User management: members list, status changes, last-admin guard, role changes

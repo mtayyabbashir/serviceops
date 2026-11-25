@@ -49,6 +49,7 @@ export function AppShell({
   canSwitchBusiness = false,
   basePath,
   profileHref,
+  crumbRoot = 'Workspace',
   children,
 }: {
   tenant: ShellTenant;
@@ -61,6 +62,8 @@ export function AppShell({
   basePath?: string;
   /** Target of "My profile & security" in the user menu; defaults to `<basePath>/profile`. */
   profileHref?: string;
+  /** First breadcrumb segment ("Workspace" in businesses, "Platform" in the console). */
+  crumbRoot?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -176,7 +179,7 @@ export function AppShell({
               <Icon name="menu" />
             </button>
             <div className="breadcrumb">
-              Workspace <span className="crumb-line">/</span> <strong>{pageTitle}</strong>
+              {crumbRoot} <span className="crumb-line">/</span> <strong>{pageTitle}</strong>
             </div>
           </div>
           <div className="top-actions">

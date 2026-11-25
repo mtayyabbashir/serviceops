@@ -16,11 +16,18 @@ const ACTION_LABEL: Record<string, string> = {
   'role.updated': 'Custom role edited',
   'role.archived': 'Custom role archived',
   'role.restored': 'Custom role restored',
-  'auth.login.success': 'Signed in',
-  'auth.logout': 'Signed out',
-  'auth.password.changed': 'Password changed',
+  'access.role_change.denied': 'Role change refused',
+  'access.role_status.denied': 'Role archive/restore refused',
+  'auth.login': 'Sign-in',
+  'auth.logout': 'Sign-out',
+  'auth.mfa.enroll': 'Two-step verification turned on',
+  'auth.mfa.remove': 'Two-step verification removed',
+  'auth.mfa.verify': 'Second sign-in step',
+  'auth.password.change': 'Password changed',
   'auth.password.reset': 'Password reset',
-  'auth.mfa.enrolled': 'Two-step verification turned on',
+  'auth.password.recovery_requested': 'Password reset requested',
+  'auth.password.recovery_verified': 'Password reset link used',
+  'auth.email.change_verified': 'Email address changed',
 };
 
 function when(iso: string) {
