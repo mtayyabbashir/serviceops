@@ -119,14 +119,14 @@ isOneToOne: false
                   ]
                 },"invitations": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"branch_id": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"first_name": string | null,"id": string,"invited_by": string | null,"last_name": string | null,"last_sent_at": string,"last_sent_by": string | null,"membership_id": string | null,"personal_message": string | null,"revoked_at": string | null,"revoked_by": string | null,"role_id": string,"send_count": number,"status": string,"tenant_id": string,"token_hash": string,"updated_at": string
+                    "accepted_at": string | null,"accepted_by": string | null,"branch_id": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"first_name": string | null,"id": string,"invited_by": string | null,"issued_by_platform": boolean,"last_name": string | null,"last_sent_at": string,"last_sent_by": string | null,"membership_id": string | null,"personal_message": string | null,"revoked_at": string | null,"revoked_by": string | null,"role_id": string,"send_count": number,"status": string,"tenant_id": string,"token_hash": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email": string,"expired_at"?: string | null,"expires_at": string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"last_name"?: string | null,"last_sent_at"?: string,"last_sent_by"?: string | null,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id": string,"send_count"?: number,"status"?: string,"tenant_id": string,"token_hash": string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email": string,"expired_at"?: string | null,"expires_at": string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"issued_by_platform"?: boolean,"last_name"?: string | null,"last_sent_at"?: string,"last_sent_by"?: string | null,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id": string,"send_count"?: number,"status"?: string,"tenant_id": string,"token_hash": string,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email"?: string,"expired_at"?: string | null,"expires_at"?: string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"last_name"?: string | null,"last_sent_at"?: string,"last_sent_by"?: string | null,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id"?: string,"send_count"?: number,"status"?: string,"tenant_id"?: string,"token_hash"?: string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"email"?: string,"expired_at"?: string | null,"expires_at"?: string,"first_name"?: string | null,"id"?: string,"invited_by"?: string | null,"issued_by_platform"?: boolean,"last_name"?: string | null,"last_sent_at"?: string,"last_sent_by"?: string | null,"membership_id"?: string | null,"personal_message"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"role_id"?: string,"send_count"?: number,"status"?: string,"tenant_id"?: string,"token_hash"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -573,9 +573,12 @@ isOneToOne: false
               "can_access": boolean,"industry": string,"membership_status": string,"name": string,"plan": string,"slug": string,"tenant_id": string,"tenant_status": string
             }[]
                            },
+"platform_resend_owner_invitation":
+{ Args: { "p_tenant_id": string }; Returns: string
+                           },
 "platform_tenant_directory":
 { Args: Record<PropertyKey, never>; Returns: {
-              "branch_count": number,"created_at": string,"industry": string,"member_count": number,"name": string,"owners": Json,"plan": string,"slug": string,"status": string,"tenant_id": string,"updated_at": string
+              "branch_count": number,"created_at": string,"industry": string,"member_count": number,"name": string,"owner_invitation": Json,"owners": Json,"plan": string,"slug": string,"status": string,"tenant_id": string,"updated_at": string
             }[]
                            },
 "platform_update_tenant":
@@ -604,6 +607,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"provision_tenant":
+{ Args: { "p_address": string,"p_branch_name": string,"p_city": string,"p_closes_at": string,"p_contact_phone": string,"p_industry": string,"p_name": string,"p_opens_at": string,"p_owner_email": string,"p_owner_first_name": string,"p_owner_last_name": string,"p_plan": string,"p_request_id": string,"p_resource_type": string,"p_service_minutes": number,"p_service_name": string,"p_service_price_paisa": number }; Returns: {
+              "invitation_id": string,"result": string,"tenant_id": string,"tenant_slug": string
+            }[]
+                           },
 "rate_limit_count":
 { Args: { "p_key": string,"p_window_seconds": number }; Returns: number
                            },

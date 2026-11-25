@@ -78,7 +78,8 @@ select is(
         'my_platform_access', 'platform_tenant_directory', 'platform_update_tenant',  -- FEAT-008, reviewed: aal2 platform grant checked inside
         'my_catalog_access', 'save_service', 'remove_service', 'save_resource', 'remove_resource',  -- FEAT-011, reviewed: service.manage / resource.manage with branch scope checked inside
         'update_business_settings', 'save_branch', 'my_branch_scope',  -- FEAT-010, reviewed: settings.manage / branch.manage (business-wide) checked inside; my_branch_scope answers only about auth.uid()
-        'create_invitation', 'invitable_roles', 'list_invitations', 'resend_invitation', 'revoke_invitation'  -- FEAT-006, reviewed: user.invite / user.view + delegation checked inside
+        'create_invitation', 'invitable_roles', 'list_invitations', 'resend_invitation', 'revoke_invitation',  -- FEAT-006, reviewed: user.invite / user.view + delegation checked inside
+        'provision_tenant', 'platform_resend_owner_invitation'  -- FEAT-008b, reviewed: aal2 platform grant (is_platform_admin) checked inside
       ]::text[]))),
   null::text[],
   'no public function is executable by authenticated users unless listed as a reviewed RPC'
