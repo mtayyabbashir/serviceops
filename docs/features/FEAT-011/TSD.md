@@ -1,6 +1,6 @@
 # FEAT-011: Technical Specification
 
-## Database (migration `20261125190000_feat011_services_resources.sql`)
+## Database (migration `20261125193000_feat011_services_resources.sql`)
 
 | Table                           | Key columns and constraints                                                                                                                                                                                                                                                                                                             |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,7 +22,7 @@
   - `my_catalog_access(p_tenant_id) → (service_branch_ids, resource_branch_ids)`: answers only about the caller (UI convenience).
 - Error keys (SQLSTATE P0001): `forbidden`, `branch_forbidden`, `not_found`, `rate_limited`, `version_conflict`, `invalid_*`, `branches_required`, `*_name_taken`, `*_limit_reached` (mapped in `src/modules/catalog/errors.ts`).
 
-## Stage 8 review hardening (migration `20261125192130_feat011_review_hardening.sql`)
+## Stage 8 review hardening (migration `20261125193100_feat011_review_hardening.sql`)
 
 - `private.catalog_text_ok(text, multiline)` (immutable) + CHECK constraints on names, descriptions and notes: refuses C0/DEL controls (multi-line texts keep tab/LF/CR) and U+00AD, U+061C, U+180E, U+200B–200F, U+202A–202E, U+2060–206F, U+FEFF. `private.catalog_clean_name` caps raw length before any regex, collapses whitespace, checks length and characters (after the permission check).
 - Labels (D11-15): `catalog_category_id` / `catalog_resource_type_id(tenant, name, may_create)` raise `category_unknown` / `resource_type_unknown` for branch-scoped callers; caps count referenced labels; `private.catalog_purge_orphans(tenant)` runs after every save/remove.

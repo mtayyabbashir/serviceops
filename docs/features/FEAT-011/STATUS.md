@@ -5,7 +5,7 @@
 | Stage      | 8 complete (independent review findings fixed)                                                 |
 | Readiness  | Locally verified (not staging verified, not production ready)                                  |
 | Branch     | `feat/FEAT-011-services-resources`                                                             |
-| Migrations | `20261125190000_feat011_services_resources.sql`, `20261125192130_feat011_review_hardening.sql` |
+| Migrations | `20261125193000_feat011_services_resources.sql`, `20261125193100_feat011_review_hardening.sql` |
 
 ## Known limitations
 

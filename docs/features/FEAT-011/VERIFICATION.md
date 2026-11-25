@@ -20,7 +20,7 @@ Found during verification: resource-type names given in different cases were sto
 
 ## Stage 8
 
-Reviewer: an **independent reviewer subagent** (run by the coordinator, not by the implementing agent). **No blockers; 1 major, 8 minors, nits.** Fixes are in the forward migration `20261125192130_feat011_review_hardening.sql` plus app changes.
+Reviewer: an **independent reviewer subagent** (run by the coordinator, not by the implementing agent). **No blockers; 1 major, 8 minors, nits.** Fixes are in the forward migration `20261125193100_feat011_review_hardening.sql` plus app changes.
 
 | #    | Severity | Finding                                                                                                                                        | Disposition                                                                                                                                                                                                                             |
 | ---- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { queryLocal } from './db';
 import { PERSONA, openWorkspace } from './helpers';
 
-/** Gulberg Branch Manager seeded for FEAT-011 (supabase/seed.sql). */
-const BRANCH_MANAGER = 'branch.manager@elmwood.test';
+/** Gulberg Branch Manager seeded by FEAT-010 (supabase/seed.sql). */
+const BRANCH_MANAGER = 'manager@elmwood.test';
 const SERVICES = '/app/elmwood-dental/services';
 const RESOURCES = '/app/elmwood-dental/resources';
 const unique = (label: string, project: string) => `E2E ${label} ${project} ${Date.now() % 100000}`;
