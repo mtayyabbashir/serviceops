@@ -41,7 +41,7 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 4. [x] FEAT-004 Roles & permissions: catalogue seed, system roles, custom role CRUD (port of prototype screen), delegation RPCs
 5. [~] FEAT-008a Platform admin bootstrap + platform console (in review); FEAT-008b onboarding wizard after FEAT-006 (D-14)
 6. [~] FEAT-007 Email platform: provider interface, templates, outbox, worker, webhooks, Mailpit locally (locally verified on `feat/FEAT-007-email-platform`; Stage 8 review pending; Resend/SMTP setup needs D-08)
-7. [ ] FEAT-006 Invitations: invite/resend/revoke, accept flows (new + existing user), expiry & reconciliation jobs
+7. [~] FEAT-006 Invitations: invite/resend/revoke, accept flows (new + existing user), expiry job (locally verified on `feat/FEAT-006-invitations`; Stage 8 review pending; reconciliation job deferred)
 8. [ ] FEAT-005 User management: members list, status changes, last-admin guard, role changes
 9. [ ] FEAT-009 Audit viewer (port of Activity & audit)
 10. [ ] Security verification pass (cross-tenant suite, escalation, revocation, redirects), independent review

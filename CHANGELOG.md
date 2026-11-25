@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-006 Invitations & onboarding (Wave 1)**:
+  - Team & users page (ported from the prototype): Invite employee dialog limited to roles you may delegate, invitations list with email delivery status, resend and revoke, read-only member list.
+  - Invitation links valid 7 days, single use, stored only as a hash and generated in the database (no one, not even the inviter, sees the token); email queued with the invitation in one transaction.
+  - `/invite/[token]` accept page (nothing happens until Accept is pressed); new people get an account and set their name and password, existing accounts sign in first; expired, revoked, used and invalid links show neutral messages.
+  - Delegation safety in the database (no escalation, Business Admin only by Business Admins, Branch Managers for their branch), rate limits, audit events, daily expiry.
+
 - 2026-11-25 · **FEAT-007 Email platform (Wave 1)**:
   - Transactional outbox in the database: idempotent queueing, leased delivery that never sends twice, retries with backoff (1 m … 6 h), audited final failures, 180-day retention; template variables deleted once sent.
   - EmailService with Resend (HTTP API), Mailpit (local), console and fake providers; escaped system-notice and invitation templates.

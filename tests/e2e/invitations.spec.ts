@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { queryLocal } from './db';
 import { PASSWORD, PERSONA, signIn } from './helpers';
-import { waitForEmail } from './mailpit';
+import { clearMailbox, waitForEmail } from './mailpit';
 
 /**
  * FEAT-006 invitations end to end against the local stack: Team page → outbox → Mailpit → /invite/[token]
@@ -148,6 +148,8 @@ test.describe('FEAT-006 invitations', () => {
     page,
   }, info) => {
     const email = `invitee.existing.${info.project.name}@aura.test`;
+    // The address is reused across runs: drop earlier (now invalid) invitation emails first.
+    await clearMailbox(email);
     await openTeam(page);
     await invite(page, { email, first: 'Kiran', last: 'Abbas', role: 'Receptionist', branch: 'DHA Phase 5' });
     const path = await invitationPath(email);
