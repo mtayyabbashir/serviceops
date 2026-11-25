@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { requireWorkspace } from '@/modules/tenancy/context';
 import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 
@@ -9,13 +10,13 @@ const WAVES = [
     wave: 'Wave 0',
     title: 'Engineering foundation',
     detail: 'Design system, app shell, local database, quality gates',
-    status: 'in_progress',
+    status: 'completed',
   },
   {
     wave: 'Wave 1',
     title: 'Identity & access',
     detail: 'Login, invitations, users, roles, email, audit',
-    status: 'pending',
+    status: 'in_progress',
   },
   {
     wave: 'Wave 2',
@@ -31,18 +32,20 @@ const WAVES = [
   },
 ];
 
-export default function OverviewPage() {
+export default async function OverviewPage({ params }: { params: Promise<{ tenant: string }> }) {
+  const { tenant } = await params;
+  await requireWorkspace(tenant, `/app/${tenant}`);
   return (
     <>
       <PageHead
         title="Workspace foundation"
-        subtitle="Preview of the production application shell · no business data is connected yet"
+        subtitle="Signed in to the production application · business modules are connected in Wave 2"
       />
       <div className="alert-strip" role="note">
         <Icon name="alert" size={16} />
         <span>
-          Foundation preview. This workspace shows the approved design running on the production codebase.
-          Sign-in, real businesses and data arrive in Waves 1 and 2.
+          You are signed in to your real workspace and your menu reflects your role. Bookings, customers and
+          other business data arrive in Wave 2.
         </span>
       </div>
       <div className="grid four">

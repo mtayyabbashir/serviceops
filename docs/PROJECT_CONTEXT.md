@@ -27,13 +27,13 @@
 | Area           | State                                                                                                                                                                    |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Frontend       | Next.js 16 + TypeScript app shell with the prototype design system ported verbatim (Wave 0). The prototype v1.2 stays in [`prototype/`](../prototype/) as the reference. |
-| Backend        | Not yet (Wave 1 starts with the database foundation and auth)                                                                                                            |
-| Database       | Local Supabase via CLI + Docker; security baseline migration and pgTAP guard tests. No business schema yet.                                                              |
-| Authentication | **None**: a role switcher simulates identities                                                                                                                           |
-| Email          | **None**: WhatsApp confirmations are simulated log entries                                                                                                               |
-| Tests          | 19 unit, 14 E2E (+2 mobile-only skips on desktop), 4 pgTAP guards, prototype visual comparison; CI workflows written (not yet run on GitHub: no repository connected)    |
+| Backend        | Next.js Server Actions + PostgreSQL functions; sign-in, sessions, recovery, profile, MFA implemented (FEAT-003)                                                          |
+| Database       | Tenancy/identity foundation with branch-aware RLS, audit log, rate limiter (FEAT-002); local only, no remote project yet                                                 |
+| Authentication | Supabase Auth: invitation-only, httpOnly sessions, recovery, TOTP MFA, admin MFA gate (FEAT-003, locally verified)                                                       |
+| Email          | Supabase Auth emails via local Mailpit (recovery, password-changed). Resend not yet connected (FEAT-007)                                                                 |
+| Tests          | 73 unit, 111 pgTAP, 69 E2E against a real local stack; CI runs all of them on GitHub                                                                                     |
 | Hosting        | Vercel config (`bom1`, Mumbai) ready; not deployed (needs PO accounts)                                                                                                   |
-| Phase          | **Phase 3: Wave 0 complete (locally verified); next: Wave 1 / FEAT-002**                                                                                                 |
+| Phase          | **Phase 3: Wave 1 in progress** (FEAT-002 PR #2; FEAT-003 locally verified)                                                                                              |
 
 ## Confirmed technology choices (from the Product Owner)
 

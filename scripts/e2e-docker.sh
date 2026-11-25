@@ -13,7 +13,9 @@ IMAGE="mcr.microsoft.com/playwright:v1.63.0-noble"
 HOST_UID="$(id -u 2>/dev/null || echo 0)"
 HOST_GID="$(id -g 2>/dev/null || echo 0)"
 
-args=(--rm --ipc=host --init -v "$PWD":/work -w /work -e CI="${CI:-}" -e HOME=/tmp -e NEXT_TELEMETRY_DISABLED=1 -e npm_config_store_dir=/tmp/pnpm-store)
+# --network host: the app and tests reach the local Supabase stack on 127.0.0.1 (Linux; on Docker Desktop
+# enable host networking in settings).
+args=(--rm --ipc=host --init --network host -v "$PWD":/work -w /work -e CI="${CI:-}" -e HOME=/tmp -e NEXT_TELEMETRY_DISABLED=1 -e npm_config_store_dir=/tmp/pnpm-store)
 # Pass through an outbound proxy and its CA when the host uses one (corporate networks, sandboxes).
 for v in HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
   [ -n "${!v:-}" ] && args+=(-e "$v")

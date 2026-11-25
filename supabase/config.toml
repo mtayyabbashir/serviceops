@@ -233,7 +233,8 @@ enable_confirmations = true
 secure_password_change = true
 # If enabled, users will need to provide their current password to change their password, unless
 # they signed in with a one-time password, magic link, or recovery link.
-# require_current_password = true
+# ServiceOps: changing a password requires the current one (except right after recovery/OTP).
+require_current_password = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 # ServiceOps: at most one confirmation/recovery email per address per minute.
 max_frequency = "60s"
@@ -251,6 +252,16 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# ServiceOps templates (token-hash links for SSR; scanner-safe confirm step; docs/AUTHENTICATION.md §4).
+[auth.email.template.recovery]
+subject = "Reset your ServiceOps password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Your ServiceOps password was changed"
+content_path = "./supabase/templates/password_changed.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

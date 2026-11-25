@@ -18,19 +18,21 @@ Preview deployments **never** receive production credentials: Vercel env vars ar
 
 See [../.env.example](../.env.example). Summary:
 
-| Variable                               | Exposure                | Environments                   | Purpose                                                              |
-| -------------------------------------- | ----------------------- | ------------------------------ | -------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Public                  | all                            | Supabase project URL                                                 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS)  | all                            | Client/server user-scoped access                                     |
-| `NEXT_PUBLIC_APP_URL`                  | Public                  | all                            | Absolute links, redirects                                            |
-| `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests       | Privileged admin operations (see PERMISSIONS §Privileged operations) |
-| `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional) | Application email                                                    |
-| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                  | Webhook verification                                                 |
-| `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                            | Sender identity                                                      |
-| `EMAIL_PROVIDER`                       | Config                  | all                            | `resend` \| `mailpit` \| `console` \| `fake`                         |
-| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                       | Comma-separated patterns; empty = block all except Mailpit           |
-| `CRON_SECRET`                          | **Secret**              | staging, prod                  | Protects job routes (Vercel sends it as a Bearer token)              |
-| `INVITATION_TTL_HOURS`                 | Config                  | all                            | Default 168                                                          |
+| Variable                               | Exposure                | Environments                       | Purpose                                                                                      |
+| -------------------------------------- | ----------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Public                  | all                                | Supabase project URL                                                                         |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (safe with RLS)  | all                                | Client/server user-scoped access                                                             |
+| `NEXT_PUBLIC_APP_URL`                  | Public                  | all                                | Absolute links, redirects                                                                    |
+| `SUPABASE_SECRET_KEY`                  | **Secret, server-only** | all except CI unit tests           | Privileged admin operations (see PERMISSIONS §Privileged operations)                         |
+| `RESEND_API_KEY`                       | **Secret**              | staging, prod (local optional)     | Application email                                                                            |
+| `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                      | Webhook verification                                                                         |
+| `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                                | Sender identity                                                                              |
+| `EMAIL_PROVIDER`                       | Config                  | all                                | `resend` \| `mailpit` \| `console` \| `fake`                                                 |
+| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod                           | Comma-separated patterns; empty = block all except Mailpit                                   |
+| `CRON_SECRET`                          | **Secret**              | staging, prod                      | Protects job routes (Vercel sends it as a Bearer token)                                      |
+| `INVITATION_TTL_HOURS`                 | Config                  | all                                | Default 168                                                                                  |
+| `LOGIN_MAX_ATTEMPTS_PER_IP`            | Config                  | all                                | Sign-in attempts per IP per 15 min (default 100). The per-email limit is fixed at 5 failures |
+| `AUTH_HASH_PEPPER`                     | **Secret**              | staging, prod (required on Vercel) | Keyed hashing of emails in rate-limit keys and audit metadata                                |
 
 Supabase SMTP credentials are entered in the **Supabase dashboard** (Auth → SMTP), not in the app's environment. `DATABASE_URL` is not needed by the app (it uses the Supabase client); it is only used locally by the CLI.
 
@@ -47,7 +49,8 @@ cp .env.example .env.local   # from FEAT-002: fill local values from `pnpm db:st
 pnpm dev                     # http://localhost:3000
 pnpm check                   # format, lint, typecheck, unit tests
 pnpm test:db                 # pgTAP database tests (needs db:start)
-pnpm build && pnpm test:e2e:docker                  # Playwright in the CI image (renderer-consistent snapshots)
+pnpm env:local http://127.0.0.1:3100               # write .env.local from the running local stack
+pnpm build && E2E_DOCKER_REUSE_HOST=1 pnpm test:e2e:docker   # Playwright in the CI image, signing in as seeded personas
 pnpm test:e2e:docker --update-snapshots             # after an intentional visual change (review the diff)
 pnpm baseline:compare        # shell regions vs the prototype baseline
 pnpm db:stop
@@ -59,23 +62,43 @@ Notes:
 
 - `supabase migration new <name>` waits for SQL on standard input when no terminal is attached (e.g. in scripts or agents). Run it with `</dev/null`, then write the file.
 - Visual snapshots must be generated in the Playwright image (`test:e2e:docker`); snapshots from a desktop OS will differ in font rendering.
+- Local emails (password recovery, password-changed notices) are caught by **Mailpit** at http://localhost:54324; links point to the configured site URL (`http://localhost:3000`).
 - Local auth settings in `supabase/config.toml` mirror production intent: sign-ups disabled (invitation-only), 10-character passwords, 15-minute access tokens, email confirmations, secure password change, TOTP MFA enabled.
 
 ### Local test logins (synthetic seed, local stack only)
 
 All use the password `ServiceOps-local-1` (local-only; the seed never runs on staging or production). Emails use the reserved `.test` domain.
 
-| Email                      | Persona                                                            |
-| -------------------------- | ------------------------------------------------------------------ |
-| `platform@serviceops.test` | Platform admin (needs MFA/aal2 for platform access)                |
-| `owner@elmwood.test`       | Business Admin, Elmwood Dental Studio                              |
-| `reception@elmwood.test`   | Receptionist, Elmwood DHA Phase 5                                  |
-| `provider@elmwood.test`    | Service Provider, Elmwood DHA Phase 5                              |
-| `booking@elmwood.test`     | Mobile Booking Agent, Elmwood DHA Phase 5                          |
-| `suspended@elmwood.test`   | Suspended member of Elmwood                                        |
-| `owner@aura.test`          | Business Admin, Aura Skin & Wellness                               |
-| `multi@serviceops.test`    | Receptionist at Elmwood Gulberg **and** Cashier at Aura Johar Town |
-| `owner@momentum.test`      | Business Admin, Momentum Physio (trial)                            |
+| Email                                  | Persona                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `platform@serviceops.test`             | Platform admin (needs MFA/aal2 for platform access)                                               |
+| `owner@elmwood.test`                   | Business Admin, Elmwood Dental Studio                                                             |
+| `reception@elmwood.test`               | Receptionist, Elmwood DHA Phase 5                                                                 |
+| `provider@elmwood.test`                | Service Provider, Elmwood DHA Phase 5                                                             |
+| `booking@elmwood.test`                 | Mobile Booking Agent, Elmwood DHA Phase 5                                                         |
+| `suspended@elmwood.test`               | Suspended member of Elmwood                                                                       |
+| `owner@aura.test`                      | Business Admin, Aura Skin & Wellness                                                              |
+| `multi@serviceops.test`                | Receptionist at Elmwood Gulberg **and** Cashier at Aura Johar Town                                |
+| `owner@momentum.test`                  | Business Admin, Momentum Physio (trial)                                                           |
+| `recovery.*@elmwood.test` (4 accounts) | Receptionists reserved for automated password-recovery tests (their passwords change during runs) |
+
+## Staging (created 2026-11-25)
+
+| Item              | Value                                                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App               | https://serviceops-staging.vercel.app (Vercel project `serviceops-staging`, team `mtayyabbashir`, region `bom1`)                                                                       |
+| Database/Auth     | Supabase project `serviceops-staging` (ref `sfdpoymrhynufnighqcr`), Mumbai `ap-south-1`, Free plan                                                                                     |
+| Data              | Synthetic only: Elmwood Dental Studio, Aura Skin & Wellness, Momentum Physio (from the prototype)                                                                                      |
+| Logins            | The Product Owner's account (Business Admin, Elmwood). No published passwords; the staging seed is NOT `supabase/seed.sql` (that file refuses non-local databases)                     |
+| Auth settings     | Invitation-only, 10-character passwords, 15-minute tokens, current password required to change it, TOTP enabled, redirects only to `/auth/confirm`, admin MFA required (D-07 default)  |
+| Env vars (Vercel) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`, `SUPABASE_SECRET_KEY` (sensitive), `AUTH_HASH_PEPPER` (sensitive), `EMAIL_PROVIDER=console` |
+| Migrations        | Applied through the Supabase Management API and recorded in `supabase_migrations.schema_migrations` (compatible with `supabase db push`)                                               |
+| Deploys           | `pnpm deploy:staging` (`scripts/deploy-staging.sh`): deploys the committed HEAD from a clean export. Automatic deploys per push need the Vercel GitHub App on the repository           |
+
+Known staging limitations:
+
+- **Default Supabase email templates.** Free plan + built-in sender = 2 emails/hour. Our token-hash recovery link and code template can't be applied until custom SMTP (Resend, FEAT-007) is configured, so password-reset emails on staging use Supabase's default link and won't complete our reset flow yet. Use "change password" in the profile instead.
+- **Hobby plan.** The Vercel project is on the free Hobby plan: fine for evaluation, but not for commercial use (D-02).
 
 ## 4. Data separation rules
 

@@ -15,6 +15,7 @@ const serverSchema = z
     EMAIL_REPLY_TO: z.email().optional(),
     EMAIL_ALLOWED_RECIPIENTS: z.string().default(''),
     INVITATION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+    AUTH_HASH_PEPPER: z.string().min(32).optional(),
   })
   .superRefine((env, ctx) => {
     // In production nothing about email may be implicit: a silent fallback would misroute or drop mail.

@@ -11,4 +11,5 @@ description: Port a screen from the ServiceOps prototype (prototype/assets/app.j
 4. Add the states the prototype lacks: loading (skeleton), server error (toast + retry), empty, unauthorized.
 5. Keep desktop and 390 px mobile layouts; check labels, focus and contrast with axe.
 6. Add/refresh the Playwright visual test against `docs/baseline/screenshots/<viewport>-<role>-<page>.png`; explain intentional differences in the PR.
-7. Never edit files in `prototype/`.
+7. Every page under `/app/[tenant]` must call `requireWorkspace(slug, path)` itself (identity, membership, MFA challenge, D-07 set-up); layouts are skipped on client navigations. Server Actions that touch tenant data must do the same.
+8. Never edit files in `prototype/`.

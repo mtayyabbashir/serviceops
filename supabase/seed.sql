@@ -16,6 +16,10 @@ begin
 end;
 $$;
 
+-- Local development only: seeded admins have no authenticator, so the D-07 admin MFA requirement
+-- (default ON in every real environment) is switched off here. E2E tests switch it on to test it.
+update private.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';
+
 -- Tenants ----------------------------------------------------------------------------------------
 insert into public.tenants (id, slug, name, industry, plan, status, settings) values
   ('11111111-1111-4111-8111-111111111111', 'elmwood-dental', 'Elmwood Dental Studio', 'Dental Clinic', 'growth', 'active',
@@ -41,7 +45,17 @@ with people(id, email, first_name, last_name) as (values
   ('aaaaaaaa-0000-4000-8000-000000000006'::uuid, 'suspended@elmwood.test', 'Bilal', 'Ahmed'),
   ('aaaaaaaa-0000-4000-8000-000000000007'::uuid, 'owner@aura.test', 'Mariam', 'Siddiqui'),
   ('aaaaaaaa-0000-4000-8000-000000000008'::uuid, 'multi@serviceops.test', 'Zainab', 'Raza'),
-  ('aaaaaaaa-0000-4000-8000-000000000009'::uuid, 'owner@momentum.test', 'Ayesha', 'Khan')
+  ('aaaaaaaa-0000-4000-8000-000000000009'::uuid, 'owner@momentum.test', 'Ayesha', 'Khan'),
+  -- dedicated to automated password-recovery tests (their passwords change during test runs)
+  ('aaaaaaaa-0000-4000-8000-000000000010'::uuid, 'recovery.desktop@elmwood.test', 'Rida', 'Usman'),
+  ('aaaaaaaa-0000-4000-8000-000000000011'::uuid, 'recovery.mobile@elmwood.test', 'Omar', 'Farooq'),
+  ('aaaaaaaa-0000-4000-8000-000000000012'::uuid, 'recovery.code.desktop@elmwood.test', 'Hira', 'Nadeem'),
+  ('aaaaaaaa-0000-4000-8000-000000000013'::uuid, 'recovery.code.mobile@elmwood.test', 'Saad', 'Iqbal'),
+  -- dedicated to automated MFA and change-password tests (reset by the e2e global setup)
+  ('aaaaaaaa-0000-4000-8000-000000000014'::uuid, 'mfa.desktop@elmwood.test', 'Nida', 'Aslam'),
+  ('aaaaaaaa-0000-4000-8000-000000000015'::uuid, 'mfa.mobile@elmwood.test', 'Fahad', 'Mirza'),
+  ('aaaaaaaa-0000-4000-8000-000000000016'::uuid, 'password.desktop@elmwood.test', 'Areeba', 'Shah'),
+  ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'password.mobile@elmwood.test', 'Usman', 'Ali')
 ), new_users as (
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -67,7 +81,15 @@ update public.profiles p set first_name = v.first_name, last_name = v.last_name
     ('aaaaaaaa-0000-4000-8000-000000000006'::uuid, 'Bilal', 'Ahmed'),
     ('aaaaaaaa-0000-4000-8000-000000000007'::uuid, 'Mariam', 'Siddiqui'),
     ('aaaaaaaa-0000-4000-8000-000000000008'::uuid, 'Zainab', 'Raza'),
-    ('aaaaaaaa-0000-4000-8000-000000000009'::uuid, 'Ayesha', 'Khan')
+    ('aaaaaaaa-0000-4000-8000-000000000009'::uuid, 'Ayesha', 'Khan'),
+    ('aaaaaaaa-0000-4000-8000-000000000010'::uuid, 'Rida', 'Usman'),
+    ('aaaaaaaa-0000-4000-8000-000000000011'::uuid, 'Omar', 'Farooq'),
+    ('aaaaaaaa-0000-4000-8000-000000000012'::uuid, 'Hira', 'Nadeem'),
+    ('aaaaaaaa-0000-4000-8000-000000000013'::uuid, 'Saad', 'Iqbal'),
+    ('aaaaaaaa-0000-4000-8000-000000000014'::uuid, 'Nida', 'Aslam'),
+    ('aaaaaaaa-0000-4000-8000-000000000015'::uuid, 'Fahad', 'Mirza'),
+    ('aaaaaaaa-0000-4000-8000-000000000016'::uuid, 'Areeba', 'Shah'),
+    ('aaaaaaaa-0000-4000-8000-000000000017'::uuid, 'Usman', 'Ali')
   ) as v(id, first_name, last_name)
  where p.id = v.id;
 
@@ -83,7 +105,15 @@ insert into public.memberships (id, tenant_id, user_id, status, activated_at, su
   ('cccccccc-0000-4000-8000-000000000007', '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-0000-4000-8000-000000000007', 'active', now(), null, null),
   ('cccccccc-0000-4000-8000-000000000081', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000008', 'active', now(), null, null),
   ('cccccccc-0000-4000-8000-000000000082', '22222222-2222-4222-8222-222222222222', 'aaaaaaaa-0000-4000-8000-000000000008', 'active', now(), null, null),
-  ('cccccccc-0000-4000-8000-000000000009', '33333333-3333-4333-8333-333333333333', 'aaaaaaaa-0000-4000-8000-000000000009', 'active', now(), null, null);
+  ('cccccccc-0000-4000-8000-000000000009', '33333333-3333-4333-8333-333333333333', 'aaaaaaaa-0000-4000-8000-000000000009', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000010', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000010', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000011', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000011', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000012', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000012', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000013', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000013', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000014', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000014', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000015', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000015', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000016', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000016', 'active', now(), null, null),
+  ('cccccccc-0000-4000-8000-000000000017', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000017', 'active', now(), null, null);
 
 insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
 select m.tenant_id, m.id, r.id, x.branch_id::uuid
@@ -96,7 +126,15 @@ select m.tenant_id, m.id, r.id, x.branch_id::uuid
     ('cccccccc-0000-4000-8000-000000000007', 'business_admin', null),
     ('cccccccc-0000-4000-8000-000000000081', 'receptionist', '11111111-0000-4000-8000-0000000000b2'),
     ('cccccccc-0000-4000-8000-000000000082', 'cashier', '22222222-0000-4000-8000-0000000000b3'),
-    ('cccccccc-0000-4000-8000-000000000009', 'business_admin', null)
+    ('cccccccc-0000-4000-8000-000000000009', 'business_admin', null),
+    ('cccccccc-0000-4000-8000-000000000010', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000011', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000012', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000013', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000014', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000015', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000016', 'receptionist', '11111111-0000-4000-8000-0000000000b1'),
+    ('cccccccc-0000-4000-8000-000000000017', 'receptionist', '11111111-0000-4000-8000-0000000000b1')
   ) as x(membership_id, role_key, branch_id)
   join public.memberships m on m.id = x.membership_id::uuid
   join public.roles r on r.tenant_id is null and r.key = x.role_key;

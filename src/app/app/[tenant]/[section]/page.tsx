@@ -2,24 +2,35 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Card, EmptyState, PageHead } from '@/components/ui/primitives';
 import { WORKSPACE_NAVIGATION, filterNavigation, findNavItem } from '@/modules/access/navigation';
-import { previewContext } from '@/modules/preview/preview';
+import { requireWorkspace } from '@/modules/tenancy/context';
 
 type Params = Promise<{ tenant: string; section: string }>;
 
-function resolve(section: string) {
-  // Only sections the viewer may see resolve; everything else is a 404 (no information leak).
-  return findNavItem(filterNavigation(WORKSPACE_NAVIGATION, previewContext.permissions), section);
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const item = resolve((await params).section);
-  return { title: item?.title ?? 'Not found' };
+  const { section } = await params;
+  return { title: findNavItem(WORKSPACE_NAVIGATION, section)?.title ?? 'Not found' };
 }
 
-export default async function SectionPlaceholder({ params }: { params: Params }) {
-  const { section } = await params;
-  const item = resolve(section);
+export default async function SectionPage({ params }: { params: Params }) {
+  const { tenant, section } = await params;
+  const item = findNavItem(WORKSPACE_NAVIGATION, section);
   if (!item || item.id === '') notFound();
+  const workspace = await requireWorkspace(tenant, `/app/${tenant}/${section}`);
+  const allowed = findNavItem(filterNavigation(WORKSPACE_NAVIGATION, workspace.permissions), section);
+  if (!allowed) {
+    // FR-003-08: known section the person may not use.
+    return (
+      <>
+        <PageHead title="No access" subtitle={item.title} />
+        <Card title="You don’t have access to this page" subtitle="Your role doesn’t include this area">
+          <EmptyState
+            title="Access restricted"
+            description="If you need this area for your work, ask your business administrator to update your role."
+          />
+        </Card>
+      </>
+    );
+  }
   return (
     <>
       <PageHead title={item.title} subtitle={`Delivered in Wave ${item.wave} of the roadmap`} />
