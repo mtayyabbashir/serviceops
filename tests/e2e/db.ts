@@ -17,6 +17,16 @@ export async function queryLocal<T = Record<string, unknown>>(
   }
 }
 
+/** Opens a dedicated connection to the LOCAL test database (for tests that need two sessions). */
+export async function localClient(): Promise<Client> {
+  const url = process.env.E2E_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  if (!['127.0.0.1', 'localhost'].includes(new URL(url).hostname))
+    throw new Error('E2E_DB_URL must be local');
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  return client;
+}
+
 export async function activeSessionCount(email: string) {
   const rows = await queryLocal<{ n: string }>(
     'select count(*)::text as n from auth.sessions s join auth.users u on u.id = s.user_id where u.email = $1',

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_CRON_SECRET, E2E_WEBHOOK_SECRET } from './tests/e2e/email-secrets';
 
 const port = Number(process.env.E2E_PORT ?? 3100);
 
@@ -29,6 +30,12 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     // Many sign-ins come from one IP during a run; the per-email failure limit stays at its real value.
-    env: { LOGIN_MAX_ATTEMPTS_PER_IP: '100000' },
+    // Email (FEAT-007): local Mailpit delivery and local-only route secrets (tests/e2e/email-secrets.ts).
+    env: {
+      LOGIN_MAX_ATTEMPTS_PER_IP: '100000',
+      EMAIL_PROVIDER: 'mailpit',
+      CRON_SECRET: E2E_CRON_SECRET,
+      RESEND_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
+    },
   },
 });
