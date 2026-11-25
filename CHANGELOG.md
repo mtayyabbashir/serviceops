@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-012 Staff, rosters & leave (Wave 2)**:
+  - Rosters & leave screen (ported from the prototype): weekly roster grid with an edit-hours dialog, date-specific shifts and days off, leave requests with approve/reject/cancel, staff profiles (branches, colour, skills, bookable, linked team account).
+  - Database-enforced rules: branch opening hours, no overlapping shifts or leave, one date roster per person per date, no approving your own leave, branch-scoped managers; audited and rate-limited database functions.
+  - Availability building block (working windows in Asia/Karachi) in TypeScript and SQL for booking (FEAT-014).
+
 - 2026-11-25 · **FEAT-008a Platform admin bootstrap & console (Wave 1)**:
   - `pnpm bootstrap:platform-admin`: one-time, audited creation of the first platform admin (no passwords handled).
   - Platform console (ported from the prototype): overview, Business directory with owners, branches, team, plan and status.
