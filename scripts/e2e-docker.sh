@@ -17,7 +17,8 @@ HOST_GID="$(id -g 2>/dev/null || echo 0)"
 # enable host networking in settings).
 args=(--rm --ipc=host --init --network host -v "$PWD":/work -w /work -e CI="${CI:-}" -e HOME=/tmp -e NEXT_TELEMETRY_DISABLED=1 -e npm_config_store_dir=/tmp/pnpm-store)
 # Pass through an outbound proxy and its CA when the host uses one (corporate networks, sandboxes).
-for v in HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
+# Pass through the E2E target overrides (app port, local DB and Mailpit URLs) for parallel local stacks.
+for v in E2E_PORT E2E_DB_URL E2E_MAILPIT_URL HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
   [ -n "${!v:-}" ] && args+=(-e "$v")
 done
 if [ -n "${NODE_EXTRA_CA_CERTS:-}" ] && [ -f "$NODE_EXTRA_CA_CERTS" ]; then

@@ -32,6 +32,10 @@ export default async function globalSetup() {
     await client.query(
       "delete from public.roles where tenant_id is not null and name like 'E2E %' and not exists (select 1 from public.membership_roles mr where mr.role_id = roles.id)",
     );
+    // Branches created by the FEAT-010 tests (names start with "E2E "; never referenced by other rows),
+    // and the seeded Momentum branch the last-active-branch test tries to suspend.
+    await client.query("delete from public.branches where name like 'E2E %'");
+    await client.query("update public.branches set status = 'active' where name = 'Model Town'");
     await client.query(
       "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')) where email like 'password.%@elmwood.test' or email like 'mfa.%@elmwood.test'",
     );
