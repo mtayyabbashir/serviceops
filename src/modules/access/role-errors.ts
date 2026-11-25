@@ -15,7 +15,9 @@ const MESSAGES: Record<string, string> = {
   role_version_conflict: 'This role was changed by someone else. Reload and try again.',
   role_scope_locked: 'The access scope can’t change while people are assigned to this role.',
   role_limit_reached: 'Your business has reached the limit of 50 active custom roles. Archive one first.',
-  permission_not_delegable: 'You can only grant permissions you hold yourself at this scope.',
+  permission_not_delegable: 'You can only grant permissions you hold for the whole business.',
+  role_exceeds_your_access:
+    'This role includes permissions you don’t hold, so only someone with at least that access can change it.',
   role_in_use: 'This role is still assigned, so it can’t be archived. Reassign those people first.',
 };
 

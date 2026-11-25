@@ -36,6 +36,8 @@ interface Draft {
   scope: 'organization' | 'branch';
   viewMode: 'full' | 'mobile';
   permissions: Set<string>;
+  /** People assigned to the role being edited (scope is locked while > 0). */
+  assigned: number;
 }
 
 const SCOPE_LABEL = { branch: 'Assigned branch', organization: 'All business branches' } as const;
@@ -80,6 +82,8 @@ export function RolesManager({
   const archived = roles.filter((r) => !r.system && r.status === 'archived');
   const listed = [...custom, ...system, ...(showArchived ? archived : [])];
   const active = [...system, ...custom];
+  // Review M2: a role can be changed only by someone holding everything it contains.
+  const manageable = (r: RoleRow) => canManage && r.permissions.every((c) => mayGrant.has(c));
 
   function openEditor(role?: RoleRow, asTemplate = false) {
     setError(null);
@@ -92,6 +96,7 @@ export function RolesManager({
       viewMode: role?.viewMode ?? 'full',
       // A template keeps only what the editor may grant.
       permissions: new Set((role?.permissions ?? []).filter((c) => !asTemplate || mayGrant.has(c))),
+      assigned: role && !asTemplate ? role.assigned : 0,
     });
   }
 
@@ -104,7 +109,7 @@ export function RolesManager({
   }
 
   function submit() {
-    if (!draft) return;
+    if (!draft || pending || draft.permissions.size === 0 || selectedBlocked.length > 0) return;
     setError(null);
     startTransition(async () => {
       const result = await saveRole({
@@ -167,10 +172,10 @@ export function RolesManager({
           theme="blue"
         />
         <Stat
-          label="People with roles"
+          label="Role assignments"
           value={active.reduce((n, r) => n + r.assigned, 0)}
           icon="user"
-          detail="Role assignments"
+          detail="Across all active roles"
           theme="gold"
         />
         <Stat
@@ -214,7 +219,7 @@ export function RolesManager({
               <td>{r.assigned}</td>
               <td>
                 <div className="table-actions">
-                  {!r.system && r.status === 'active' && canManage ? (
+                  {!r.system && r.status === 'active' && manageable(r) ? (
                     <>
                       <Button
                         variant=""
@@ -227,15 +232,16 @@ export function RolesManager({
                       <button
                         type="button"
                         className="action-btn"
-                        title="Archive role"
+                        title={r.assigned > 0 ? 'Assigned roles can’t be archived' : 'Archive role'}
                         aria-label={`Archive ${r.name}`}
+                        disabled={pending || r.assigned > 0}
                         onClick={() => setArchiving(r)}
                       >
                         <Icon name="trash" size={14} />
                       </button>
                     </>
                   ) : null}
-                  {!r.system && r.status === 'archived' && canManage ? (
+                  {!r.system && r.status === 'archived' && manageable(r) ? (
                     <Button
                       variant="soft"
                       size="sm"
@@ -246,7 +252,7 @@ export function RolesManager({
                       Restore
                     </Button>
                   ) : null}
-                  {r.system || !canManage ? (
+                  {r.system || !manageable(r) ? (
                     <Button variant="" size="sm" onClick={() => setViewing(r)} aria-label={`View ${r.name}`}>
                       View
                     </Button>
@@ -319,8 +325,9 @@ export function RolesManager({
             only to the assigned branch. Built-in roles can’t be changed; use one as a template instead.
           </p>
           <div className="info-box">
-            You can only grant permissions you hold yourself. Every change is recorded in the audit log with
-            the permissions before and after.
+            You can only grant permissions you hold for the whole business, and only change roles that don’t
+            exceed your own access. Every change is recorded in the audit log with the permissions before and
+            after.
           </div>
         </Card>
         <Card title="Mobile-first roles" subtitle="For staff who only take bookings">
@@ -345,7 +352,8 @@ export function RolesManager({
               </Button>
               <Button
                 icon="check"
-                onClick={submit}
+                type="submit"
+                form="role-editor-form"
                 disabled={pending || draft.permissions.size === 0 || selectedBlocked.length > 0}
               >
                 {pending ? 'Saving…' : draft.roleId ? 'Save role' : 'Create role'}
@@ -385,6 +393,8 @@ export function RolesManager({
                   ['organization', SCOPE_LABEL.organization],
                 ]}
                 value={draft.scope}
+                disabled={draft.assigned > 0}
+                hint={draft.assigned > 0 ? 'Locked while people are assigned to this role' : undefined}
                 onChange={(e) => setDraft({ ...draft, scope: e.target.value as Draft['scope'] })}
               />
               <Field

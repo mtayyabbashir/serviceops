@@ -231,6 +231,9 @@ isOneToOne: false
               "aal": string,"has_verified_factor": boolean,"mfa_setup_required": boolean
             }[]
                            },
+"my_grantable_permissions":
+{ Args: { "p_tenant_id": string }; Returns: string[]
+                           },
 "my_permissions":
 { Args: { "p_tenant_id": string }; Returns: string[]
                            },

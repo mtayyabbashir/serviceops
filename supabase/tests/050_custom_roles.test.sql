@@ -1,7 +1,7 @@
 -- FEAT-004: custom role RPCs (save_custom_role, set_custom_role_status, role_assignment_counts).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(42);
 
 -- Fixtures: business X (admin, branch manager, receptionist, delegator), business Y (admin) ------------
 insert into auth.users (id, email, aud, role) values
@@ -128,27 +128,41 @@ select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000
 select throws_ok($$select public.set_custom_role_status((select id from ids where k = 'spare'), 'archived', 3)$$,
   'P0001', 'forbidden', 'AC-004-07: another business''s admin cannot archive the role');
 
--- Delegation (AC-004-02): a delegator holds role.manage only through a branch-scoped custom role ----------
+-- Delegation (AC-004-02, review M1/M2) ---------------------------------------------------------------
+-- "Branch Delegator" gives role.manage and payment.refund for ONE branch; "Org Delegator" gives role.manage
+-- business-wide but no refunds.
 select pg_temp.as_user('d1000000-0000-0000-0000-000000000001');
-insert into ids select 'delegator', id from public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Delegator', null, 'branch', 'full',
+insert into ids select 'branch_delegator', id from public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Branch Delegator', null, 'branch', 'full',
+  array['role.manage', 'role.view', 'appointment.view', 'payment.refund'], null);
+insert into ids select 'org_delegator', id from public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Org Delegator', null, 'organization', 'full',
   array['role.manage', 'role.view', 'appointment.view', 'appointment.create'], null);
 insert into ids select 'refunds', id from public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Refund Desk', null, 'branch', 'full',
   array['payment.refund', 'appointment.view'], null);
 reset role;
 insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
-select 'd2000000-0000-0000-0000-00000000000a', 'd4000000-0000-0000-0000-000000000004', id, 'd3000000-0000-0000-0000-0000000000a1' from ids where k = 'delegator';
+select 'd2000000-0000-0000-0000-00000000000a', 'd4000000-0000-0000-0000-000000000004', id, 'd3000000-0000-0000-0000-0000000000a1' from ids where k = 'branch_delegator';
 set local role authenticated;
 select pg_temp.as_user('d1000000-0000-0000-0000-000000000004');
-select lives_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Booker', null, 'branch', 'full', array['appointment.create'], null)$$,
-  'delegation: permissions the editor holds can be granted');
-select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Refunder', null, 'branch', 'full', array['payment.refund'], null)$$,
+select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Booker', null, 'branch', 'full', array['appointment.view'], null)$$,
+  'P0001', 'forbidden', 'M1: role.manage held for one branch does not allow managing the business''s roles');
+reset role;
+insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
+select 'd2000000-0000-0000-0000-00000000000a', 'd4000000-0000-0000-0000-000000000004', id, null from ids where k = 'org_delegator';
+set local role authenticated;
+select lives_ok($$insert into ids select 'booker', id from public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Booker', null, 'branch', 'full', array['appointment.create'], null)$$,
+  'delegation: permissions the editor holds business-wide can be granted');
+select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Refunder', null, 'organization', 'full', array['customer.export'], null)$$,
   'P0001', 'permission_not_delegable', 'AC-004-02: a permission the editor lacks cannot be granted');
-select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Wide Booker', null, 'organization', 'full', array['appointment.create'], null)$$,
-  'P0001', 'permission_not_delegable', 'delegation: a branch-only permission cannot become business-wide');
-select lives_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', (select id from ids where k = 'refunds'), 'Refund Desk', 'Renamed only', 'branch', 'full', array['payment.refund', 'appointment.view'], 1)$$,
-  'delegation: existing permissions the editor lacks may stay when editing other fields');
-select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', (select id from ids where k = 'refunds'), 'Refund Desk', null, 'branch', 'full', array['payment.refund', 'customer.export'], 2)$$,
-  'P0001', 'permission_not_delegable', 'AC-004-02: adding a permission the editor lacks is refused on update');
+select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', (select id from ids where k = 'booker'), 'Booker', null, 'branch', 'full', array['appointment.create', 'payment.refund'], 1)$$,
+  'P0001', 'permission_not_delegable', 'M1: a permission held only for one branch cannot be granted, even in a branch role');
+select lives_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', null, 'Wide Booker', null, 'organization', 'full', array['appointment.create'], null)$$,
+  'delegation: business-wide permissions can go into an organization-wide role');
+select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', (select id from ids where k = 'refunds'), 'Harmless Name', null, 'branch', 'full', array['payment.refund', 'appointment.view'], 1)$$,
+  'P0001', 'role_exceeds_your_access', 'M2: a role holding more than the editor cannot be renamed or edited');
+select throws_ok($$select public.save_custom_role('d2000000-0000-0000-0000-00000000000a', (select id from ids where k = 'refunds'), 'Refund Desk', null, 'branch', 'full', array['appointment.view'], 1)$$,
+  'P0001', 'role_exceeds_your_access', 'M2: permissions the editor lacks cannot be stripped from a role');
+select throws_ok($$select public.set_custom_role_status((select id from ids where k = 'refunds'), 'archived', 1)$$,
+  'P0001', 'role_exceeds_your_access', 'M2: a role holding more than the editor cannot be archived');
 
 -- D-07: role.manage is high-privilege, so it needs aal2 while admin MFA is required (AC-004-08) -----
 reset role;

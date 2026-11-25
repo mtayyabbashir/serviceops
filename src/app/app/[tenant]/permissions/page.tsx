@@ -26,24 +26,33 @@ export default async function PermissionsPage({ params }: { params: Promise<{ te
   }
 
   const supabase = await createSupabaseServerClient();
-  const [rolesRes, grantsRes, catalogueRes, countsRes] = await Promise.all([
+  const [rolesRes, catalogueRes, countsRes, grantableRes] = await Promise.all([
     supabase
       .from('roles')
       .select('id, tenant_id, key, name, description, scope, view_mode, status, version')
       .or(`tenant_id.is.null,tenant_id.eq.${workspace.tenant.id}`)
       .order('tenant_id', { ascending: true, nullsFirst: true })
       .order('name'),
-    supabase.from('role_permissions').select('role_id, permission_code'),
     supabase
       .from('permissions')
       .select('code, module, description, is_high_privilege')
       .order('module')
       .order('code'),
     supabase.rpc('role_assignment_counts', { p_tenant_id: workspace.tenant.id }),
+    supabase.rpc('my_grantable_permissions', { p_tenant_id: workspace.tenant.id }),
   ]);
-  if (rolesRes.error || grantsRes.error || catalogueRes.error || countsRes.error) {
+  if (rolesRes.error || catalogueRes.error || countsRes.error || grantableRes.error) {
     throw new Error('Could not load roles');
   }
+  const grantsRes = await supabase
+    .from('role_permissions')
+    .select('role_id, permission_code')
+    .in(
+      'role_id',
+      rolesRes.data.map((r) => r.id),
+    );
+  if (grantsRes.error) throw new Error('Could not load roles');
+  const grantable = grantableRes.data ?? [];
 
   const grants = new Map<string, string[]>();
   for (const g of grantsRes.data)
@@ -74,8 +83,8 @@ export default async function PermissionsPage({ params }: { params: Promise<{ te
       tenant={tenant}
       roles={roles}
       catalogue={catalogue}
-      canManage={workspace.permissions.has('role.manage')}
-      grantable={[...workspace.permissions]}
+      canManage={grantable.includes('role.manage')}
+      grantable={grantable}
     />
   );
 }

@@ -2,9 +2,26 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { consumeAttempt } from '@/modules/identity/security-events';
 import { getWorkspace } from '@/modules/tenancy/context';
+import { recordAccessDenied } from './audit';
 import { PERMISSIONS } from './permissions';
 import { roleErrorMessage } from './role-errors';
+import { normalizeRoleName } from './role-name';
+
+/** Role writes per user per hour, counted BEFORE each attempt (refusals count too: review m2). */
+const ROLE_WRITES_PER_HOUR = 60;
+const DENIALS = new Set(['forbidden', 'permission_not_delegable', 'role_exceeds_your_access']);
+
+async function guardAttempt(userId: string): Promise<string | null> {
+  try {
+    if (!(await consumeAttempt(`role:attempt:${userId}`, ROLE_WRITES_PER_HOUR, 3600)))
+      return roleErrorMessage('rate_limited');
+    return null;
+  } catch {
+    return 'Role changes are temporarily unavailable. Please try again shortly.';
+  }
+}
 
 const slug = z.string().regex(/^[a-z0-9-]{2,63}$/);
 const uuid = z.uuid();
@@ -15,9 +32,18 @@ const saveRoleSchema = z.object({
   version: z.number().int().positive().nullable(),
   name: z
     .string()
-    .trim()
-    .min(3, 'Role name must contain at least 3 characters.')
-    .max(60, 'Role name is too long.'),
+    .max(200)
+    .transform((v, ctx) => {
+      const name = normalizeRoleName(v);
+      if (name === null) {
+        ctx.addIssue({ code: 'custom', message: 'Role name contains characters that aren’t allowed.' });
+        return z.NEVER;
+      }
+      return name;
+    })
+    .pipe(
+      z.string().min(3, 'Role name must contain at least 3 characters.').max(60, 'Role name is too long.'),
+    ),
   description: z.string().trim().max(300, 'Description is too long (300 characters at most).'),
   scope: z.enum(['branch', 'organization']),
   viewMode: z.enum(['full', 'mobile']),
@@ -50,6 +76,8 @@ export async function saveRole(input: unknown): Promise<RoleActionResult> {
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: 'Your session has expired. Please sign in again.' };
+  const limited = await guardAttempt(auth.user.id);
+  if (limited) return { ok: false, error: limited };
   const workspace = await getWorkspace(v.tenant);
   if (!workspace) return { ok: false, error: roleErrorMessage('forbidden') };
 
@@ -63,7 +91,14 @@ export async function saveRole(input: unknown): Promise<RoleActionResult> {
     p_permissions: v.permissions,
     p_expected_version: v.version as number,
   });
-  if (error) return { ok: false, error: roleErrorMessage(error.message, error.details) };
+  if (error) {
+    if (DENIALS.has(error.message))
+      await recordAccessDenied('access.role_change.denied', auth.user.id, workspace.tenant.id, {
+        reason: error.message,
+        role_id: v.roleId,
+      });
+    return { ok: false, error: roleErrorMessage(error.message, error.details) };
+  }
   revalidatePath(`/app/${v.tenant}/permissions`);
   return { ok: true };
 }
@@ -76,6 +111,8 @@ export async function setRoleStatus(input: unknown): Promise<RoleActionResult> {
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, error: 'Your session has expired. Please sign in again.' };
+  const limited = await guardAttempt(auth.user.id);
+  if (limited) return { ok: false, error: limited };
   const workspace = await getWorkspace(v.tenant);
   if (!workspace) return { ok: false, error: roleErrorMessage('forbidden') };
 
@@ -84,7 +121,15 @@ export async function setRoleStatus(input: unknown): Promise<RoleActionResult> {
     p_status: v.status,
     p_expected_version: v.version,
   });
-  if (error) return { ok: false, error: roleErrorMessage(error.message, error.details) };
+  if (error) {
+    if (DENIALS.has(error.message))
+      await recordAccessDenied('access.role_status.denied', auth.user.id, workspace.tenant.id, {
+        reason: error.message,
+        role_id: v.roleId,
+        status: v.status,
+      });
+    return { ok: false, error: roleErrorMessage(error.message, error.details) };
+  }
   revalidatePath(`/app/${v.tenant}/permissions`);
   return { ok: true };
 }

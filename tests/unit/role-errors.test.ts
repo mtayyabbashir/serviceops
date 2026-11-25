@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { roleErrorMessage } from '@/modules/access/role-errors';
 
-const migration = readFileSync('supabase/migrations/20261125132214_feat004_custom_roles.sql', 'utf8');
+const migration = [
+  'supabase/migrations/20261125132214_feat004_custom_roles.sql',
+  'supabase/migrations/20261125134303_feat004_review_hardening.sql',
+]
+  .map((f) => readFileSync(f, 'utf8'))
+  .join('\n');
 const raisedKeys = [...new Set([...migration.matchAll(/raise exception '([a-z_]+)'/g)].map((m) => m[1]!))];
 
 describe('role RPC error messages (FEAT-004)', () => {
@@ -22,5 +27,15 @@ describe('role RPC error messages (FEAT-004)', () => {
     expect(roleErrorMessage('duplicate key value violates unique constraint "x"')).toBe(
       'Couldn’t save the role. Please try again.',
     );
+  });
+});
+
+describe('role name normalisation mirrors the database (review m1)', () => {
+  it('collapses Unicode spaces and refuses invisible characters', async () => {
+    const { normalizeRoleName } = await import('@/modules/access/role-name');
+    expect(normalizeRoleName('  Front   Desk　Lead ')).toBe('Front Desk Lead');
+    expect(normalizeRoleName('Business Admin​')).toBeNull();
+    expect(normalizeRoleName('Business Admin\t')).toBeNull();
+    expect(normalizeRoleName('Receptionist')).toBe('Receptionist');
   });
 });
