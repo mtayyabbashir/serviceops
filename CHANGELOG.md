@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - EmailService with Resend (HTTP API), Mailpit (local), console and fake providers; escaped system-notice and invitation templates.
   - Worker route for Vercel Cron (secret-protected, daily on Hobby) and a Resend webhook route with Svix signature checks, replay protection, delivery status and a suppression list.
   - Recipient allow-list that fails closed, so staging can't email real people.
+  - Review hardening: no resend outside the provider's idempotency window, webhook/worker race closed, tenant-aware idempotency, column-level read access, explicit allow-all switch, erasure function.
 
 - 2026-11-25 · **FEAT-008a Platform admin bootstrap & console (Wave 1)**:
   - `pnpm bootstrap:platform-admin`: one-time, audited creation of the first platform admin (no passwords handled).

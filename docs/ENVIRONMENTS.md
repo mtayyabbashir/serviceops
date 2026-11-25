@@ -28,7 +28,8 @@ See [../.env.example](../.env.example). Summary:
 | `RESEND_WEBHOOK_SECRET`                | **Secret**              | staging, prod                      | `whsec_…` secret verifying `/api/webhooks/resend` (not set = 503)                            |
 | `EMAIL_FROM`, `EMAIL_REPLY_TO`         | Config                  | all                                | Sender identity                                                                              |
 | `EMAIL_PROVIDER`                       | Config                  | all                                | `resend` \| `mailpit` \| `console` \| `fake`                                                 |
-| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | all (`*` only in production)       | For `resend`: addresses or `*@domain`; empty = nobody, `*` = everyone (FEAT-007 D7-5)        |
+| `EMAIL_ALLOWED_RECIPIENTS`             | Config                  | non-prod (and prod if wanted)      | For `resend`: addresses or `*@domain`; empty = nobody (worker refuses to run); `*` refused   |
+| `EMAIL_ALLOW_ALL_RECIPIENTS`           | Config                  | production only                    | `true` = send to anyone (FEAT-007 D7-16); default `false`                                    |
 | `MAILPIT_URL`                          | Config                  | local                              | Mailpit HTTP API for `EMAIL_PROVIDER=mailpit`; default `http://127.0.0.1:54324`              |
 | `CRON_SECRET`                          | **Secret**              | staging, prod                      | 32+ chars; Bearer token Vercel Cron sends to `/api/jobs/email-outbox` (not set = 401)        |
 | `INVITATION_TTL_HOURS`                 | Config                  | all                                | Default 168                                                                                  |
@@ -73,6 +74,7 @@ Notes:
 
 - `supabase migration new <name>` waits for SQL on standard input when no terminal is attached (e.g. in scripts or agents). Run it with `</dev/null`, then write the file.
 - Visual snapshots must be generated in the Playwright image (`test:e2e:docker`); snapshots from a desktop OS will differ in font rendering.
+- E2E: Playwright starts `next start` on port 3100 with `EMAIL_PROVIDER=mailpit` and local-only `CRON_SECRET`/`RESEND_WEBHOOK_SECRET` (`tests/e2e/email-secrets.ts`). Outside CI it reuses a server already listening on 3100 (`reuseExistingServer`), and that server won't have these values, so stop anything on 3100 before a run.
 - Local emails (password recovery, password-changed notices, and application emails sent by the outbox with `EMAIL_PROVIDER=mailpit`) are caught by **Mailpit** at http://localhost:54324; links point to the configured site URL (`http://localhost:3000`).
 - Local auth settings in `supabase/config.toml` mirror production intent: sign-ups disabled (invitation-only), 10-character passwords, 15-minute access tokens, email confirmations, secure password change, TOTP MFA enabled.
 

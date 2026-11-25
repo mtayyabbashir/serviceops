@@ -9,5 +9,5 @@
 | 5    | Unit tests (43); mutation check (escaping disabled → 4 failures)                       | done    |
 | 6    | E2E `email.spec.ts` (Mailpit delivery, invitation, webhooks, SKIP LOCKED)              | done    |
 | 7    | Docs, traceability, changelog; branch pushed                                           | done    |
-| 8    | Independent review (Stage 8) and fixes                                                 | pending |
+| 8    | Independent review (Stage 8) and fixes (`…_feat007_review_hardening.sql`, pgTAP 085)   | done    |
 | 9    | PR, merge on green, staging migration; Resend domain/key/webhook (Product Owner, D-08) | pending |
