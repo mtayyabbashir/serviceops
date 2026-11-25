@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-004 Roles & permissions (Wave 1)**:
+  - Roles & permissions screen (ported from the prototype): role directory, permission matrix, built-in role viewer, "use as template".
+  - Create, edit, archive and restore custom roles through audited database functions.
+  - Delegation safety: only permissions the editor holds (organization-wide roles need organization-wide grants), reserved built-in names, no high-privilege permissions in mobile roles, optimistic versioning, 50-role cap, rate limit.
+
+- 2026-11-25 · CI: gitleaks allow-list for two exact synthetic test values.
+
 - 2026-11-25 · **FEAT-003 Authentication (Wave 1)**:
   - Login and logout with httpOnly sessions, a nonce CSP and safe redirects.
   - Rate-limited, audited sign-in.
