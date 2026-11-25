@@ -227,6 +227,8 @@ button.role-trigger {
 }
 .auth-card .form-grid .field {
   margin-bottom: 0;
+}
+
 /* FEAT-009 activity & audit: key/value details in the event dialog. */
 .audit-details {
   margin: 0;
