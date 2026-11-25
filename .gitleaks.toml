@@ -5,6 +5,7 @@ useDefault = true
 [allowlist]
 description = "Synthetic fixtures and public prototype data"
 paths = ['''prototype/''', '''docs/baseline/''', '''pnpm-lock\.yaml''', '''\.next/''', '''node_modules/''', '''test-results/''', '''\.env\.local''', '''supabase/\.temp/''']
-# Exact synthetic test values (fake wrong password, fake token hash) that appear in branch history.
-regexes = ['''^definitely-wrong-1$''', '''^a1b2c3d4e5f6a7b8c9d0$''']
+# Exact synthetic test values (fake wrong password, fake token hash) that appear in branch history, and
+# the PUBLIC Svix documentation test vector (secret + signature) used by tests/unit/email.test.ts (FEAT-007).
+regexes = ['''^definitely-wrong-1$''', '''^a1b2c3d4e5f6a7b8c9d0$''', '''^whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw$''', '''^(v1,)?g0hM9SsE\+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=$''']
 regexTarget = "secret"
