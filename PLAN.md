@@ -4,12 +4,12 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 
 ## Current status
 
-| Field                 | Value                                                                                           |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| Phase                 | **Phase 3: implementation. Wave 0, FEAT-002 and FEAT-003 merged to `main`; FEAT-004 in review** |
-| Last updated          | 2026-11-25                                                                                      |
-| Current task          | FEAT-004 Roles & permissions: Stage 8 independent review, then PR and staging                   |
-| Next recommended task | FEAT-008 platform bootstrap and tenant provisioning, then FEAT-007 email (Resend)               |
+| Field                 | Value                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| Phase                 | **Phase 3: implementation. Wave 0 and FEAT-002…004 merged to `main` and on staging** |
+| Last updated          | 2026-11-25                                                                           |
+| Current task          | FEAT-008 platform bootstrap & tenant provisioning (next)                             |
+| Next recommended task | FEAT-008 platform bootstrap and tenant provisioning, then FEAT-007 email (Resend)    |
 
 ## Phase checklist
 
@@ -38,7 +38,7 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 1. [x] FEAT-001 Next.js shell + ported design system + components; local Supabase via CLI/Docker; CI (quality, db, e2e, gitleaks, codeql); visual-regression harness
 2. [x] FEAT-002 Database foundation migrations: tenants, branches, profiles, memberships, permissions, roles, audit, rate limits, RLS helpers + pgTAP
 3. [x] FEAT-003 Authentication: login, logout, recovery, account-state pages, `proxy.ts`, profile, change password, TOTP MFA
-4. [~] FEAT-004 Roles & permissions: catalogue seed, system roles, custom role CRUD (port of prototype screen), delegation RPCs
+4. [x] FEAT-004 Roles & permissions: catalogue seed, system roles, custom role CRUD (port of prototype screen), delegation RPCs
 5. [ ] FEAT-008 Platform admin bootstrap script + tenant provisioning wizard (ported)
 6. [ ] FEAT-007 Email platform: provider interface, templates, outbox, worker, webhooks, Mailpit locally, Supabase SMTP config docs
 7. [ ] FEAT-006 Invitations: invite/resend/revoke, accept flows (new + existing user), expiry & reconciliation jobs

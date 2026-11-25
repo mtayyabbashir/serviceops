@@ -32,3 +32,10 @@ Reviewer: a separate reviewer agent, given the code and specs but not my conclus
 | m8   | Minor    | UI offered choices the server refuses; scope/archive enabled on assigned roles                                                                                                                              | Fixed: editor uses `my_grantable_permissions`; scope locked and Archive disabled while assigned; Edit hidden for roles exceeding your access                   |
 | m9   | Minor    | Coverage gaps                                                                                                                                                                                               | Added: M1/M2, restore/archive by non-managers, aal1 with a factor, rate limit, audit function limits                                                           |
 | Nits | —        | Unneeded grants on private helpers; audit lacked description/versions; Enter bypassed disabled checks; stat label; fetch scope; docs drift                                                                  | Fixed. Zod/SQL length counting difference (UTF-16 vs code points) accepted: Zod is stricter                                                                    |
+
+## Staging (2026-11-25, after merge of PR #9)
+
+- Both migrations applied through the Management API and recorded in `supabase_migrations.schema_migrations` (10 recorded).
+- Checks on staging: 0 public tables without RLS; 0 functions executable by `anon`; authenticated RPCs are exactly the reviewed list (`my_assurance`, `my_grantable_permissions`, `my_permissions`, `my_workspaces`, `role_assignment_counts`, `save_custom_role`, `set_custom_role_status`); `admin_mfa_required` = true.
+- App deployed from `b6e52f2` (Vercel state READY). Signed-out request to `/app/elmwood-dental/permissions` → 307 to `/login?next=…`.
+- Not done: a signed-in walkthrough on staging (the only staging account belongs to the Product Owner and must enrol two-step verification first).
