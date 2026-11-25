@@ -156,6 +156,9 @@ Sensitive writes (`memberships`, `membership_roles`, `invitations`, `roles`, `au
 | --------------------------- | -------------------------------------------------------- |
 | Audit events                | 2 years, then archive or delete                          |
 | Email messages / events     | 180 days (metadata only; bodies are not stored)          |
+| Email suppressions          | While active; lifted ones 180 days after lifting         |
 | Expired/revoked invitations | 90 days after final status, then token hash nulled       |
 | Rate-limit rows             | 24 hours                                                 |
 | Deactivated memberships     | Kept for audit; profile PII erasable on verified request |
+
+Email privacy (FEAT-007 D7-18): `email_messages.recipient_email` is kept with the message for 180 days; template variables (which can hold links) are deleted once a message is sent or finally fails. `email_suppressions` keeps the plain address while the suppression is active, because it records a complaint (an objection to further mail) or an address that bounced; lifted suppressions are purged after 180 days. On a verified erasure request an operator runs `public.email_erase_address(email, keep_suppression)` (service role, audited): it deletes that address's messages and their events, and keeps the suppression unless told otherwise.
