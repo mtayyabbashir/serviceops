@@ -163,3 +163,5 @@ Sensitive writes (`memberships`, `membership_roles`, `invitations`, `roles`, `au
 
 Email privacy (FEAT-007 D7-18): `email_messages.recipient_email` is kept with the message for 180 days; template variables (which can hold links) are deleted once a message is sent or finally fails. `email_suppressions` keeps the plain address while the suppression is active, because it records a complaint (an objection to further mail) or an address that bounced; lifted suppressions are purged after 180 days. On a verified erasure request an operator runs `public.email_erase_address(email, keep_suppression)` (service role, audited): it deletes that address's messages and their events, and keeps the suppression unless told otherwise.
 | Customers | Kept while the business is active; archived, not deleted; erased on verified request by anonymisation (`anonymise_customer`, FEAT-013 D13-4) |
+
+Erasure (customers, email addresses) removes the data from live rows only. Old row versions disappear after vacuum; WAL archives and backups keep them until they expire under the backup retention (Supabase: 7 days on Pro, PITR window if enabled). Erasure requests must mention this delay.

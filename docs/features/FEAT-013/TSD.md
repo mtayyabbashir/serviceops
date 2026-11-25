@@ -1,6 +1,6 @@
 # FEAT-013: Technical Specification
 
-- **Migration** `20261125190805_feat013_customers.sql` (forward-only; adds `pg_trgm`).
+- **Migrations** `20261125190805_feat013_customers.sql` (adds `pg_trgm`) and `20261125224100_feat013_review_hardening.sql` (Stage 8: exact-number search, first-four-digit masks, export as one jsonb, minimal audited duplicate answers, invisible-character and notes checks, advisory lock per number, stricter phone normalisation). Where this TSD says prefix search, last-four masks or a row set from `export_customers`, the hardening migration supersedes it.
 - **Table `public.customers`** columns:
   - `tenant_id` (FK tenants), `full_name` (2–120, no control characters), `name_normalized` (generated).
   - `phone_e164` (`^\+92[1-9][0-9]{8,9}$`; null only when anonymised), `email` (citext).
