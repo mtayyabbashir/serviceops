@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-011 Services & resources (Wave 2)**:
+  - Services & pricing and Rooms & resources screens (ported from the prototype) with search, CSV export and editors.
+  - Service catalogue with categories, duration, preparation/cleanup buffers, PKR price and optional deposit (integer paisa), online-booking flag, branch offerings and required resource types.
+  - Rooms, chairs and equipment per branch with capacity and active/maintenance/retired status; branch managers manage only their branch.
+  - Audited database functions; referenced items are archived instead of deleted; synthetic catalogue for the three demo businesses.
+  - Review hardening: only business-wide admins add categories/resource types (unused ones are cleaned up), invisible/control characters refused, caps on restore, no new offerings at suspended branches, lakh-style amounts (1,50,000).
+
 - 2026-11-25 · **FEAT-010 Business settings & branches (Wave 2)**:
   - Business settings screen (ported from the prototype): business profile, default hours, slot size, cancellation and lead times, deposit, booking/reminder/notification policies, medical capacity and extended shifts.
   - Branches screen: add, edit, suspend and reactivate branches; Branch Managers see their own branch (new `branch.view` permission).
