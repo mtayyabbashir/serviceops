@@ -81,7 +81,7 @@ API key and webhook secret only in server env vars (never `NEXT_PUBLIC_`); SMTP 
 
 ## 8. Domain and deliverability (Product Owner action, after approval)
 
-Use a dedicated subdomain, e.g. `notify.<yourdomain>` (placeholder until the domain is confirmed). From `ServiceOps <no-reply@notify.<yourdomain>>`, reply-to a monitored support mailbox. Resend shows the SPF (MX + TXT on a `send.` sub-subdomain) and DKIM (TXT) records to add; add DMARC `p=none` with reporting first, then tighten to `quarantine` after 2–4 weeks of clean reports. Using a subdomain avoids touching the root domain's existing mail records. **No DNS changes will be made without your approval**, and email is not production-ready until the domain shows _Verified_ in Resend and a test send to a real inbox passes SPF/DKIM/DMARC.
+Provisional (D-08): domain `btapinc.com`. Use the dedicated subdomain `notify.btapinc.com`. From `ServiceOps <no-reply@notify.btapinc.com>`, reply-to `info@btapinc.com` (monitored mailbox). Resend shows the SPF (MX + TXT on a `send.` sub-subdomain) and DKIM (TXT) records to add; add DMARC `p=none` with reporting first, then tighten to `quarantine` after 2–4 weeks of clean reports. Using a subdomain avoids touching the root domain's existing mail records. **No DNS changes will be made without your approval**, and email is not production-ready until the domain shows _Verified_ in Resend and a test send to a real inbox passes SPF/DKIM/DMARC.
 
 ## 9. Testing
 
