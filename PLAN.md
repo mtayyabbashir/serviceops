@@ -43,7 +43,7 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 6. [~] FEAT-007 Email platform: provider interface, templates, outbox, worker, webhooks, Mailpit locally (locally verified on `feat/FEAT-007-email-platform`; Stage 8 review pending; Resend/SMTP setup needs D-08)
 7. [ ] FEAT-006 Invitations: invite/resend/revoke, accept flows (new + existing user), expiry & reconciliation jobs
 8. [ ] FEAT-005 User management: members list, status changes, last-admin guard, role changes
-9. [ ] FEAT-009 Audit viewer (port of Activity & audit)
+9. [ ] FEAT-009 Audit viewer (port of Activity & audit): locally verified on `feat/FEAT-009-audit-viewer`, independent review findings fixed
 10. [ ] Security verification pass (cross-tenant suite, escalation, revocation, redirects), independent review
 11. [x] Staging setup: Supabase staging + Vercel (https://serviceops-staging.vercel.app); Resend keys pending (FEAT-007)
 12. [ ] Wave 2 business modules, one feature at a time (FEAT-010 … FEAT-018)

@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-009 Activity & audit log viewer (Wave 1)**:
+  - Activity & audit screen (ported from the prototype) for `audit.view` holders: 50-event pages, filters (Asia/Karachi dates, type, outcome, person), search, readable labels and names, details dialog with masked values.
+  - Server-side CSV export of the current filter: permission-checked, rate-limited (10/hour), capped at 10,000 rows, formula-injection safe, and recorded as `audit.exported` in the same transaction.
 - 2026-11-25 · **FEAT-007 Email platform (Wave 1)**:
   - Transactional outbox in the database: idempotent queueing, leased delivery that never sends twice, retries with backoff (1 m … 6 h), audited final failures, 180-day retention; template variables deleted once sent.
   - EmailService with Resend (HTTP API), Mailpit (local), console and fake providers; escaped system-notice and invitation templates.
