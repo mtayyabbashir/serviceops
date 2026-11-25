@@ -10,6 +10,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - Rosters & leave screen (ported from the prototype): weekly roster grid with an edit-hours dialog, date-specific shifts and days off, leave requests with approve/reject/cancel, staff profiles (branches, colour, skills, bookable, linked team account).
   - Database-enforced rules: branch opening hours, no overlapping shifts or leave, one date roster per person per date, no approving your own leave, branch-scoped managers; audited and rate-limited database functions.
   - Availability building block (working windows in Asia/Karachi) in TypeScript and SQL for booking (FEAT-014).
+- 2026-11-25 · **FEAT-006 Invitations & onboarding (Wave 1)**:
+  - Team & users page (ported from the prototype): Invite employee dialog limited to roles you may delegate, invitations list with email delivery status, resend and revoke, read-only member list.
+  - Invitation links valid 7 days, single use, stored only as a hash and generated in the database (no one, not even the inviter, sees the token); email queued with the invitation in one transaction.
+  - `/invite/[token]` accept page (nothing happens until Accept is pressed); new people get an account and set their name and password, existing accounts sign in first; expired, revoked, used and invalid links show neutral messages.
+  - Delegation safety in the database (no escalation, Business Admin only by Business Admins, Branch Managers for their branch), rate limits, audit events, daily expiry.
+- 2026-11-25 · **FEAT-011 Services & resources (Wave 2)**:
+  - Services & pricing and Rooms & resources screens (ported from the prototype) with search, CSV export and editors.
+  - Service catalogue with categories, duration, preparation/cleanup buffers, PKR price and optional deposit (integer paisa), online-booking flag, branch offerings and required resource types.
+  - Rooms, chairs and equipment per branch with capacity and active/maintenance/retired status; branch managers manage only their branch.
+  - Audited database functions; referenced items are archived instead of deleted; synthetic catalogue for the three demo businesses.
+  - Review hardening: only business-wide admins add categories/resource types (unused ones are cleaned up), invisible/control characters refused, caps on restore, no new offerings at suspended branches, lakh-style amounts (1,50,000).
 
 - 2026-11-25 · **FEAT-010 Business settings & branches (Wave 2)**:
   - Business settings screen (ported from the prototype): business profile, default hours, slot size, cancellation and lead times, deposit, booking/reminder/notification policies, medical capacity and extended shifts.

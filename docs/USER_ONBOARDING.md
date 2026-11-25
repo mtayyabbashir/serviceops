@@ -1,4 +1,6 @@
-# User Invitation & Onboarding (FEAT-006), proposed
+# User Invitation & Onboarding (FEAT-006), implemented
+
+> Implemented by FEAT-006 (see [features/FEAT-006](features/FEAT-006/REQUIREMENT.md), decisions D6-1..21). Where this page and the implementation differ, the notes below describe the implementation.
 
 Invitation-only onboarding for staff and business owners. The design rationale is in [decisions/ADR-0004-invitation-mechanism.md](decisions/ADR-0004-invitation-mechanism.md).
 
@@ -40,37 +42,38 @@ sequenceDiagram
   actor Invitee
   participant AC as /invite/[token]
   participant AUTH as Supabase Auth (admin, server-only)
-  Admin->>SA: form (name, email, role, branch, message) + idempotency key
-  SA->>SA: getUser(), aal check, Zod, rate limit (20/h per inviter, 100/day per tenant)
-  SA->>DB: create_invitation(...)
+  Admin->>SA: form (name, email, role, branch, message)
+  SA->>SA: getUser(), Zod, attempt limit; invitation_configure(origin, TTL) as service_role
+  SA->>DB: create_invitation(...) as the inviter (aal checked in the DB; 20/h per inviter, 100/day per tenant)
   DB->>DB: has_permission('user.invite'), role delegable, branch in scope,<br/>not active member, no other pending (unique index)
-  DB->>DB: insert invitation(token_hash, expires_at = now()+7d), audit, outbox row
-  DB-->>SA: invitation id (raw token returned once, in memory only)
-  SA->>OB: enqueue "invitation" email (link contains raw token)
+  DB->>DB: token generated here; insert invitation(token_hash, expires_at = now()+TTL ≤ 7d), audit,<br/>outbox row with the link (same transaction; the token is never returned)
+  DB-->>SA: result + invitation id (refusals returned and audited)
+  SA->>OB: deliver after the response (after()), daily worker as fallback
   OB->>R: send (Idempotency-Key = email_message.id)
   R-->>Invitee: branded invitation email
   Invitee->>AC: GET link (scanners may also GET: no side effects)
   AC-->>Invitee: org, role, inviter, masked email, [Accept]
   Invitee->>AC: POST Accept
   alt No account for this email
-    AC->>AUTH: generateLink(type 'invite', email) then verifyOtp(token_hash)
+    AC->>AUTH: admin.createUser(email confirmed, no password), generateLink('magiclink') then verifyOtp
     AUTH-->>AC: session cookies for the invited email
-    AC->>DB: accept_invitation(token) as that user
+    AC->>DB: accept_invitation(token_hash, user_id) as service_role
     AC-->>Invitee: /onboarding/password (set name + password)
   else Account exists
     AC-->>Invitee: sign in as <masked email> (returns here after login)
     Invitee->>AC: POST Accept (signed in)
-    AC->>DB: accept_invitation(token)
+    AC->>DB: accept_invitation(token_hash, user_id) as service_role (after getUser() and the MFA step)
   end
-  DB->>DB: lock invitation, check pending, not expired, auth email = invitation email,<br/>insert/reactivate membership + role from the invitation row, mark accepted, audit
+  DB->>DB: lock invitation, check pending, not expired, auth email = invitation email,<br/>sender still allowed to delegate this role/branch, insert membership + role from the invitation row,<br/>mark accepted, audit
   AC-->>Invitee: redirect /app/[tenant] (role's landing page; mobile roles → Quick booking)
 ```
 
 Notes:
 
 - Role, tenant and branch come **only from the invitation row**, never from the URL or form. URL tampering is therefore impossible by construction.
-- `accept_invitation` matches `auth.jwt()->>'email'` against the invitation email (case-insensitive). A different signed-in account gets _"This invitation was sent to j•••@example.com. Sign out and continue."_
-- Whether the admin `generateLink` endpoint works with public email sign-ups disabled must be **verified in implementation** (expected: admin endpoints are unaffected). The fallback is `auth.admin.createUser({ email, email_confirm: true })` followed by a magic-link exchange.
+- `accept_invitation` is a **service-role** function: the server passes the token hash and the id of the Auth user it verified (`getUser()` for an existing session, or the account it just created). The function compares that user's confirmed email in `auth.users` with the invitation email. A different signed-in account is refused before that, with _"This invitation was sent to j•••@example.com … Sign out and continue."_
+- At acceptance the delegation rule is evaluated again for the person who sent the current link (`last_sent_by`); if they were demoted or left, the invitation is refused (`inviter_no_longer_authorised`) until someone entitled resends it.
+- Verified in implementation: admin `createUser` + `generateLink('magiclink')` + `verifyOtp` work with public sign-ups disabled. An account without a password or authenticator (an interrupted earlier acceptance) gets the same one-time session; any other existing account must sign in.
 - Accepting creates a membership for the **new** tenant without touching the user's password or other memberships.
 
 ## 4. Invitation lifecycle
@@ -102,12 +105,12 @@ Auth, database and email do not share a transaction, so the design makes each st
 | Email provider down                              | Invitation committed; outbox retries with backoff (1 m, 5 m, 30 m, 2 h, 6 h); after max attempts → `failed`, admin sees "Delivery failed – Resend"                            |
 | Hard bounce / complaint                          | Webhook marks delivery `bounced`/`complained`, address added to `email_suppressions`; further sends blocked until an admin corrects it                                        |
 | Auth user created but `accept_invitation` failed | Idempotent: the user can retry Accept (same token is still pending); a reconciliation job lists auth users created by invitations without a membership after 24 h, for review |
-| Membership exists but suspended/deactivated      | Invitation acceptance **reactivates** only if the inviter had `user.manage`; otherwise creation is refused with "User exists, use Reactivate"                                 |
+| Membership exists but suspended/deactivated      | Not reactivated by an invitation (D6-8): inviting is refused (`member_inactive`, "Reactivate them instead") and acceptance is refused; reactivation is FEAT-005               |
 | Never silently succeed                           | The UI shows _Sent_, _Delivered_, _Delayed_, _Bounced_, _Failed_ from real events only                                                                                        |
 
 ## 6. Security controls (summary; full analysis in [THREAT_MODEL.md](THREAT_MODEL.md))
 
-256-bit random token, SHA-256 hashed at rest, single-use, 7-day expiry · token never logged (request logging strips `/invite/*` paths; `Referrer-Policy: no-referrer` on invite pages; no analytics on auth routes) · GET has no side effects (scanner-safe) · rate limits on create/resend/accept (accept: 10/15 min per IP) · role delegation check in the database · cross-tenant invitations impossible (tenant from membership check) · audit events `invitation.created|resent|revoked|accepted|expired|accept_denied`.
+256-bit random token, SHA-256 hashed at rest, single-use, 7-day expiry · token never logged by the application (`Referrer-Policy: no-referrer` on the invite, onboarding and login pages; no analytics on auth routes). **Hosting access logs (Vercel) may record `/invite/<token>` paths**; the app can't filter them. Mitigation: single-use token, expiry ≤ 7 days, rotation on resend, revocation, and log access limited to the Vercel team · GET has no side effects (scanner-safe) · rate limits on create/resend/accept (accept: 10/15 min per IP) · role delegation check in the database · cross-tenant invitations impossible (tenant from membership check) · audit events `invitation.created|resent|revoked|accepted|expired|accept_denied`.
 
 ## 7. Business owner onboarding (platform)
 

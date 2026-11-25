@@ -40,6 +40,9 @@ export default async function globalSetup() {
     await client.query(
       "delete from public.roles where tenant_id is not null and name like 'E2E %' and not exists (select 1 from public.membership_roles mr where mr.role_id = roles.id)",
     );
+    // Catalogue rows left behind by an interrupted FEAT-011 run (names start with "E2E ").
+    await client.query("delete from public.services where name like 'E2E %'");
+    await client.query("delete from public.resources where name like 'E2E %'");
     // Branches created by the FEAT-010 tests (names start with "E2E "; never referenced by other rows),
     // and the seeded Momentum branch the last-active-branch test tries to suspend.
     await client.query("delete from public.branches where name like 'E2E %'");
@@ -57,6 +60,16 @@ export default async function globalSetup() {
     await client.query(
       "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')) where email like 'password.%@elmwood.test' or email like 'mfa.%@elmwood.test'",
     );
+    // FEAT-006: invitations, accounts and memberships created by the invitation tests. New invitees use
+    // e2e.invitee.*@elmwood.test; the dedicated existing accounts (invitee.existing.*@aura.test) lose the
+    // Elmwood membership they gained by accepting.
+    await client.query(
+      "delete from public.memberships where tenant_id = '11111111-1111-4111-8111-111111111111' and user_id in (select id from auth.users where email like 'invitee.existing.%@aura.test')",
+    );
+    await client.query(
+      "delete from public.invitations where email like 'e2e.invitee.%' or email like 'invitee.existing.%'",
+    );
+    await client.query("delete from auth.users where email like 'e2e.invitee.%@elmwood.test'");
   } finally {
     await client.end().catch(() => {});
   }

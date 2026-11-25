@@ -83,7 +83,8 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         label: 'Services & pricing',
         title: 'Service catalog',
         icon: 'layers',
-        anyOf: ['service.manage'],
+        // D11-1: front-desk staff read the price list (read-only); service.manage edits it.
+        anyOf: ['service.manage', 'appointment.view'],
         wave: 2,
       },
       {
@@ -109,7 +110,8 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         label: 'Rooms & resources',
         title: 'Rooms & resources',
         icon: 'box',
-        anyOf: ['resource.manage'],
+        // D11-1: front-desk staff see their branch's rooms (read-only); resource.manage edits them.
+        anyOf: ['resource.manage', 'appointment.view'],
         wave: 2,
       },
       {
