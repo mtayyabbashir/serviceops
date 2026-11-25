@@ -9,6 +9,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'roles', label: 'Roles & permissions', prefixes: ['role.'] },
   { id: 'team', label: 'Team & invitations', prefixes: ['member.', 'membership.', 'invitation.', 'user.'] },
   { id: 'settings', label: 'Settings', prefixes: ['settings.', 'tenant.', 'branch.'] },
+  { id: 'email', label: 'Email delivery', prefixes: ['email.'] },
   { id: 'platform', label: 'Platform', prefixes: ['platform.', 'system.'] },
   { id: 'audit', label: 'Audit log', prefixes: ['audit.'] },
 ] as const;
@@ -36,6 +37,10 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'access.role_status.denied': 'Role archive/restore refused',
   'access.platform_tenant.denied': 'Platform change to a business refused',
   'access.audit_export.denied': 'Audit log export refused',
+  // Email (FEAT-007)
+  'email.delivery.failed': 'Email could not be delivered',
+  'email.webhook.rejected': 'Email provider notification rejected',
+  'email.address.erased': 'Email address erased (privacy request)',
   // Roles & permissions (FEAT-004)
   'role.created': 'Created a role',
   'role.updated': 'Updated a role',
