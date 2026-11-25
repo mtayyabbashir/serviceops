@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-002 Tenancy & database foundation (Wave 1)**:
+  - Tenants, branches, profiles, platform admins, memberships, a 45-code permission catalogue, 6 system roles, role assignments, an append-only audit log and a rate limiter.
+  - Branch-aware RLS with live membership checks.
+  - Synthetic local seed with a local-only guard.
+  - Generated DB types; 100 pgTAP assertions.
+  - Independent review findings fixed in a forward-only hardening migration.
+
 - 2026-11-25 · **FEAT-001 Engineering foundation (Wave 0)**:
   - Next.js 16 + TypeScript app with the prototype design system ported verbatim.
   - Permission-driven navigation and preview workspace.

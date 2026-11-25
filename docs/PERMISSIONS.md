@@ -55,6 +55,17 @@ The Branch Manager's prototype access to refunds, inventory and marketing is pre
 
 **Customer** accounts (portal) are out of Foundation scope (decision D-05).
 
+### Scope semantics (implemented in FEAT-002)
+
+- A permission granted by an **organization-scoped** role applies to the whole business.
+- A permission granted by a **branch-scoped** role applies to that branch only, wherever data belongs to a branch. For example, a Branch Manager with `user.view` sees only members assigned to their branch, and does not see the Business Admin.
+- Data that belongs to the whole business (customers, the service catalogue, packages, leads) is not split by branch. A branch-scoped grant of `customer.export` therefore exports the business's customers, as the matrix approves.
+- Grants on a **suspended branch** confer nothing.
+
+### Additional Branch Manager grants preserved from the prototype
+
+`service.manage`, `resource.manage`, `lead.manage`, `inventory.manage`, `package.manage`, `package.sell`, `analytics.view`, `task.manage`. `messaging.manage` (high privilege, business-wide) is **not** granted; a product decision is needed if Branch Managers should run campaigns (Wave 3). The exact grants of every system role are asserted by `supabase/tests/020_access_scope_and_integrity.test.sql`.
+
 ## 3. Delegation rules
 
 - A user may assign a role only if every permission in the role is in their own effective permission set for that tenant (and branch, for branch-scoped grants).
