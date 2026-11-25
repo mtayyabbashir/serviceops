@@ -22,6 +22,8 @@ const lines = [
   `NEXT_PUBLIC_APP_URL=${appUrl}`,
   `SUPABASE_SECRET_KEY=${status.SECRET_KEY}`,
   'EMAIL_PROVIDER=mailpit',
+  // The stack's own Mailpit (differs from the default port when several local stacks run side by side).
+  ...(status.MAILPIT_URL ? [`MAILPIT_URL=${status.MAILPIT_URL}`] : []),
   '',
 ];
 writeFileSync('.env.local', lines.join('\n'), { mode: 0o600 });
