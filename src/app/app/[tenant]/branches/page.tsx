@@ -13,7 +13,7 @@ export default async function BranchesPage({ params }: { params: Promise<{ tenan
   if (!canManage && !workspace.permissions.has('branch.view'))
     return <NoAccess section="Business branches" />;
 
-  const [{ branches, organizationWide }, settings] = await Promise.all([
+  const [visible, settings] = await Promise.all([
     listVisibleBranches(workspace.tenant.id),
     getTenantSettings(workspace.tenant.id),
   ]);
@@ -21,9 +21,9 @@ export default async function BranchesPage({ params }: { params: Promise<{ tenan
   return (
     <BranchesManager
       tenant={tenant}
-      branches={branches}
+      branches={visible.branches}
       // Writes need branch.manage held business-wide (D10-3); the database enforces the same rule.
-      canManage={canManage && organizationWide}
+      canManage={visible.canManage}
       defaults={{
         opensAt: settings?.default_opens_at ?? '09:00',
         closesAt: settings?.default_closes_at ?? '20:00',

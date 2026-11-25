@@ -78,11 +78,13 @@ export interface BranchRow {
  */
 export async function listVisibleBranches(tenantId: string): Promise<{
   branches: BranchRow[];
-  organizationWide: boolean;
+  /** `branch.manage` held business-wide (the only way branches can be changed, D10-3). */
+  canManage: boolean;
 }> {
   const supabase = await createSupabaseServerClient();
-  const [scopeRes, branchesRes, assignmentsRes] = await Promise.all([
+  const [scopeRes, manageRes, branchesRes, assignmentsRes] = await Promise.all([
     supabase.rpc('my_branch_scope', { p_tenant_id: tenantId, p_permission: 'branch.view' }),
+    supabase.rpc('my_branch_scope', { p_tenant_id: tenantId, p_permission: 'branch.manage' }),
     supabase
       .from('branches')
       .select('id, name, city, address, phone, opens_at, closes_at, status, version')
@@ -91,10 +93,11 @@ export async function listVisibleBranches(tenantId: string): Promise<{
     // Team counts: only the assignments the caller may see under RLS (user.view scope).
     supabase.from('membership_roles').select('membership_id, branch_id').eq('tenant_id', tenantId),
   ]);
-  if (scopeRes.error || branchesRes.error || assignmentsRes.error)
+  if (scopeRes.error || manageRes.error || branchesRes.error || assignmentsRes.error)
     throw new Error('branches could not be read');
   const scope = scopeRes.data?.[0];
-  const organizationWide = scope?.organization_wide ?? false;
+  const canManage = manageRes.data?.[0]?.organization_wide ?? false;
+  const organizationWide = canManage || (scope?.organization_wide ?? false);
   const allowed = new Set(scope?.branch_ids ?? []);
 
   const members = new Map<string, Set<string>>();
@@ -116,5 +119,16 @@ export async function listVisibleBranches(tenantId: string): Promise<{
       version: b.version,
       members: members.get(b.id)?.size ?? 0,
     }));
-  return { branches, organizationWide };
+  return { branches, canManage };
+}
+
+/** True when the caller holds `permission` through an organization-scoped role in this business. */
+export async function holdsBusinessWide(tenantId: string, permission: string): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('my_branch_scope', {
+    p_tenant_id: tenantId,
+    p_permission: permission,
+  });
+  if (error) throw new Error('permission scope could not be read');
+  return data?.[0]?.organization_wide ?? false;
 }

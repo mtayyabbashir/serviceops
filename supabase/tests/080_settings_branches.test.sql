@@ -143,7 +143,7 @@ select is((select array[metadata #>> '{before,settings,cancel_hours}', metadata 
              from public.audit_events where action = 'settings.updated' and tenant_id = 'f2000000-0000-0000-0000-00000000000a'
             order by id limit 1),
   array['12', '24', 'hello@a.f010.test'], 'AC-010-09: settings.updated records before and after values');
-select is((select count(*)::int from public.audit_events where action = 'settings.updated'), 2,
+select is((select count(*)::int from public.audit_events where action = 'settings.updated' and tenant_id in ('f2000000-0000-0000-0000-00000000000a', 'f2000000-0000-0000-0000-00000000000b')), 2,
   'AC-010-09: refused attempts write no success audit event');
 
 -- Branches: the owner ----------------------------------------------------------------------------------
