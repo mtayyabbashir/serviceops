@@ -44,3 +44,5 @@ Intent changes in earlier tests (recorded at the reviewer's request): `020` m1 u
 | Mutation D: helper execute revoked from `service_role` + hidden-character check weakened | R1 and R3 tests fail (5 `not ok`, incl. one cascade)      |
 
 Re-run after merging `origin/main` again (FEAT-007 email platform): `pnpm test` **161/161**; `pnpm test:db` **409/409** (13 files); full E2E **118 passed, 12 skipped** (skips are existing viewport/environment skips). A first post-merge E2E run had 2 FEAT-007 email failures because the app used the default Mailpit port instead of this stack's; `scripts/write-local-env.mjs` now writes `MAILPIT_URL` from `supabase status`, after which the suite passed.
+
+Final re-run after merging `origin/main` again (FEAT-009 audit viewer; its label test required labels for the FEAT-010 audit actions, now added in `src/modules/audit/labels.ts`): `pnpm lint`/`typecheck`/Prettier pass; `pnpm test` **221/221**; `pnpm test:db` **460/460** (14 files); full E2E **124 passed, 12 skipped**.
