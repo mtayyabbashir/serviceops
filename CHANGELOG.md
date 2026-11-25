@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Added
 
+- 2026-11-25 · **FEAT-010 Business settings & branches (Wave 2)**:
+  - Business settings screen (ported from the prototype): business profile, default hours, slot size, cancellation and lead times, deposit, booking/reminder/notification policies, medical capacity and extended shifts.
+  - Branches screen: add, edit, suspend and reactivate branches; Branch Managers see their own branch (new `branch.view` permission).
+  - Audited database functions with strict validation (unknown keys refused, BR-WF-06, unique branch names, last active branch kept), business-wide authority, optimistic versions and rate limits.
+  - `getTenantSettings(tenantId)` typed reader for booking; seed settings for the three demo businesses and a Branch Manager persona.
+
 - 2026-11-25 · **FEAT-008a Platform admin bootstrap & console (Wave 1)**:
   - `pnpm bootstrap:platform-admin`: one-time, audited creation of the first platform admin (no passwords handled).
   - Platform console (ported from the prototype): overview, Business directory with owners, branches, team, plan and status.

@@ -88,6 +88,7 @@ All use the password `ServiceOps-local-1` (local-only; the seed never runs on st
 | `owner@aura.test`                                                     | Business Admin, Aura Skin & Wellness                                                                    |
 | `multi@serviceops.test`                                               | Receptionist at Elmwood Gulberg **and** Cashier at Aura Johar Town                                      |
 | `owner@momentum.test`                                                 | Business Admin, Momentum Physio (trial)                                                                 |
+| `manager@elmwood.test`                                                | Branch Manager, Elmwood Gulberg (FEAT-010)                                                              |
 | `recovery.*@elmwood.test` (4 accounts)                                | Receptionists reserved for automated password-recovery tests (their passwords change during runs)       |
 | `platform.desktop@serviceops.test`, `platform.mobile@serviceops.test` | Platform admins reserved for automated console tests (their authenticators are removed before each run) |
 
