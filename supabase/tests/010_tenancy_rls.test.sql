@@ -100,7 +100,10 @@ select ok(not exists (select 1 from public.role_permissions rp join public.roles
 select throws_ok($$update public.audit_events set action = 'test.tampered'$$, '42501', null, 'audit: UPDATE is refused even for the owner');
 select throws_ok($$delete from public.audit_events where action = 'test.event_a'$$, '42501', null, 'audit: DELETE inside retention is refused');
 select throws_ok($$truncate public.audit_events$$, '42501', null, 'audit: TRUNCATE is refused');
+-- Simulate a row older than retention (the force-time trigger stamps now() on normal inserts).
+alter table public.audit_events disable trigger audit_events_force_time;
 insert into public.audit_events (occurred_at, actor_type, action) values (now() - interval '3 years', 'system', 'test.expired');
+alter table public.audit_events enable trigger audit_events_force_time;
 select lives_ok($$delete from public.audit_events where action = 'test.expired'$$, 'audit: DELETE after the 2-year retention is allowed');
 
 -- Rate limiter (AC-002-12) ----------------------------------------------------------------------

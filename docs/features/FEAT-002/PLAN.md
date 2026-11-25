@@ -9,6 +9,6 @@
 - [x] pgTAP `010_tenancy_rls` (58 assertions) + guard suite (13); mutation checks
 - [x] Unit test: SQL ↔ TS permission catalogue sync
 - [x] Generated types + CI drift check
-- [ ] Independent review (Stage 8) and fixes
-- [ ] Docs: DATABASE.md, ENVIRONMENTS.md, TRACEABILITY, CHANGELOG, VERIFICATION, STATUS
+- [x] Independent review (Stage 8) and fixes (forward-only hardening migration)
+- [x] Docs: DATABASE.md, ENVIRONMENTS.md, PERMISSIONS.md, RISK_REGISTER, TRACEABILITY, CHANGELOG, VERIFICATION, STATUS
 - [ ] Commit, push branch (PR after PR #1 merges, since this branch is stacked on it)

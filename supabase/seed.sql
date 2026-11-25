@@ -5,6 +5,17 @@
 -- Local-only login for every persona below:  password = ServiceOps-local-1
 -- (documented in docs/ENVIRONMENTS.md; not a secret: the local stack is only reachable from this machine)
 
+-- SAFETY GUARD (review finding M3): refuse to run anywhere except the local Supabase stack. The local
+-- stack always uses the publicly documented development JWT secret below; hosted projects never do
+-- (their secrets are random). If this guard fires, you are pointing at a real database: stop.
+do $$
+begin
+  if coalesce(current_setting('app.settings.jwt_secret', true), '') <> 'super-secret-jwt-token-with-at-least-32-characters-long' then
+    raise exception 'seed.sql is for the local development stack only; refusing to seed this database';
+  end if;
+end;
+$$;
+
 -- Tenants ----------------------------------------------------------------------------------------
 insert into public.tenants (id, slug, name, industry, plan, status, settings) values
   ('11111111-1111-4111-8111-111111111111', 'elmwood-dental', 'Elmwood Dental Studio', 'Dental Clinic', 'growth', 'active',

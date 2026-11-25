@@ -4,7 +4,7 @@
 -- has no violations. Everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 -- Detection queries --------------------------------------------------------------------------
 create temporary view guard_tables_without_rls as
@@ -64,6 +64,16 @@ select is((select array_agg(name order by name) from guard_tables_without_rls), 
 select is((select array_agg(name order by name) from guard_unsafe_views), null::text[], 'every view in public is security_invoker, and there are no materialized views');
 select is((select array_agg(name order by name) from guard_definer_without_empty_search_path), null::text[], 'every SECURITY DEFINER function in public/private sets search_path = empty');
 select is((select array_agg(name order by name) from guard_anon_access), null::text[], 'anon has no table or function access in public/private (exceptions need a reviewed migration and a change here)');
+
+-- Every public function that signed-in users can execute is an API endpoint (POST /rest/v1/rpc/...).
+-- New RPCs must be added here deliberately, after review (FEAT-004+ will add entries).
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
+      and p.proname not in (select unnest(array[]::text[]))),
+  null::text[],
+  'no public function is executable by authenticated users unless listed as a reviewed RPC'
+);
 
 select * from finish();
 rollback;

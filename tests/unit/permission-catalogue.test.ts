@@ -14,7 +14,7 @@ function sqlCatalogue() {
     sql.indexOf('-- END PERMISSION CATALOGUE'),
   );
   const rows = [
-    ...block.matchAll(/\('([a-z_.]+)',\s*'[a-z]+',\s*'[^']*',\s*(true|false),\s*'(tenant|branch)'\)/g),
+    ...block.matchAll(/\('([a-z_.]+)',\s*'[a-z]+',\s*'(?:[^']|'')*',\s*(true|false),\s*'(tenant|branch)'\)/g),
   ];
   return rows.map(([, code, high]) => ({ code: code!, high: high === 'true' }));
 }
@@ -33,6 +33,19 @@ describe('permission catalogue sync (SQL ↔ TypeScript)', () => {
         .map((r) => r.code)
         .sort(),
     ).toEqual([...HIGH_PRIVILEGE].sort());
+  });
+
+  it('parses every catalogue row (guards against a silently skipped row)', () => {
+    const file = readdirSync('supabase/migrations').find((f) =>
+      f.endsWith('_permission_catalogue_and_system_roles.sql'),
+    )!;
+    const sqlText = readFileSync(`supabase/migrations/${file}`, 'utf8');
+    const block = sqlText.slice(
+      sqlText.indexOf('-- BEGIN PERMISSION CATALOGUE'),
+      sqlText.indexOf('-- END PERMISSION CATALOGUE'),
+    );
+    const rowLines = block.split('\n').filter((l) => /^\s*\('/.test(l));
+    expect(sql).toHaveLength(rowLines.length);
   });
 
   it('has no duplicate codes', () => {

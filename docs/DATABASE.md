@@ -99,17 +99,20 @@ See [EMAIL_ARCHITECTURE.md §6](EMAIL_ARCHITECTURE.md#6-data-model). `email_mess
 
 Implemented in `supabase/migrations/*_authorization_helpers.sql`. All are `stable`, `security definer`, `set search_path = ''`, with `execute` granted only to `authenticated` and `service_role`. `authenticated` has `usage` on `private` only so policies can evaluate them; the schema is not exposed through the Data API. Why definer: they read membership/role tables that are themselves protected by RLS, and doing so as the caller would recurse. Each answers questions only about the calling user (`auth.uid()`).
 
-| Function                                                                      | Returns                                                                                           |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `private.active_tenant_ids()`                                                 | setof tenant ids where the caller has an `active` membership and the tenant is `trial`/`active`   |
-| `private.tenant_ids_with_permission(perm)`                                    | setof tenant ids where the caller holds `perm` through an active role (any branch)                |
-| `private.is_active_member(tenant)` / `private.has_permission(tenant, perm)`   | boolean forms for RPCs                                                                            |
-| `private.has_branch_permission(tenant, branch, perm)`                         | organization-scoped grant, or a grant scoped to that branch                                       |
-| `private.delegable_permissions(tenant)`                                       | the caller's own permission codes (role assignment is limited to this set)                        |
-| `private.is_platform_admin()`                                                 | active `platform_admins` row **and** `auth.jwt()->>'aal' = 'aal2'`                                |
-| `private.visible_profile_ids()`                                               | self + members of tenants where the caller has `user.view`                                        |
-| `private.log_audit_event(...)`                                                | audit writer; **service_role only** (users cannot forge entries; trusted RPCs call it internally) |
-| `private.rate_limit_hit(key, max, window_s)` / `public.check_rate_limit(...)` | atomic fixed-window limiter; the public wrapper is **service_role only**                          |
+| Function                                                                      | Returns                                                                                                            |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `private.active_tenant_ids()`                                                 | setof tenant ids where the caller has an `active` membership and the tenant is `trial`/`active`                    |
+| `private.tenant_ids_with_permission(perm)`                                    | setof tenant ids where the caller holds `perm` through an active role (any branch)                                 |
+| `private.is_active_member(tenant)` / `private.has_permission(tenant, perm)`   | boolean forms for RPCs                                                                                             |
+| `private.has_branch_permission(tenant, branch, perm)`                         | organization-scoped grant, or a grant scoped to that branch                                                        |
+| `private.delegable_permissions(tenant)`                                       | the caller's own permission codes (role assignment is limited to this set)                                         |
+| `private.is_platform_admin()`                                                 | active `platform_admins` row **and** `auth.jwt()->>'aal' = 'aal2'`                                                 |
+| `private.org_tenant_ids_with_permission(perm)`                                | tenants where `perm` is held through an **organization-scoped** role                                               |
+| `private.branch_ids_with_permission(perm)`                                    | active branches where `perm` applies (all branches for organization grants; the assigned branch for branch grants) |
+| `private.visible_membership_ids()`                                            | own memberships + memberships within the caller's `user.view` scope                                                |
+| `private.visible_profile_ids()`                                               | self + users of visible memberships                                                                                |
+| `private.log_audit_event(...)`                                                | audit writer; **service_role only** (users cannot forge entries; trusted RPCs call it internally)                  |
+| `private.rate_limit_hit(key, max, window_s)` / `public.check_rate_limit(...)` | atomic fixed-window limiter; the public wrapper is **service_role only**                                           |
 
 Because membership and tenant status are read **live** on every query, suspending a member or a tenant takes effect on the next request even though access tokens stay valid until they expire (Supabase bans do not revoke issued tokens). Verified by pgTAP (AC-002-04/05).
 
