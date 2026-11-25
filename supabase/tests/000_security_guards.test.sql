@@ -71,7 +71,8 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (select unnest(array[
-        'my_assurance', 'my_permissions', 'my_workspaces'  -- FEAT-003, reviewed: answer only about auth.uid()
+        'my_assurance', 'my_permissions', 'my_workspaces',  -- FEAT-003, reviewed: answer only about auth.uid()
+        'role_assignment_counts', 'save_custom_role', 'set_custom_role_status'  -- FEAT-004, reviewed: role.view / role.manage checked inside
       ]::text[]))),
   null::text[],
   'no public function is executable by authenticated users unless listed as a reviewed RPC'

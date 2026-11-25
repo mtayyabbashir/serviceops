@@ -28,6 +28,10 @@ export default async function globalSetup() {
     await client.query(
       "delete from auth.mfa_factors where user_id in (select id from auth.users where email like 'mfa.%@elmwood.test' or email like 'password.%@elmwood.test')",
     );
+    // Custom roles created by the FEAT-004 tests (names start with "E2E ").
+    await client.query(
+      "delete from public.roles where tenant_id is not null and name like 'E2E %' and not exists (select 1 from public.membership_roles mr where mr.role_id = roles.id)",
+    );
     await client.query(
       "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')) where email like 'password.%@elmwood.test' or email like 'mfa.%@elmwood.test'",
     );
