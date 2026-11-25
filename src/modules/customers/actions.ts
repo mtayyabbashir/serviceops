@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { recordAccessDenied } from '@/modules/access/audit';
+import { consumeAttempt } from '@/modules/identity/security-events';
 import { getWorkspace } from '@/modules/tenancy/context';
 import { customersToCsv, EXPORT_MAX_ROWS } from './csv';
 import { customerErrorMessage, DENIAL_KEYS } from './errors';
@@ -11,6 +12,7 @@ import {
   createCustomerInline,
   CustomerRpcError,
   exportCustomerRows,
+  getCustomerNotes,
   searchCustomersMinimal,
   setCustomerStatus,
   updateCustomer,
@@ -20,6 +22,7 @@ import {
   createCustomerSchema,
   exportSchema,
   inlineCustomerSchema,
+  notesSchema,
   searchSchema,
   statusSchema,
   updateCustomerSchema,
@@ -63,6 +66,32 @@ export async function searchCustomers(input: unknown): Promise<ActionResult<Cust
     return {
       ok: true,
       data: await searchCustomersMinimal(ctx.supabase, ctx.workspace.tenant.id, parsed.data.query),
+    };
+  } catch (e) {
+    // Review m4: refused searches are audited too (throttled, so refusals can't flood the log).
+    if (e instanceof CustomerRpcError && e.key === 'forbidden') {
+      const record = await consumeAttempt(`customer:search_denied:${ctx.userId}`, 20, 3600).catch(
+        () => false,
+      );
+      if (record)
+        await recordAccessDenied('access.customer_search.denied', ctx.userId, ctx.workspace.tenant.id, {
+          reason: e.key,
+        });
+    }
+    return failure(e);
+  }
+}
+
+/** Internal notes for the profile and editor (customer.view via RLS); not sent with the list. */
+export async function loadCustomerNotes(input: unknown): Promise<ActionResult<string | null>> {
+  const parsed = notesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: RELOAD };
+  const ctx = await context(parsed.data.tenant);
+  if ('error' in ctx) return { ok: false, error: ctx.error as string };
+  try {
+    return {
+      ok: true,
+      data: await getCustomerNotes(ctx.supabase, ctx.workspace.tenant.id, parsed.data.customerId),
     };
   } catch (e) {
     return failure(e);
@@ -203,7 +232,7 @@ export async function exportCustomersCsv(input: unknown): Promise<ActionResult<E
   if ('error' in ctx) return { ok: false, error: ctx.error as string };
   try {
     const all = await exportCustomerRows(ctx.supabase, ctx.workspace.tenant.id, v.includeArchived);
-    const rows = all.slice(0, EXPORT_MAX_ROWS);
+    const rows = all.rows.slice(0, EXPORT_MAX_ROWS);
     const stamp = new Date().toISOString().slice(0, 10);
     return {
       ok: true,
@@ -211,7 +240,7 @@ export async function exportCustomersCsv(input: unknown): Promise<ActionResult<E
         csv: customersToCsv(rows),
         filename: `customers-${ctx.workspace.tenant.slug}-${stamp}.csv`,
         rows: rows.length,
-        truncated: all.length > EXPORT_MAX_ROWS,
+        truncated: all.truncated || all.rows.length > EXPORT_MAX_ROWS,
       },
     };
   } catch (e) {

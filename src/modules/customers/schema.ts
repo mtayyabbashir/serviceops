@@ -16,6 +16,11 @@ export const TAGS_MAX = 10;
 
 // No control characters (they break CSV/terminal output and are never part of a name).
 const noControl = (v: string) => !/\p{Cc}/u.test(v);
+// Invisible/format characters (zero-width, bidi overrides, BOM…) enable look-alike duplicates and
+// spoofing (review m1). ZWNJ/ZWJ (U+200C/U+200D) stay allowed: Urdu and Persian need them.
+const HIDDEN =
+  /[\u00AD\u0600-\u0605\u061C\u06DD\u070F\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB]/;
+const visible = (v: string) => noControl(v) && !HIDDEN.test(v);
 
 export const nameField = z
   .string()
@@ -26,7 +31,7 @@ export const nameField = z
       .string()
       .min(2, 'Enter the customer’s full name (at least 2 characters).')
       .max(NAME_MAX, 'Name is too long (120 characters at most).')
-      .refine(noControl, 'Name contains characters that aren’t allowed.'),
+      .refine(visible, 'Name contains characters that aren’t allowed.'),
   );
 
 export const phoneField = z
@@ -69,7 +74,7 @@ export const tagsField = z
         z
           .string()
           .max(TAG_MAX, `Each tag can have at most ${TAG_MAX} characters.`)
-          .refine(noControl, 'Tags contain characters that aren’t allowed.'),
+          .refine(visible, 'Tags contain characters that aren’t allowed.'),
       )
       .max(TAGS_MAX, `Use at most ${TAGS_MAX} tags.`),
   );
@@ -77,6 +82,10 @@ export const tagsField = z
 export const notesField = z
   .string()
   .max(NOTES_MAX, `Notes are too long (${NOTES_MAX} characters at most).`)
+  .refine(
+    (v) => !/[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v),
+    'Notes contain characters that aren’t allowed.',
+  )
   .transform((v) => (v.trim() === '' ? null : v.trim()));
 
 const customerFields = {
@@ -117,7 +126,7 @@ export const searchSchema = z.object({
     .max(60)
     .refine(
       (q) => searchQueryKind(q) !== null,
-      'Type at least 4 digits of the phone number or 2 letters of the name.',
+      'Type the full phone number or at least 2 letters of the name.',
     ),
 });
 
@@ -134,6 +143,8 @@ export const anonymiseSchema = z.object({
   version: z.number().int().positive(),
   confirmation: z.literal('ANONYMISE', 'Type ANONYMISE to confirm.'),
 });
+
+export const notesSchema = z.object({ tenant: slug, customerId: uuid });
 
 export const exportSchema = z.object({ tenant: slug, includeArchived: z.boolean() });
 

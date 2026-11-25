@@ -23,7 +23,8 @@ export interface CustomerHit {
 
 /** Another record on the same phone number, shown in the duplicate prompts. */
 export interface CustomerMatch extends CustomerHit {
-  status: CustomerStatus;
+  /** Only for callers with customer.view (booking-only roles see active matches without status). */
+  status?: CustomerStatus;
 }
 
 /**
@@ -47,7 +48,8 @@ export interface CustomerListItem {
   email: string | null;
   segment: CustomerSegment;
   tags: string[];
-  notes: string | null;
+  /** Loaded on demand for the profile and editor (not sent with the directory list). */
+  notes?: string | null;
   marketingOptIn: boolean;
   marketingOptInAt: string | null;
   preferredBranchId: string | null;

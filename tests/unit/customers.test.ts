@@ -30,6 +30,9 @@ describe('Pakistani phone normalisation (BR-CU-02, D13-2)', () => {
     ['3001234567', '+923001234567'],
     ['(042) 35761234', '+924235761234'],
     ['051 1234567', '+92511234567'],
+    ['92 42 1234567', '+92421234567'],
+    ['٠٣٠٠١٢٣٤٥٦٧', '+923001234567'],
+    ['۰۳۰۰ ۱۲۳۴۵۶۷', '+923001234567'],
   ])('%s → %s', (input, expected) => {
     expect(normalizePkPhone(input)).toBe(expected);
   });
@@ -45,6 +48,8 @@ describe('Pakistani phone normalisation (BR-CU-02, D13-2)', () => {
     '0300-123456a',
     '+92 0000 000000',
     '0300 1234567; drop table',
+    '030012345',
+    '+1 2345',
   ])('refuses %j', (input) => {
     expect(normalizePkPhone(input)).toBeNull();
   });
@@ -53,14 +58,17 @@ describe('Pakistani phone normalisation (BR-CU-02, D13-2)', () => {
     expect(formatPkPhone('+923001234567')).toBe('0300 1234567');
     expect(formatPkPhone('+924235761234')).toBe('04235761234');
     expect(formatPkPhone(null)).toBe('—');
-    expect(maskPkPhone('+923001234567')).toBe('03*****4567');
-    expect(maskPkPhone('+92511234567')).toBe('05****4567');
+    expect(maskPkPhone('+923001234567')).toBe('0300 *******');
+    expect(maskPkPhone('+92511234567')).toBe('0511 ******');
     expect(maskPkPhone('not a phone')).toBe('—');
   });
 
-  it('classifies minimal-search queries (4 digits or 2 letters)', () => {
-    expect(searchQueryKind('0300')).toBe('phone');
-    expect(searchQueryKind('030')).toBeNull();
+  it('classifies minimal-search queries (complete number or 2 letters, review B1)', () => {
+    expect(searchQueryKind('0300 1234567')).toBe('phone');
+    expect(searchQueryKind('0300')).toBeNull();
+    expect(searchQueryKind('0092')).toBeNull();
+    expect(searchQueryKind('+9230')).toBeNull();
+    expect(searchQueryKind('0300111000')).toBeNull();
     expect(searchQueryKind('Al')).toBe('name');
     expect(searchQueryKind('A1')).toBeNull();
     expect(searchQueryKind('x'.repeat(61))).toBeNull();
@@ -86,6 +94,8 @@ describe('customer CSV export (formula-injection protection)', () => {
     expect(csvCell('line\nbreak')).toBe('"line\nbreak"');
     expect(csvCell(null)).toBe('');
     expect(csvCell('Ali Raza')).toBe('Ali Raza');
+    expect(csvCell('\u00A0=1+1')).toBe("'\u00A0=1+1");
+    expect(csvCell('＝SUM(A1)')).toBe("'＝SUM(A1)");
   });
 
   it('writes a header and one line per customer with local phone and time', () => {
@@ -143,6 +153,10 @@ describe('customer input validation (Zod mirrors the database)', () => {
     expect(createCustomerSchema.safeParse({ ...base, name: 'A' }).success).toBe(false);
     expect(createCustomerSchema.safeParse({ ...base, name: 'Ali\u0000Raza' }).success).toBe(false);
     expect(createCustomerSchema.safeParse({ ...base, segment: 'gold' }).success).toBe(false);
+    expect(createCustomerSchema.safeParse({ ...base, name: 'Ali\u200BRaza' }).success).toBe(false);
+    expect(createCustomerSchema.safeParse({ ...base, name: 'Ali\u202ERaza' }).success).toBe(false);
+    expect(createCustomerSchema.safeParse({ ...base, name: 'علی\u200Cرضا' }).success).toBe(true);
+    expect(createCustomerSchema.safeParse({ ...base, notes: 'a\u0007b' }).success).toBe(false);
     expect(createCustomerSchema.safeParse({ ...base, tags: 'a,b,c,d,e,f,g,h,i,j,k' }).success).toBe(false);
     expect(createCustomerSchema.safeParse({ ...base, tenant: '../x' }).success).toBe(false);
   });
@@ -168,7 +182,8 @@ describe('customer input validation (Zod mirrors the database)', () => {
 
   it('search needs 4 digits or 2 letters; erasure needs the typed confirmation', () => {
     expect(searchSchema.safeParse({ tenant: 'elmwood-dental', query: '030' }).success).toBe(false);
-    expect(searchSchema.safeParse({ tenant: 'elmwood-dental', query: '0300' }).success).toBe(true);
+    expect(searchSchema.safeParse({ tenant: 'elmwood-dental', query: '0300' }).success).toBe(false);
+    expect(searchSchema.safeParse({ tenant: 'elmwood-dental', query: '03001234567' }).success).toBe(true);
     const erase = {
       tenant: 'elmwood-dental',
       customerId: 'cccc0000-0000-4000-8000-000000000001',

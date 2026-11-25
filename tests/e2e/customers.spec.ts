@@ -172,13 +172,13 @@ test.describe('FEAT-013 customers', () => {
 
     const search = page.getByRole('combobox', { name: 'Search customers by phone number or name' });
     await search.fill('030');
-    await expect(page.getByText('Type at least 4 digits')).toBeVisible();
+    await expect(page.getByText('Type the full phone number')).toBeVisible();
     await search.fill('0300 1110001');
     const results = page.getByRole('listbox', { name: 'Matching customers' });
     // Everyone on the shared family number (other tests may add more family members)
     for (const person of ['Ali Raza', 'Ayesha Tariq', 'Hamza Ashraf'])
       await expect(results.getByRole('option', { name: new RegExp(person) })).toBeVisible();
-    await expect(results).toContainText('03*****0001');
+    await expect(results).toContainText('0300 *******');
     await expect(results).not.toContainText('1110001');
     await expect(results).not.toContainText('@example');
     await axe(page);
@@ -198,7 +198,14 @@ test.describe('FEAT-013 customers', () => {
 
     // Picking an existing customer from the search
     await search.fill('Ayesha');
-    await results.getByRole('option', { name: /Ayesha Tariq/ }).click();
+    await expect(results.getByRole('option', { name: /Ayesha Tariq/ })).toBeVisible();
+    // keyboard combobox pattern: arrow to the option, Enter selects it
+    await search.press('ArrowDown');
+    await expect(results.getByRole('option', { name: /Ayesha Tariq/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await search.press('Enter');
     await expect(page.getByText('Selected: Ayesha Tariq')).toBeVisible();
     await axe(page);
   });

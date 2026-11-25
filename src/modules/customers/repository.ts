@@ -43,7 +43,7 @@ function toMatches(value: unknown): CustomerMatch[] {
         id: r.id,
         name: r.name,
         phoneMasked: typeof r.phone_masked === 'string' ? r.phone_masked : '',
-        status: statusOf(String(r.status ?? 'active')),
+        ...(typeof r.status === 'string' ? { status: statusOf(r.status) } : {}),
       },
     ];
   });
@@ -173,24 +173,29 @@ export async function anonymiseCustomer(db: Db, customerId: string, version: num
   if (error) throw new CustomerRpcError(error.message);
 }
 
+/** Export rows (one jsonb value: set-returning RPCs would be cut at PostgREST max_rows, review M1). */
 export async function exportCustomerRows(
   db: Db,
   tenantId: string,
   includeArchived: boolean,
-): Promise<CustomerExportRow[]> {
+): Promise<{ rows: CustomerExportRow[]; truncated: boolean }> {
   const { data, error } = await db.rpc('export_customers', {
     p_tenant_id: tenantId,
     p_include_archived: includeArchived,
   });
   if (error) throw new CustomerRpcError(error.message);
-  return (data ?? []) as CustomerExportRow[];
+  const value = (data ?? {}) as { rows?: unknown; truncated?: unknown };
+  return {
+    rows: Array.isArray(value.rows) ? (value.rows as CustomerExportRow[]) : [],
+    truncated: value.truncated === true,
+  };
 }
 
 // Directory (customer.view, RLS) ----------------------------------------------------------------------
 
 export const PAGE_SIZE = 25;
 const LIST_COLUMNS =
-  'id, full_name, phone_e164, email, segment, tags, notes, marketing_opt_in, marketing_opt_in_at, preferred_branch_id, status, created_at, version';
+  'id, full_name, phone_e164, email, segment, tags, marketing_opt_in, marketing_opt_in_at, preferred_branch_id, status, created_at, version';
 
 export interface DirectoryFilters {
   q: string;
@@ -206,7 +211,6 @@ type ListRow = {
   email: string | null;
   segment: string;
   tags: string[] | null;
-  notes: string | null;
   marketing_opt_in: boolean;
   marketing_opt_in_at: string | null;
   preferred_branch_id: string | null;
@@ -223,7 +227,6 @@ function toListItem(r: ListRow): CustomerListItem {
     email: r.email,
     segment: segmentOf(r.segment),
     tags: r.tags ?? [],
-    notes: r.notes,
     marketingOptIn: r.marketing_opt_in,
     marketingOptInAt: r.marketing_opt_in_at,
     preferredBranchId: r.preferred_branch_id,
@@ -276,6 +279,18 @@ export async function getCustomer(db: Db, tenantId: string, id: string): Promise
     .maybeSingle();
   if (error) throw new Error('Could not load the customer');
   return data ? toListItem(data as ListRow) : null;
+}
+
+/** Internal notes of one customer, loaded only when its profile or editor opens (review nit). */
+export async function getCustomerNotes(db: Db, tenantId: string, id: string): Promise<string | null> {
+  const { data, error } = await db
+    .from('customers')
+    .select('notes')
+    .eq('tenant_id', tenantId)
+    .eq('id', id)
+    .maybeSingle();
+  if (error || !data) throw new CustomerRpcError('forbidden');
+  return data.notes;
 }
 
 /** The prototype's four stat cards, counted by the database (no rows transferred). */

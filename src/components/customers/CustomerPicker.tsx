@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useState, useTransition } from 'react';
 import { Field } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
@@ -38,17 +38,19 @@ export function CustomerPicker({
     matches: CustomerMatch[];
   } | null>(null);
   const [pending, startTransition] = useTransition();
-  const seq = useRef(0);
+  const [active, setActive] = useState(-1);
+  const [closed, setClosed] = useState(false);
 
   const kind = searchQueryKind(query);
   useEffect(() => {
     if (!kind || selected) return;
-    const id = ++seq.current;
+    let cancelled = false;
     const timer = setTimeout(async () => {
       setSearching(true);
       const res = await searchCustomers({ tenant, query });
-      if (id !== seq.current) return;
+      if (cancelled) return; // stale: the query changed meanwhile
       setSearching(false);
+      setActive(-1);
       if (res.ok) {
         setResults(res.data);
         setSearchError(null);
@@ -56,8 +58,11 @@ export function CustomerPicker({
         setResults(null);
         setSearchError(res.error);
       }
-    }, 350);
-    return () => clearTimeout(timer);
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      cancelled = true; // invalidates a request still in flight
+    };
   }, [kind, query, selected, tenant]);
 
   function choose(hit: CustomerHit) {
@@ -102,7 +107,25 @@ export function CustomerPicker({
     });
   }
 
-  const showResults = !selected && kind !== null;
+  const showResults = !selected && kind !== null && !closed;
+  const optionId = (i: number) => `${listId}-option-${i}`;
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    const count = results?.length ?? 0;
+    if (e.key === 'Escape') {
+      setClosed(true);
+      setActive(-1);
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && count > 0) {
+      e.preventDefault();
+      setClosed(false);
+      setActive((i) => (e.key === 'ArrowDown' ? (i + 1) % count : (i <= 0 ? count : i) - 1));
+    } else if (e.key === 'Enter' && showResults && results && active >= 0 && results[active]) {
+      e.preventDefault();
+      const c = results[active];
+      setQuery(`${c.name} · ${c.phoneMasked}`);
+      choose(c);
+    }
+  }
 
   return (
     <div className="booking-customer-block">
@@ -119,6 +142,8 @@ export function CustomerPicker({
           aria-controls={listId}
           aria-expanded={showResults}
           aria-autocomplete="list"
+          aria-activedescendant={showResults && active >= 0 ? optionId(active) : undefined}
+          onKeyDown={onKeyDown}
           autoComplete="off"
           maxLength={60}
           placeholder="Enter phone number (e.g. 0320...) or name"
@@ -126,10 +151,12 @@ export function CustomerPicker({
           onChange={(e) => {
             setQuery(e.target.value);
             setSelected(null);
-            if (!searchQueryKind(e.target.value)) {
-              setResults(null);
-              setSearchError(null);
-            }
+            setClosed(false);
+            setActive(-1);
+            // never show (or keyboard-select from) results of an earlier query
+            setResults(null);
+            setSearchError(null);
+            if (!searchQueryKind(e.target.value)) setSearching(false);
           }}
         />
       </div>
@@ -140,7 +167,7 @@ export function CustomerPicker({
             {selected.phoneMasked}
           </>
         ) : query.trim() && !kind ? (
-          'Type at least 4 digits of the phone number or 2 letters of the name.'
+          'Type the full phone number or at least 2 letters of the name.'
         ) : (
           'Choose an existing customer or add a new one below.'
         )}
@@ -158,13 +185,16 @@ export function CustomerPicker({
         ) : searching && !results ? (
           <div className="picker-empty">Searching…</div>
         ) : results && results.length ? (
-          results.map((c) => (
+          results.map((c, i) => (
             <button
               key={c.id}
+              id={optionId(i)}
               type="button"
+              tabIndex={-1}
               className="customer-hit"
               role="option"
-              aria-selected={false}
+              aria-selected={i === active}
+              style={i === active ? { background: '#edf8f4' } : undefined}
               onClick={() => {
                 setQuery(`${c.name} · ${c.phoneMasked}`);
                 choose(c);

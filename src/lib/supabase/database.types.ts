@@ -358,9 +358,7 @@ isOneToOne: false
 { Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_from"?: string,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: Json
                            },
 "export_customers":
-{ Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: {
-              "created_at": string,"email": string,"full_name": string,"id": string,"marketing_opt_in": boolean,"marketing_opt_in_at": string,"phone_e164": string,"preferred_branch": string,"segment": string,"status": string,"tags": (string)[]
-            }[]
+{ Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
                            },
 "my_assurance":
 { Args: { "p_tenant_id"?: string }; Returns: {

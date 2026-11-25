@@ -3,7 +3,7 @@
 -- minimal-search columns, duplicates (D13-1), erasure, export audit and rate limits.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(83);
+select plan(98);
 
 -- Fixtures ----------------------------------------------------------------------------------------
 insert into auth.users (id, email, aud, role) values
@@ -80,6 +80,12 @@ select throws_ok($$insert into public.customers (tenant_id, full_name, phone_e16
   '23503', null, 'composite FK: the preferred branch must belong to the same business');
 select is(private.normalize_pk_phone('+92 0300-1234567'), '+923001234567', 'BR-CU-02: +92 0300… normalises to E.164');
 select is(private.normalize_pk_phone('+1 212 555 0100'), null, 'foreign numbers are refused');
+select is(private.normalize_pk_phone('+1 2345'), null, 'non-+92 international numbers are refused explicitly');
+select is(private.normalize_pk_phone('92 42 1234567'), private.normalize_pk_phone('+92 42 1234567'), 'm2: bare 92… and +92… agree');
+select is(private.normalize_pk_phone('030012345'), null, 'm2: mobiles need exactly 10 national digits');
+select is(private.normalize_pk_phone('٠٣٠٠١٢٣٤٥٦٧'), '+923001234567', 'm2: Arabic-Indic digits are accepted');
+select throws_ok($$insert into public.customers (tenant_id, full_name, phone_e164) values ('e2000000-0000-0000-0000-00000000000a', E'Ali\u200BRaza', '+923001110001')$$,
+  '23514', null, 'm1: zero-width characters cannot slip past the same-name rule');
 
 -- Reads (RLS) --------------------------------------------------------------------------------------
 select pg_temp.as_user('e1000000-0000-0000-0000-000000000001');
@@ -113,18 +119,28 @@ select throws_ok($$delete from public.customers where id = 'e6000000-0000-0000-0
 -- Minimal search (BR-CU-04) -------------------------------------------------------------------------
 select pg_temp.as_user('e1000000-0000-0000-0000-000000000006');
 select is((select array_agg(full_name || '|' || phone_masked order by full_name) from public.search_customers('e2000000-0000-0000-0000-00000000000a', '0300 1110001')),
-  array['Ali Raza|03*****0001', 'Ayesha Tariq|03*****0001', 'Hamza Ashraf|03*****0001'],
+  array['Ali Raza|0300 *******', 'Ayesha Tariq|0300 *******', 'Hamza Ashraf|0300 *******'],
   'Mobile Booking Agent: exact phone search returns everyone on a shared number, phone masked');
-select is((select count(*)::int from public.search_customers('e2000000-0000-0000-0000-00000000000a', '+92 300 222')), 20,
-  'prefix phone search returns at most 20 results');
+select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', '+92 300 222')$$, 'P0001', 'phone_incomplete',
+  'B1: no prefix phone search: only a complete number is matched');
+select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', '0092')$$, 'P0001', 'phone_incomplete',
+  'B1: "0092" (no national digits) is refused');
+select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', '+9230')$$, 'P0001', 'phone_incomplete',
+  'B1: "+9230" is refused');
+select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', '00923')$$, 'P0001', 'phone_incomplete',
+  'B1: "00923" is refused');
+select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', '0300111000')$$, 'P0001', 'phone_incomplete',
+  'B1: a 9-digit mobile prefix cannot be used to rebuild numbers digit by digit');
+select is((select array_agg(distinct phone_masked) from public.search_customers('e2000000-0000-0000-0000-00000000000a', 'Bulk')), array['0300 *******'],
+  'B1: name results show only the first four digits of the phone');
 select is((select count(*)::int from public.search_customers('e2000000-0000-0000-0000-00000000000a', '03001110003')), 0,
   'archived customers are not offered for booking');
 select is((select array_agg(full_name order by full_name) from public.search_customers('e2000000-0000-0000-0000-00000000000a', 'tar')),
   array['Ayesha Tariq'], 'name search matches the start of any word');
 select is((select count(*)::int from public.search_customers('e2000000-0000-0000-0000-00000000000a', 'ali%')), 1,
   'LIKE wildcards in the query are ignored (ali% searches for "ali")');
-select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', '030')$$, 'P0001', 'query_too_short',
-  'a phone search needs at least 4 digits');
+select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', '030')$$, 'P0001', 'phone_incomplete',
+  'a phone search needs the full number');
 select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000a', 'a')$$, 'P0001', 'query_too_short',
   'a name search needs at least 2 letters');
 select throws_ok($$select * from public.search_customers('e2000000-0000-0000-0000-00000000000b', '0300 1110001')$$, 'P0001', 'forbidden',
@@ -190,6 +206,15 @@ select throws_ok($$select public.create_customer('e2000000-0000-0000-0000-000000
   '"minimal" creators cannot set notes, tags, segment or branch');
 select is((select metadata ->> 'mode' from audit_log where action = 'customer.created' and actor_user_id = 'e1000000-0000-0000-0000-000000000006'), 'minimal',
   'minimal creations are audited as such');
+select is(public.create_customer('e2000000-0000-0000-0000-00000000000a', 'Saad Ahmed', '03001110003'), '{"status": "duplicate", "matches": []}'::jsonb,
+  'M2: archived records are not revealed to booking-only roles');
+select ok((select not bool_or(m ? 'status') and count(*) = 3 from jsonb_array_elements(public.create_customer('e2000000-0000-0000-0000-00000000000a', 'New Family', '03001110001') -> 'matches') m),
+  'M2: shared-number answers to booking-only roles list active people without status');
+select ok((select count(*) >= 2 and bool_and(metadata ? 'outcome' and metadata ? 'matches' and not metadata ? 'name')
+             from audit_log where action = 'customer.create_matched' and actor_user_id = 'e1000000-0000-0000-0000-000000000006'),
+  'M2: duplicate answers are audited (outcome and count only)');
+select throws_ok($$select public.create_customer('e2000000-0000-0000-0000-00000000000a', E'Zero\u200BWidth', '03335550009')$$, 'P0001', 'invalid_name',
+  'm1: invisible characters are refused in names');
 select pg_temp.as_user('e1000000-0000-0000-0000-000000000005');
 select throws_ok($$select public.create_customer('e2000000-0000-0000-0000-00000000000a', 'Provider Made', '03335550003')$$, 'P0001', 'forbidden',
   'Service Provider has no customer.create');
@@ -257,16 +282,16 @@ select pg_temp.as_user('e1000000-0000-0000-0000-000000000003');
 select throws_ok($$select * from public.export_customers('e2000000-0000-0000-0000-00000000000a')$$, 'P0001', 'forbidden',
   'Receptionist has no customer.export');
 select pg_temp.as_user('e1000000-0000-0000-0000-000000000001');
-select is((select count(*)::int from public.export_customers('e2000000-0000-0000-0000-00000000000a')), 30,
+select is(jsonb_array_length(public.export_customers('e2000000-0000-0000-0000-00000000000a') -> 'rows'), 30,
   'Business Admin exports active customers (anonymised and archived excluded)');
-select is((select count(*)::int from public.export_customers('e2000000-0000-0000-0000-00000000000a', true)), 31,
+select is(jsonb_array_length(public.export_customers('e2000000-0000-0000-0000-00000000000a', true) -> 'rows'), 31,
   'archived customers on request; anonymised never');
 select is((select array_agg(metadata ->> 'rows' order by id) from audit_log where action = 'customer.exported' and actor_user_id = 'e1000000-0000-0000-0000-000000000001'),
   array['30', '31'], 'each export is audited with its row count');
-select ok(not exists (select 1 from public.export_customers('e2000000-0000-0000-0000-00000000000a') e where e.full_name = 'Ali Raza' and e.phone_e164 is null),
-  'export carries the full phone number');
+select is((select r ->> 'phone_e164' from jsonb_array_elements(public.export_customers('e2000000-0000-0000-0000-00000000000a') -> 'rows') r where r ->> 'full_name' = 'Ali Raza'),
+  '+923001110001', 'm5: export carries the full phone number');
 select pg_temp.as_user('e1000000-0000-0000-0000-000000000002');
-select is((select count(*)::int from public.export_customers('e2000000-0000-0000-0000-00000000000a')), 30,
+select is(jsonb_array_length(public.export_customers('e2000000-0000-0000-0000-00000000000a') -> 'rows'), 30,
   'Branch Manager (branch-scoped customer.export) exports the business''s customers (PERMISSIONS.md §2)');
 reset role;
 update private.app_settings set value = 'true'::jsonb where key = 'admin_mfa_required';
@@ -282,6 +307,15 @@ select lives_ok($$select * from public.export_customers('e2000000-0000-0000-0000
 select lives_ok($$select * from public.export_customers('e2000000-0000-0000-0000-00000000000a')$$, 'fifth export');
 select throws_ok($$select * from public.export_customers('e2000000-0000-0000-0000-00000000000a')$$, 'P0001', 'rate_limited',
   'export is limited to 5 per hour per user and business');
+
+-- M1: more than PostgREST's max_rows (1000) comes back in one value
+reset role;
+insert into public.customers (tenant_id, full_name, phone_e164)
+select 'e2000000-0000-0000-0000-00000000000b', 'Export Bulk ' || n, '+92311' || lpad(n::text, 7, '0') from generate_series(1, 1500) n;
+select pg_temp.as_user('e1000000-0000-0000-0000-000000000007');
+set local role authenticated;
+select is((select row(jsonb_array_length(e -> 'rows'), e ->> 'truncated')::text from public.export_customers('e2000000-0000-0000-0000-00000000000b') e),
+  '(1501,false)', 'M1: an export of 1,501 customers returns every row in one jsonb value');
 
 select * from finish();
 rollback;

@@ -10,6 +10,7 @@ import { initials } from '@/lib/format';
 import {
   anonymiseCustomerAction,
   createCustomerAction,
+  loadCustomerNotes,
   exportCustomersCsv,
   setCustomerStatusAction,
   updateCustomerAction,
@@ -126,6 +127,9 @@ export function CustomersManager({
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState(filters.q);
   const [viewingId, setViewingId] = useState<string | null>(focused?.id ?? null);
+  const focusedNotesLoaded = useRef(false);
+  // Internal notes are not sent with the list; they are loaded when a profile or editor opens.
+  const [notes, setNotes] = useState<Record<string, string | null>>({});
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<{
@@ -156,6 +160,14 @@ export function CustomersManager({
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
+  useEffect(() => {
+    if (!focused || focusedNotesLoaded.current) return;
+    focusedNotesLoaded.current = true;
+    void loadCustomerNotes({ tenant, customerId: focused.id }).then(
+      (res) => res.ok && setNotes((n) => ({ ...n, [focused.id]: res.data })),
+    );
+  }, [focused, tenant]);
+
   // Debounced search (prototype filtered on every keystroke; this asks the server).
   const navigateRef = useRef(navigate);
   useEffect(() => {
@@ -167,16 +179,34 @@ export function CustomersManager({
     return () => clearTimeout(t);
   }, [search, filters.q]);
 
-  function openEditor(c?: CustomerListItem) {
+  async function fetchNotes(id: string): Promise<string | null | undefined> {
+    if (id in notes) return notes[id];
+    const res = await loadCustomerNotes({ tenant, customerId: id });
+    if (!res.ok) {
+      toast(res.error, true);
+      return undefined;
+    }
+    setNotes((n) => ({ ...n, [id]: res.data }));
+    return res.data;
+  }
+
+  async function openEditor(c?: CustomerListItem) {
     setError(null);
     setPrompt(null);
     setViewingId(null);
-    setDraft(c ? draftFrom(c) : emptyDraft());
+    if (!c) {
+      setDraft(emptyDraft());
+      return;
+    }
+    const n = await fetchNotes(c.id);
+    if (n === undefined) return;
+    setDraft({ ...draftFrom(c), notes: n ?? '' });
   }
 
   function openProfile(id: string) {
     setDraft(null);
     setViewingId(id);
+    void fetchNotes(id);
   }
 
   function submit(confirmSharedPhone = false) {
@@ -551,7 +581,7 @@ export function CustomersManager({
           </div>
           <div className="detail-label">Internal notes</div>
           <p className="small" style={{ whiteSpace: 'pre-wrap' }}>
-            {viewing.notes || 'No notes recorded'}
+            {viewing.id in notes ? notes[viewing.id] || 'No notes recorded' : 'Loading…'}
           </p>
           <div className="modal-divider" />
           <h3 style={{ fontSize: 13 }}>Recent visit history</h3>
@@ -616,7 +646,7 @@ export function CustomersManager({
                         Open {m.name}
                       </button>{' '}
                       · {m.phoneMasked}
-                      {m.status !== 'active' ? ` · ${m.status}` : ''}
+                      {m.status && m.status !== 'active' ? ` · ${m.status}` : ''}
                     </li>
                   ))}
                 </ul>

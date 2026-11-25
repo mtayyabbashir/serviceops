@@ -40,6 +40,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'access.audit_export.denied': 'Audit log export refused',
   'access.customer_export.denied': 'Customer export refused',
   'access.customer_erase.denied': 'Customer data erasure refused',
+  'access.customer_search.denied': 'Customer search refused',
   'access.settings_change.denied': 'Business settings change refused',
   'access.branch_change.denied': 'Branch change refused',
   // Email (FEAT-007)
@@ -54,6 +55,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   // Customers (FEAT-013)
   'customer.searched': 'Searched customers (booking lookup)',
   'customer.created': 'Added a customer',
+  'customer.create_matched': 'Customer already on record (number checked while adding)',
   'customer.updated': 'Updated a customer',
   'customer.archived': 'Archived a customer',
   'customer.restored': 'Restored a customer',
