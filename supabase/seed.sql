@@ -148,3 +148,81 @@ select m.tenant_id, m.id, r.id, x.branch_id::uuid
   join public.roles r on r.tenant_id is null and r.key = x.role_key;
 
 select private.log_audit_event('system.seeded', null, 'database', 'local', 'success', '{"note":"synthetic local seed"}'::jsonb, null, 'system');
+
+-- FEAT-012 Staff, rosters & leave ------------------------------------------------------------------
+-- A Branch Manager persona for DHA Phase 5 (prototype "Umar Farooq, Clinic Manager"), used by the roster
+-- and leave-approval tests.
+with people(id, email) as (values
+  ('aaaaaaaa-0000-4000-8000-000000001201'::uuid, 'manager.dha@elmwood.test')
+), new_users as (
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, recovery_token, email_change_token_new, email_change)
+  select '00000000-0000-0000-0000-000000000000', id, 'authenticated', 'authenticated', email,
+         extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')), now(),
+         '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
+    from people
+  returning id, email
+)
+insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), id, jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), 'email', id::text, now(), now(), now()
+  from new_users;
+update public.profiles set first_name = 'Umar', last_name = 'Farooq' where id = 'aaaaaaaa-0000-4000-8000-000000001201';
+insert into public.memberships (id, tenant_id, user_id, status, activated_at) values
+  ('cccccccc-0000-4000-8000-000000001201', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000001201', 'active', now());
+insert into public.membership_roles (tenant_id, membership_id, role_id, branch_id)
+select '11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000001201', r.id, '11111111-0000-4000-8000-0000000000b1'
+  from public.roles r where r.tenant_id is null and r.key = 'branch_manager';
+
+-- Staff profiles (prototype staff list). provider@elmwood.test is Dr. Hamza Qureshi; the receptionist is a
+-- non-bookable profile so she can request leave.
+insert into public.staff_profiles (id, tenant_id, membership_id, display_name, title, colour, skills, bookable) values
+  ('51200000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000004', 'Dr. Hamza Qureshi', 'Dentist', '#12877f', '{"Consultations","Root canal"}', true),
+  ('51200000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', null, 'Dr. Zara Haider', 'Dentist', '#4a83bd', '{"Teeth whitening","Scaling"}', true),
+  ('51200000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', null, 'Dr. Adeel Farooq', 'Dentist', '#8b72b9', '{"Consultations"}', true),
+  ('51200000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000003', 'Sana Javed', 'Receptionist', '#dc8b3c', '{}', false),
+  ('51200000-0000-4000-8000-000000000005', '22222222-2222-4222-8222-222222222222', null, 'Dr. Eman Raza', 'Aesthetic Specialist', '#12877f', '{"Skin consultation","Facials"}', true),
+  ('51200000-0000-4000-8000-000000000006', '22222222-2222-4222-8222-222222222222', null, 'Mahnoor Ali', 'Laser Technician', '#4a83bd', '{"Laser hair removal"}', true),
+  ('51200000-0000-4000-8000-000000000007', '33333333-3333-4333-8333-333333333333', null, 'Dr. Bilal Saeed', 'Physiotherapist', '#12877f', '{"Sports rehab","Manual therapy"}', true),
+  ('51200000-0000-4000-8000-000000000008', '33333333-3333-4333-8333-333333333333', null, 'Iqra Sheikh', 'Physiotherapist', '#8b72b9', '{"Post-operative rehab"}', true);
+
+insert into public.staff_branches (tenant_id, staff_id, branch_id)
+select s.tenant_id, s.id, x.branch_id::uuid
+  from (values
+    ('51200000-0000-4000-8000-000000000001', '11111111-0000-4000-8000-0000000000b1'),
+    ('51200000-0000-4000-8000-000000000002', '11111111-0000-4000-8000-0000000000b1'),
+    ('51200000-0000-4000-8000-000000000003', '11111111-0000-4000-8000-0000000000b2'),
+    ('51200000-0000-4000-8000-000000000004', '11111111-0000-4000-8000-0000000000b1'),
+    ('51200000-0000-4000-8000-000000000005', '22222222-0000-4000-8000-0000000000b3'),
+    ('51200000-0000-4000-8000-000000000006', '22222222-0000-4000-8000-0000000000b3'),
+    ('51200000-0000-4000-8000-000000000007', '33333333-0000-4000-8000-0000000000b4'),
+    ('51200000-0000-4000-8000-000000000008', '33333333-0000-4000-8000-0000000000b4')
+  ) as x(staff_id, branch_id)
+  join public.staff_profiles s on s.id = x.staff_id::uuid;
+
+-- Regular weekly hours (prototype shift times), Monday to Saturday with a lunch break; Sunday off.
+insert into public.staff_working_hours (tenant_id, staff_id, branch_id, weekday, starts_at, ends_at, break_starts_at, break_ends_at)
+select sb.tenant_id, sb.staff_id, sb.branch_id, d.weekday, x.starts_at::time, x.ends_at::time, x.break_starts_at::time, x.break_ends_at::time
+  from (values
+    ('51200000-0000-4000-8000-000000000001', '09:00', '18:00', '13:00', '14:00'),
+    ('51200000-0000-4000-8000-000000000002', '10:00', '19:00', '14:00', '15:00'),
+    ('51200000-0000-4000-8000-000000000003', '10:00', '20:00', '14:00', '15:00'),
+    ('51200000-0000-4000-8000-000000000004', '09:00', '20:00', '14:00', '15:00'),
+    ('51200000-0000-4000-8000-000000000005', '10:00', '19:00', '14:00', '15:00'),
+    ('51200000-0000-4000-8000-000000000006', '11:00', '20:00', '15:00', '16:00'),
+    ('51200000-0000-4000-8000-000000000007', '08:00', '17:00', '13:00', '14:00'),
+    ('51200000-0000-4000-8000-000000000008', '10:00', '19:00', '14:00', '15:00')
+  ) as x(staff_id, starts_at, ends_at, break_starts_at, break_ends_at)
+  join public.staff_branches sb on sb.staff_id = x.staff_id::uuid
+  cross join (select generate_series(1, 6)::smallint as weekday) d;
+
+-- Date-specific roster (relative to the day the seed runs) and leave.
+insert into public.roster_exceptions (tenant_id, staff_id, on_date, kind, branch_id, starts_at, ends_at, break_starts_at, break_ends_at, note) values
+  ('11111111-1111-4111-8111-111111111111', '51200000-0000-4000-8000-000000000001', current_date + 3, 'shift', '11111111-0000-4000-8000-0000000000b1', '12:00', '20:00', '15:00', '15:30', 'Evening clinic cover'),
+  ('11111111-1111-4111-8111-111111111111', '51200000-0000-4000-8000-000000000003', current_date + 4, 'day_off', null, null, null, null, null, 'Training day'),
+  ('22222222-2222-4222-8222-222222222222', '51200000-0000-4000-8000-000000000005', current_date + 2, 'shift', '22222222-0000-4000-8000-0000000000b3', '12:00', '21:00', null, null, 'Late laser sessions');
+
+insert into public.leave_requests (tenant_id, staff_id, leave_type, starts_on, ends_on, reason, status, requested_by, decided_by, decided_at) values
+  ('11111111-1111-4111-8111-111111111111', '51200000-0000-4000-8000-000000000002', 'personal', current_date + 7, current_date + 8, 'Personal leave', 'pending', null, null, null),
+  ('22222222-2222-4222-8222-222222222222', '51200000-0000-4000-8000-000000000006', 'annual', current_date + 5, current_date + 5, 'Annual leave', 'approved', null, 'aaaaaaaa-0000-4000-8000-000000000007', now()),
+  ('33333333-3333-4333-8333-333333333333', '51200000-0000-4000-8000-000000000008', 'sick', current_date + 1, current_date + 1, 'Medical appointment', 'pending', null, null, null);

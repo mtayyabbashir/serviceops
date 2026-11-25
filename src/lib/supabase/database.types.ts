@@ -63,6 +63,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"leave_requests": {
+                  Row: {
+                    "cancelled_at": string | null,"cancelled_by": string | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"ends_on": string,"id": string,"leave_type": string,"reason": string,"requested_by": string | null,"staff_id": string,"starts_on": string,"status": string,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"ends_on": string,"id"?: string,"leave_type": string,"reason": string,"requested_by"?: string | null,"staff_id": string,"starts_on": string,"status"?: string,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"ends_on"?: string,"id"?: string,"leave_type"?: string,"reason"?: string,"requested_by"?: string | null,"staff_id"?: string,"starts_on"?: string,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leave_requests_staff_fk"
+      columns: ["tenant_id","staff_id"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"membership_roles": {
                   Row: {
                     "assigned_at": string,"assigned_by": string | null,"branch_id": string | null,"id": string,"membership_id": string,"role_id": string,"tenant_id": string
@@ -203,6 +223,104 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"roster_exceptions": {
+                  Row: {
+                    "branch_id": string | null,"break_ends_at": string | null,"break_starts_at": string | null,"created_at": string,"created_by": string | null,"ends_at": string | null,"id": string,"kind": string,"note": string | null,"on_date": string,"staff_id": string,"starts_at": string | null,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id"?: string | null,"break_ends_at"?: string | null,"break_starts_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"id"?: string,"kind": string,"note"?: string | null,"on_date": string,"staff_id": string,"starts_at"?: string | null,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "branch_id"?: string | null,"break_ends_at"?: string | null,"break_starts_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string | null,"on_date"?: string,"staff_id"?: string,"starts_at"?: string | null,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roster_exceptions_assignment_fk"
+      columns: ["tenant_id","staff_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "staff_branches"
+      referencedColumns: ["tenant_id","staff_id","branch_id"]
+    },{
+      foreignKeyName: "roster_exceptions_staff_fk"
+      columns: ["tenant_id","staff_id"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"staff_branches": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"staff_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"staff_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"staff_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_branches_branch_fk"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "staff_branches_staff_fk"
+      columns: ["tenant_id","staff_id"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"staff_profiles": {
+                  Row: {
+                    "bookable": boolean,"colour": string,"created_at": string,"display_name": string,"id": string,"membership_id": string | null,"skills": (string)[],"status": string,"tenant_id": string,"title": string | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bookable"?: boolean,"colour"?: string,"created_at"?: string,"display_name": string,"id"?: string,"membership_id"?: string | null,"skills"?: (string)[],"status"?: string,"tenant_id": string,"title"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "bookable"?: boolean,"colour"?: string,"created_at"?: string,"display_name"?: string,"id"?: string,"membership_id"?: string | null,"skills"?: (string)[],"status"?: string,"tenant_id"?: string,"title"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_profiles_membership_fk"
+      columns: ["tenant_id","membership_id"]
+isOneToOne: true
+      referencedRelation: "memberships"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "staff_profiles_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"staff_working_hours": {
+                  Row: {
+                    "branch_id": string,"break_ends_at": string | null,"break_starts_at": string | null,"created_at": string,"ends_at": string,"id": string,"staff_id": string,"starts_at": string,"tenant_id": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"break_ends_at"?: string | null,"break_starts_at"?: string | null,"created_at"?: string,"ends_at": string,"id"?: string,"staff_id": string,"starts_at": string,"tenant_id": string,"weekday": number
+                  }
+                  Update: {
+                    "branch_id"?: string,"break_ends_at"?: string | null,"break_starts_at"?: string | null,"created_at"?: string,"ends_at"?: string,"id"?: string,"staff_id"?: string,"starts_at"?: string,"tenant_id"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_working_hours_assignment_fk"
+      columns: ["tenant_id","staff_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "staff_branches"
+      referencedColumns: ["tenant_id","staff_id","branch_id"]
+    }
+                  ]
                 },"tenants": {
                   Row: {
                     "created_at": string,"created_by": string | null,"currency": string,"id": string,"industry": string,"name": string,"name_normalized": string | null,"plan": string,"settings": NonNullable<Json>,"slug": string,"status": string,"time_zone": string,"updated_at": string
@@ -226,8 +344,63 @@ isOneToOne: false
             "bootstrap_platform_admin":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"cancel_leave":
+{ Args: { "p_expected_version": number,"p_leave_id": string }; Returns: {
+              "cancelled_at": string | null,
+"cancelled_by": string | null,
+"created_at": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"decision_note": string | null,
+"ends_on": string,
+"id": string,
+"leave_type": string,
+"reason": string,
+"requested_by": string | null,
+"staff_id": string,
+"starts_on": string,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "leave_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"decide_leave":
+{ Args: { "p_decision": string,"p_expected_version": number,"p_leave_id": string,"p_note": string }; Returns: {
+              "cancelled_at": string | null,
+"cancelled_by": string | null,
+"created_at": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"decision_note": string | null,
+"ends_on": string,
+"id": string,
+"leave_type": string,
+"reason": string,
+"requested_by": string | null,
+"staff_id": string,
+"starts_on": string,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "leave_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"delete_roster_exception":
+{ Args: { "p_exception_id": string,"p_expected_version": number }; Returns: undefined
                            },
 "my_assurance":
 { Args: { "p_tenant_id"?: string }; Returns: {
@@ -284,6 +457,32 @@ isOneToOne: false
 "record_audit_event":
 { Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
                            },
+"request_leave":
+{ Args: { "p_ends_on": string,"p_leave_type": string,"p_reason": string,"p_staff_id": string,"p_starts_on": string }; Returns: {
+              "cancelled_at": string | null,
+"cancelled_by": string | null,
+"created_at": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"decision_note": string | null,
+"ends_on": string,
+"id": string,
+"leave_type": string,
+"reason": string,
+"requested_by": string | null,
+"staff_id": string,
+"starts_on": string,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "leave_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "role_assignment_counts":
 { Args: { "p_tenant_id": string }; Returns: {
               "assigned": number,"role_id": string
@@ -309,6 +508,54 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_roster_exception":
+{ Args: { "p_branch_id": string,"p_break_ends_at": string,"p_break_starts_at": string,"p_ends_at": string,"p_exception_id": string,"p_expected_version": number,"p_kind": string,"p_note": string,"p_on_date": string,"p_staff_id": string,"p_starts_at": string }; Returns: {
+              "branch_id": string | null,
+"break_ends_at": string | null,
+"break_starts_at": string | null,
+"created_at": string,
+"created_by": string | null,
+"ends_at": string | null,
+"id": string,
+"kind": string,
+"note": string | null,
+"on_date": string,
+"staff_id": string,
+"starts_at": string | null,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "roster_exceptions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_staff_profile":
+{ Args: { "p_bookable": boolean,"p_branch_ids": (string)[],"p_colour": string,"p_display_name": string,"p_expected_version": number,"p_membership_id": string,"p_skills": (string)[],"p_staff_id": string,"p_status": string,"p_tenant_id": string,"p_title": string }; Returns: {
+              "bookable": boolean,
+"colour": string,
+"created_at": string,
+"display_name": string,
+"id": string,
+"membership_id": string | null,
+"skills": (string)[],
+"status": string,
+"tenant_id": string,
+"title": string | null,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "staff_profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_staff_week":
+{ Args: { "p_branch_id": string,"p_days": Json,"p_staff_id": string }; Returns: number
+                           },
 "set_custom_role_status":
 { Args: { "p_expected_version": number,"p_role_id": string,"p_status": string }; Returns: {
               "created_at": string,
