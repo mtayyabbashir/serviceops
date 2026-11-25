@@ -14,3 +14,12 @@ Migration: `supabase/migrations/20261125182806_feat010_settings_branches.sql`.
 - **App:** `src/modules/settings/{schema,errors,repository,actions}.ts`. Pages `src/app/app/[tenant]/settings/page.tsx` and `branches/page.tsx` call `requireWorkspace` and check permissions (settings page also requires business-wide authority via `my_branch_scope`). Components `src/components/settings/{SettingsForm,BranchesManager,NoAccess}.tsx` reuse the prototype classes (`grid main-side`, `setting-row`, `profile-box`, `kpi-line`, `grid three`, `card card-pad`) and the existing `Field`/`Modal`/`Toast`. Server actions: Zod, `getUser()`, attempt counter `settings:attempt:<uid>` (60/h, admin client: listed privileged operation), tenant from the verified membership, user-scoped RPC call, `access.settings_change.denied` / `access.branch_change.denied` on `forbidden`.
 - **Reader for later modules:** `getTenantSettings(tenantId)` (`server-only`, user-scoped client, RLS) → `TenantSettings | null` via `resolveSettings` (defaults for missing or unparsable keys).
 - **Errors:** `P0001` with stable keys mapped in `src/modules/settings/errors.ts` (a unit test checks every key raised by the migration has text).
+
+## After the Stage 8 review (migration `…_feat010_review_hardening.sql`)
+
+- The pure settings helpers are executable by `service_role` and `authenticated`, so service-role writes to `tenants` (FEAT-008b provisioning) can evaluate the CHECK constraint.
+- `private.jsonb_integer` accepts only plain JSON integers (`30`, not `30.0`); existing values like `30.0` were normalised. (jsonb itself turns `1e1` into `10`.)
+- `private.has_hidden_chars` (control, bidi, zero-width, soft hyphen, BOM) is applied to every free-text field in both RPCs and as CHECKs on `tenants.address` and `branches.name/city/address`; the Zod pattern uses the same ranges with `\u` escapes.
+- `private.is_reserved_business_name` → `business_name_reserved` (D10-13).
+- Row locks use `FOR NO KEY UPDATE`; an unchanged branch save returns without a new version or audit event; validation runs before the lock, the version check under it.
+- The first FEAT-010 migration dropped unknown/invalid keys from existing `tenants.settings` before adding the constraint (documented in the hardening migration header).

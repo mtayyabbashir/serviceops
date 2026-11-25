@@ -16,6 +16,7 @@ const MESSAGES: Record<string, string> = {
   settings_incomplete: 'Some settings are missing. Reload the page and try again.',
   deposit_percent_required: 'Enter a deposit percentage (at least 1%) when a deposit is required.',
   extended_shifts_medical_only: 'Extended shifts are available to healthcare businesses only.',
+  business_name_reserved: 'This name is reserved. Choose a name that doesn’t include “ServiceOps”.',
   business_name_taken: 'Another business already uses this name. Choose a different one.',
   branch_name_taken: 'A branch with this name already exists in your business.',
   branch_not_found: 'This branch no longer exists. Reload the page.',

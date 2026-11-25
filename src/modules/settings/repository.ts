@@ -98,7 +98,8 @@ export async function listVisibleBranches(tenantId: string): Promise<{
   const scope = scopeRes.data?.[0];
   const canManage = manageRes.data?.[0]?.organization_wide ?? false;
   const organizationWide = canManage || (scope?.organization_wide ?? false);
-  const allowed = new Set(scope?.branch_ids ?? []);
+  // Branch-scoped branch.manage holders also see (but cannot change) the branches their grant covers.
+  const allowed = new Set([...(scope?.branch_ids ?? []), ...(manageRes.data?.[0]?.branch_ids ?? [])]);
 
   const members = new Map<string, Set<string>>();
   for (const a of assignmentsRes.data ?? []) {

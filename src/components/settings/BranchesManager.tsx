@@ -27,11 +27,14 @@ export function BranchesManager({
   tenant,
   branches,
   canManage,
+  readOnlyReason,
   defaults,
 }: {
   tenant: string;
   branches: BranchRow[];
   canManage: boolean;
+  /** Why someone who sees the page cannot change branches (shown in place of the actions). */
+  readOnlyReason?: string;
   /** Business default hours (settings) for new branches. */
   defaults: { opensAt: string; closesAt: string };
 }) {
@@ -108,7 +111,8 @@ export function BranchesManager({
       />
       {!canManage ? (
         <div className="info-box" style={{ marginBottom: 16 }}>
-          You can view the branches your role covers. Only business administrators add or change branches.
+          {readOnlyReason ??
+            'You can view the branches your role covers. Only business administrators add or change branches.'}
         </div>
       ) : null}
       {branches.length === 0 ? (
@@ -124,7 +128,7 @@ export function BranchesManager({
             style={{ listStyle: 'none', margin: 0, padding: 0 }}
           >
             {branches.map((b) => (
-              <li key={b.id} className="card card-pad" aria-label={b.name}>
+              <li key={b.id} className="card card-pad">
                 <div
                   style={{
                     display: 'flex',

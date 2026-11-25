@@ -160,6 +160,18 @@ describe('businessProfileSchema and branchSchema', () => {
     ).toBe(false);
   });
 
+  it('reserves names that look like the platform and refuses hidden characters (review 3, 5)', () => {
+    const base = { contactPhone: '', contactEmail: '', address: '' };
+    expect(businessProfileSchema.safeParse({ ...base, name: 'Service-Ops Support' }).success).toBe(false);
+    expect(businessProfileSchema.safeParse({ ...base, name: 'SERVICEOPS' }).success).toBe(false);
+    expect(businessProfileSchema.safeParse({ ...base, name: 'Service Clinic' }).success).toBe(true);
+    expect(
+      businessProfileSchema.safeParse({ ...base, name: 'Elmwood', address: 'Main \u202eRoad, Lahore' })
+        .success,
+    ).toBe(false);
+    expect(tenantSettingsSchema.safeParse({ ...DEFAULT_SETTINGS, slot_minutes: 30.5 }).success).toBe(false);
+  });
+
   it('enforces BR-WF-06 on branches', () => {
     const base = {
       name: 'Gulberg',
@@ -189,7 +201,11 @@ describe('businessProfileSchema and branchSchema', () => {
     ])
       expect(settingsErrorMessage(key)).not.toMatch(/Couldn’t save/);
     expect(settingsErrorMessage('something_else')).toMatch(/Couldn’t save/);
-    for (const key of migration.matchAll(/raise exception '([a-z_]+)'/g))
+    const hardening = readFileSync(
+      `supabase/migrations/${readdirSync('supabase/migrations').find((f) => f.endsWith('_feat010_review_hardening.sql'))}`,
+      'utf8',
+    );
+    for (const key of (migration + hardening).matchAll(/raise exception '([a-z_]+)'/g))
       expect(settingsErrorMessage(key[1]!)).not.toMatch(/Couldn’t save/);
   });
 });

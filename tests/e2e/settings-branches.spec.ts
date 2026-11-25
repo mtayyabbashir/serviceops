@@ -5,6 +5,12 @@ import { PERSONA, openWorkspace } from './helpers';
 
 const SETTINGS = '/app/elmwood-dental/settings';
 const BRANCHES = '/app/elmwood-dental/branches';
+/** A branch card (list item) by its heading. */
+const cardOf = (page: Page, name: string) =>
+  page
+    .getByRole('list', { name: 'Branches' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) });
 const unique = (label: string, project: string) => `E2E ${label} ${project} ${Date.now() % 100000}`;
 
 async function open(page: Page, email: string, path: string, heading: string) {
@@ -87,8 +93,7 @@ test.describe('FEAT-010 branches', () => {
   test('AC-010-11/13/14/18: the owner adds, edits and suspends a branch', async ({ page }, info) => {
     const name = unique('Branch', info.project.name);
     await open(page, PERSONA.owner, BRANCHES, 'Business branches');
-    const list = page.getByRole('list', { name: 'Branches' });
-    await expect(list.getByRole('listitem', { name: 'DHA Phase 5' })).toBeVisible();
+    await expect(cardOf(page, 'DHA Phase 5')).toBeVisible();
 
     await page.getByRole('button', { name: 'Add branch' }).click();
     const add = page.getByRole('dialog', { name: 'Add branch' });
@@ -104,7 +109,7 @@ test.describe('FEAT-010 branches', () => {
     await add.getByRole('button', { name: 'Add branch' }).click();
     await expect(add).toBeHidden();
     await expect(page.getByRole('status')).toContainText(`${name} added`);
-    const card = list.getByRole('listitem', { name });
+    const card = cardOf(page, name);
     await expect(card).toContainText('10:00 – 18:00');
     await expect(card).toContainText('active');
 
@@ -154,7 +159,7 @@ test.describe('FEAT-010 branches', () => {
     await open(page, PERSONA.manager, BRANCHES, 'Business branches');
     const list = page.getByRole('list', { name: 'Branches' });
     await expect(list.getByRole('listitem')).toHaveCount(1);
-    await expect(list.getByRole('listitem', { name: 'Gulberg' })).toBeVisible();
+    await expect(cardOf(page, 'Gulberg')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add branch' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Edit branch/ })).toHaveCount(0);
 

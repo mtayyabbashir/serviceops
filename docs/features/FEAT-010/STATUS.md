@@ -1,11 +1,11 @@
 # FEAT-010: Status
 
-| Field      | Value                                          |
-| ---------- | ---------------------------------------------- |
-| Stage      | 7: tested; Stage 8 independent review pending  |
-| Readiness  | Locally verified (not staging verified)        |
-| Branch     | `feat/FEAT-010-settings-branches`              |
-| Migrations | `20261125182806_feat010_settings_branches.sql` |
+| Field      | Value                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| Stage      | 8: independent review done, findings fixed                                                    |
+| Readiness  | Locally verified (not staging verified)                                                       |
+| Branch     | `feat/FEAT-010-settings-branches`                                                             |
+| Migrations | `20261125182806_feat010_settings_branches.sql`, `20261125190827_feat010_review_hardening.sql` |
 
 ## Known limitations
 

@@ -18,11 +18,27 @@ Found during verification: axe flagged a heading-level jump on the settings page
 
 Manual check: screenshots of the settings page, branches page and branch editor compared with `docs/baseline/screenshots/desktop-business_admin-settings.png` and the prototype markup: same layout and classes.
 
-## Stage 8
+## Stage 8: independent review
 
-Pending: independent reviewer (no reviewer subagent was available to this engineer). Points worth attention:
+Reviewed by an independent reviewer subagent (given the code and specs, not my conclusions). **No blockers, no majors** as reported; finding 1 was treated as major. Fixes are in the forward migration `20261125190827_feat010_review_hardening.sql` plus app and test changes.
 
-- D10-5 revokes direct branch writes that FEAT-002 allowed; earlier tests were changed accordingly.
-- D10-9 keeps branches and settings readable by all active members (scope applies on the page, not in RLS).
-- `my_branch_scope(tenant, permission)` accepts any permission text (answers only for `auth.uid()`).
-- Settings JSON from the client is passed to the RPC after strict Zod parsing; the DB re-validates independently.
+| #    | Finding                                                                                                                                              | Disposition                                                                                                                                                                                                                                                                                                                      |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `service_role` cannot write `tenants`: the CHECK helper was not executable                                                                           | Fixed: execute granted on the pure helpers to `service_role` and `authenticated`; pgTAP 085 (insert, update, constraint still applies)                                                                                                                                                                                           |
+| 2    | `30.0` / `12.000` accepted and stored, later `::int` casts fail                                                                                      | Fixed: integers only; existing values normalised; tests for `30.0`, `20.0`, `12.000`. `1e1` is normalised to `10` by jsonb itself (tested)                                                                                                                                                                                       |
+| 3    | DB accepted bidi/zero-width characters in addresses; Zod pattern written with literal invisible characters                                           | Fixed: `has_hidden_chars` in both RPCs and as table CHECKs; Zod pattern rewritten with `\u` escapes; pgTAP + unit tests                                                                                                                                                                                                          |
+| 4    | DB rate limit counts successful saves only                                                                                                           | Documented (D10-11, TSD, comments in the functions); attempts are counted by the server action. Validation already runs before the lock                                                                                                                                                                                          |
+| 5    | Names like "ServiceOps Support" could impersonate the platform                                                                                       | Fixed (D10-13): reserved in SQL and Zod; Unicode look-alikes recorded as residual risk                                                                                                                                                                                                                                           |
+| Nits | `FOR UPDATE` locks; note on dropped keys; no-op branch save bumped the version; read-only messages; `aria-label` on cards; 020/060 intent; E2E setup | Fixed: `FOR NO KEY UPDATE`; note in hardening migration + TSD; no-op save keeps version and writes no audit (pgTAP); specific messages for aal1 and branch-scoped `branch.manage` (who now also see their branch); card `aria-label` removed; global setup reactivates Model Town by tenant + name and restores Elmwood settings |
+
+Intent changes in earlier tests (recorded at the reviewer's request): `020` m1 used to prove that business fields of a branch stay **directly** editable; it now proves direct edits are refused (writes only through `save_branch`, D10-5), with the positive case in `080`. `060` m8 used a fixed count of 45 permissions; it now compares with the catalogue size, so it still proves "every catalogue permission" after `branch.view` was added.
+
+### After the fixes
+
+| Command                                                                                  | Result                                                    |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `pnpm lint` / `typecheck` / `prettier --check .`                                         | pass                                                      |
+| `pnpm test`                                                                              | **106/106**                                               |
+| `pnpm test:db`                                                                           | **311/311** (11 files; new `085_settings_hardening` = 16) |
+| Full E2E (same command as above)                                                         | **112 passed, 6 skipped**                                 |
+| Mutation D: helper execute revoked from `service_role` + hidden-character check weakened | R1 and R3 tests fail (5 `not ok`, incl. one cascade)      |

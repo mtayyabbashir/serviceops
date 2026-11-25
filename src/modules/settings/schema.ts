@@ -133,7 +133,7 @@ export function resolveSettings(stored: unknown): TenantSettings {
 // Business profile -------------------------------------------------------------------------------------
 const PHONE = /^[0-9+()\- ]{6,20}$/;
 const EMAIL = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
-const CONTROL = /[\u0000-\u001f\u007f-\u009f­؜᠎​-‏‪-‮⁠-⁯﻿]/;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/;
 
 const optionalText = (max: number, pattern: RegExp | null, message: string) =>
   z
@@ -159,8 +159,19 @@ const lineText = (min: number, max: number, label: string) =>
         .max(max, `${label} is too long (${max} characters at most).`),
     );
 
+/** Names that could pass for the platform itself (review finding 5, D10-13). */
+export function isReservedBusinessName(name: string): boolean {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .includes('serviceops');
+}
+
 export const businessProfileSchema = z.object({
-  name: lineText(2, 120, 'Business name'),
+  name: lineText(2, 120, 'Business name').refine(
+    (v) => !isReservedBusinessName(v),
+    'This name is reserved. Choose a name that doesn’t include “ServiceOps”.',
+  ),
   contactPhone: optionalText(20, PHONE, 'Enter a valid phone number (digits, spaces, + ( ) -).'),
   contactEmail: optionalText(254, EMAIL, 'Enter a valid email address.'),
   address: optionalText(300, null, 'Address is too long (300 characters at most).').refine(
