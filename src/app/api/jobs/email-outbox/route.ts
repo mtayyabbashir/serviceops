@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthorizedCronRequest } from '@/modules/email/signatures';
 import { createEmailService, createOutboxRepository } from '@/modules/email/server';
 import type { DrainSummary } from '@/modules/email/service';
+import { expireInvitations } from '@/modules/invitations/server';
 
 /**
  * Email outbox worker (EMAIL_ARCHITECTURE §2, FR-007-04). Called by Vercel Cron (GET, with
  * `Authorization: Bearer ${CRON_SECRET}`) or manually with POST and the same header. Delivers a bounded
- * number of due messages, then applies the retention purge. No user session; privileged client only
+ * number of due messages, then applies the retention purge and marks expired invitations (FEAT-006). No user session; privileged client only
  * after the secret check (PERMISSIONS.md "Privileged operations").
  *
  * Timing (review MJ-1): no send starts after 25 s; each send is capped at 8 s by the provider, so a run
@@ -56,9 +57,17 @@ async function handle(request: NextRequest) {
     logError('email.outbox.purge_error', error);
   }
 
+  // FEAT-006: pending invitations past their expiry become expired (also independent of delivery).
+  let invitationsExpired: number | null = null;
+  try {
+    invitationsExpired = await expireInvitations();
+  } catch (error) {
+    logError('invitations.expiry_error', error);
+  }
+
   if (drainFailed)
     return NextResponse.json({ error: 'internal_error', purged }, { status: 500, headers: NO_STORE });
-  return NextResponse.json({ ok: true, ...summary, purged }, { headers: NO_STORE });
+  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired }, { headers: NO_STORE });
 }
 
 export const GET = handle;

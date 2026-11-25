@@ -57,6 +57,16 @@ export default async function globalSetup() {
     await client.query(
       "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')) where email like 'password.%@elmwood.test' or email like 'mfa.%@elmwood.test'",
     );
+    // FEAT-006: invitations, accounts and memberships created by the invitation tests. New invitees use
+    // e2e.invitee.*@elmwood.test; the dedicated existing accounts (invitee.existing.*@aura.test) lose the
+    // Elmwood membership they gained by accepting.
+    await client.query(
+      "delete from public.memberships where tenant_id = '11111111-1111-4111-8111-111111111111' and user_id in (select id from auth.users where email like 'invitee.existing.%@aura.test')",
+    );
+    await client.query(
+      "delete from public.invitations where email like 'e2e.invitee.%' or email like 'invitee.existing.%'",
+    );
+    await client.query("delete from auth.users where email like 'e2e.invitee.%@elmwood.test'");
   } finally {
     await client.end().catch(() => {});
   }

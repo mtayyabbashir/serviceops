@@ -215,6 +215,20 @@ button.role-trigger {
   }
 }
 
+/* FEAT-006 invitation page: prototype detail-grid / info-box inside the auth card. */
+.auth-card .invite-details {
+  margin: 4px 0 14px;
+}
+.auth-card .info-box {
+  margin: 0 0 14px;
+}
+.auth-card .form-grid {
+  margin-bottom: 14px;
+}
+.auth-card .form-grid .field {
+  margin-bottom: 0;
+}
+
 /* FEAT-009 activity & audit: key/value details in the event dialog. */
 .audit-details {
   margin: 0;

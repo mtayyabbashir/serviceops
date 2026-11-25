@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { LoginForm } from '@/components/auth/LoginForm';
 
-export const metadata: Metadata = { title: 'Sign in' };
+// `next` can carry an invitation link (/invite/<token>): never send it to other sites as a referrer.
+export const metadata: Metadata = { title: 'Sign in', referrer: 'no-referrer' };
 
 const NOTICES: Record<string, string> = {
   signed_out: 'You have been signed out.',

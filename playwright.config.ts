@@ -33,6 +33,7 @@ export default defineConfig({
     // Email (FEAT-007): local Mailpit delivery and local-only route secrets (tests/e2e/email-secrets.ts).
     env: {
       LOGIN_MAX_ATTEMPTS_PER_IP: '100000',
+      INVITE_ACCEPT_MAX_PER_IP: '100000',
       EMAIL_PROVIDER: 'mailpit',
       CRON_SECRET: E2E_CRON_SECRET,
       RESEND_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
