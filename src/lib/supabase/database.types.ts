@@ -23,7 +23,77 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_events": {
+            "appointment_resources": {
+                  Row: {
+                    "appointment_id": string,"resource_id": string,"tenant_id": string,"units": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"resource_id": string,"tenant_id": string,"units"?: number
+                  }
+                  Update: {
+                    "appointment_id"?: string,"resource_id"?: string,"tenant_id"?: string,"units"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointment_resources_tenant_id_appointment_id_fkey"
+      columns: ["tenant_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "appointment_resources_tenant_id_resource_id_fkey"
+      columns: ["tenant_id","resource_id"]
+isOneToOne: false
+      referencedRelation: "resources"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"appointments": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"created_by": string | null,"customer_id": string,"ends_at": string,"id": string,"notes": string | null,"occupied_from": string,"occupied_until": string,"price_paisa": number,"service_id": string,"source": string,"staff_id": string,"starts_at": string,"status": string,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id": string,"ends_at": string,"id"?: string,"notes"?: string | null,"occupied_from": string,"occupied_until": string,"price_paisa": number,"service_id": string,"source"?: string,"staff_id": string,"starts_at": string,"status"?: string,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"ends_at"?: string,"id"?: string,"notes"?: string | null,"occupied_from"?: string,"occupied_until"?: string,"price_paisa"?: number,"service_id"?: string,"source"?: string,"staff_id"?: string,"starts_at"?: string,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_branch_fk"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "appointments_customer_fk"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "appointments_service_fk"
+      columns: ["tenant_id","service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "appointments_staff_fk"
+      columns: ["tenant_id","staff_id"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "appointments_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_events": {
                   Row: {
                     "action": string,"actor_type": string,"actor_user_id": string | null,"id": number,"ip": unknown,"metadata": NonNullable<Json>,"occurred_at": string,"outcome": string,"request_id": string | null,"resource_id": string | null,"resource_type": string | null,"tenant_id": string | null
                   }
@@ -656,8 +726,38 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"change_appointment_status":
+{ Args: { "p_id": string,"p_status": string,"p_version": number }; Returns: {
+              "branch_id": string,
+"created_at": string,
+"created_by": string | null,
+"customer_id": string,
+"ends_at": string,
+"id": string,
+"notes": string | null,
+"occupied_from": string,
+"occupied_until": string,
+"price_paisa": number,
+"service_id": string,
+"source": string,
+"staff_id": string,
+"starts_at": string,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "appointments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"create_appointment":
+{ Args: { "p_branch_id": string,"p_customer_id": string,"p_notes"?: string,"p_service_id": string,"p_source"?: string,"p_staff_id": string,"p_starts_at": string,"p_tenant_id": string }; Returns: string
                            },
 "create_customer":
 { Args: { "p_confirm_shared_phone"?: boolean,"p_email"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_notes"?: string,"p_phone": string,"p_preferred_branch_id"?: string,"p_segment"?: string,"p_tags"?: (string)[],"p_tenant_id": string }; Returns: Json

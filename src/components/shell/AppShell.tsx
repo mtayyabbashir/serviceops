@@ -195,7 +195,7 @@ export function AppShell({
               <kbd>⌘ K</kbd>
             </div>
             {canCreateBooking ? (
-              <Link className="btn primary topbar-cta" href={`${base}/appointments`} aria-label="New booking">
+              <Link className="btn primary topbar-cta" href={`${base}/quick-book`} aria-label="New booking">
                 <Icon name="plus" size={15} /> <span className="btn-label">New booking</span>
               </Link>
             ) : null}
