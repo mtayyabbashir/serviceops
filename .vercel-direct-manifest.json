@@ -880,6 +880,21 @@
       "file": "src/styles/app.css",
       "sha": "ed10eb7317ce2a66bb3d332648f0285cf414272b",
       "size": 4780
+    },
+    {
+      "file": "tsconfig.json",
+      "sha": "3422df245a87c307eb59840766cf0513feaf336c",
+      "size": 779
+    },
+    {
+      "file": "vercel.json",
+      "sha": "79742776ffaac2b1405a92b0e4eb5bdb357cec0a",
+      "size": 157
+    },
+    {
+      "file": "src/styles/prototype.css",
+      "sha": "2083f26e8fd66502f4d32ad3cd37be2579f7870d",
+      "size": 33310
     }
   ],
   "paths": [
