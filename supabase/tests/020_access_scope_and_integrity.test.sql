@@ -96,7 +96,7 @@ select is((select codes from role_codes where key = 'cashier'), pg_temp.sorted(a
   'appointment.view','frontdesk.view','customer.search_minimal','customer.view','payment.record','payment.refund','finance.view',
   'package.sell','inventory.manage','leave.request','task.view_own']), 'Cashier grants match the approved matrix');
 select is((select codes from role_codes where key = 'mobile_booking_agent'), pg_temp.sorted(array[
-  'appointment.view','appointment.create','availability.view','customer.search_minimal','customer.create','leave.request']),
+  'appointment.create','availability.view','customer.search_minimal','customer.create','leave.request']),
   'Mobile Booking Agent grants match the approved matrix');
 
 -- m2/m3/m6: owner and service_role limits ---------------------------------------------------------
