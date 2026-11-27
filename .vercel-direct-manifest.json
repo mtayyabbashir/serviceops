@@ -360,6 +360,46 @@
       "file": "src/components/customers/CustomersManager.tsx",
       "sha": "aa019c6713dc0a0ffad956b9413428b42fc0052d",
       "size": 29596
+    },
+    {
+      "file": "src/components/roles/RolesManager.tsx",
+      "sha": "c5eb64a0fbdefc356234beb91985ce063e2c510d",
+      "size": 20079
+    },
+    {
+      "file": "src/components/settings/NoAccess.tsx",
+      "sha": "03795e4ad7c3a3bbb7a7779e0add525891a4c24e",
+      "size": 607
+    },
+    {
+      "file": "src/components/settings/SettingsForm.tsx",
+      "sha": "eb469777069bd645f054c5f31eb3d8a872a291d4",
+      "size": 12884
+    },
+    {
+      "file": "src/components/shell/AppShell.tsx",
+      "sha": "5a438dd1f5edf75a7d7171faff2302c825717d0c",
+      "size": 9697
+    },
+    {
+      "file": "src/components/settings/BranchesManager.tsx",
+      "sha": "bafdfa4eefbe11d3fc11fedcf2bcb01393b17932",
+      "size": 9939
+    },
+    {
+      "file": "src/components/staff/RosterManager.tsx",
+      "sha": "238687310bbf3d746882c629e00733111078fe64",
+      "size": 42206
+    },
+    {
+      "file": "src/components/team/InvitationsCard.tsx",
+      "sha": "0337a2dba074000faaec7a76e835ba2fff36e14b",
+      "size": 6151
+    },
+    {
+      "file": "src/components/team/InviteMemberDialog.tsx",
+      "sha": "681fd4e00ee34e4c1555aed5d149097e9c9eef8a",
+      "size": 6967
     }
   ],
   "paths": [
