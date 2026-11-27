@@ -12,8 +12,8 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
   test('AC-001-01: root redirects a signed-in user to their workspace', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/app\/elmwood-dental$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workspace foundation');
-    await expect(page.getByRole('note')).toContainText('signed in to your real workspace');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Business overview');
+    await expect(page.getByRole('region', { name: 'Business statistics' })).toBeVisible();
   });
 
   test('AC-001-04: navigation opens a placeholder, marks it active and updates the breadcrumb', async ({
