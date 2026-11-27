@@ -720,6 +720,46 @@
       "file": "src/modules/identity/password.ts",
       "sha": "3991c43e80cfaa7066337c2337c4e2ffefd1b682",
       "size": 1081
+    },
+    {
+      "file": "src/modules/identity/recovery-schema.ts",
+      "sha": "d2c5dc6b1f03d0f4855847d91f57e0e0ca2d43df",
+      "size": 1129
+    },
+    {
+      "file": "src/modules/identity/recovery-actions.ts",
+      "sha": "9aa84102788b39f873a12af2762a7af69d463b85",
+      "size": 8357
+    },
+    {
+      "file": "src/modules/identity/request-context.ts",
+      "sha": "d660d0ca40c5ac511c63522d8e3fbb18f5d5568d",
+      "size": 1118
+    },
+    {
+      "file": "src/modules/identity/schema.ts",
+      "sha": "b7884ab500a3f21e51cd440d20ab66d1b58dc3b3",
+      "size": 684
+    },
+    {
+      "file": "src/modules/identity/security-events.ts",
+      "sha": "f0681b5d548e310a46030886875c5afdea6dd42d",
+      "size": 3089
+    },
+    {
+      "file": "src/modules/identity/session.ts",
+      "sha": "a19b4548b225f8fd3e1004c8553e790313e00e18",
+      "size": 712
+    },
+    {
+      "file": "src/modules/invitations/accept-actions.ts",
+      "sha": "bbbd8c4db00d07f7263cf07ad802da7c6c8869b1",
+      "size": 9029
+    },
+    {
+      "file": "src/modules/invitations/acceptance.ts",
+      "sha": "cd0014b359c8bfaab64c9e5e0de36e5df2e1afa1",
+      "size": 2812
     }
   ],
   "paths": [
