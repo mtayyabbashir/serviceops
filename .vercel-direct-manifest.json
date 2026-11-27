@@ -560,6 +560,46 @@
       "file": "src/modules/catalog/actions.ts",
       "sha": "9098a7aa99bf4c49eeedf44f066707525391669b",
       "size": 5170
+    },
+    {
+      "file": "src/modules/catalog/csv.ts",
+      "sha": "c68921f67dc9af459411da985b92b075336c65a9",
+      "size": 780
+    },
+    {
+      "file": "src/modules/catalog/errors.ts",
+      "sha": "a1e27971fd4203b03c182e03e7ad61507d4395a1",
+      "size": 2558
+    },
+    {
+      "file": "src/modules/catalog/money.ts",
+      "sha": "8df60d30d5f4f9cd8b5f8e4852594485b85e422f",
+      "size": 1767
+    },
+    {
+      "file": "src/modules/catalog/repository.ts",
+      "sha": "fdac5816b2f7706319a10c6b98822d4dde982ba3",
+      "size": 6745
+    },
+    {
+      "file": "src/modules/catalog/schema.ts",
+      "sha": "ac5a4a2137d668d01f9b30d9f938c0c780a0724d",
+      "size": 4830
+    },
+    {
+      "file": "src/modules/catalog/service.ts",
+      "sha": "0dadc542851b27b8fd1dd0e7322e4e6d7016bf9f",
+      "size": 2891
+    },
+    {
+      "file": "src/modules/customers/actions.ts",
+      "sha": "19e20c3dc32ac7a710a07b1423fe10d694752365",
+      "size": 9608
+    },
+    {
+      "file": "src/modules/customers/csv.ts",
+      "sha": "e1c468026143db613489545f6371f4770f096259",
+      "size": 3006
     }
   ],
   "paths": [
