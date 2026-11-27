@@ -302,11 +302,6 @@
       "size": 1328
     },
     {
-      "file": "src/components/bookings/BookingWorkspace.tsx",
-      "sha": "86261e17d531c9055f310e42bf2de231506fa41c",
-      "size": 14747
-    },
-    {
       "file": "src/components/catalog/CatalogToolbar.tsx",
       "sha": "ca031c5430f04746ab2d591ac4dea314c8012313",
       "size": 1752
@@ -477,11 +472,6 @@
       "size": 796
     },
     {
-      "file": "src/lib/supabase/database.types.ts",
-      "sha": "63fe55c5eaa85a3d4496820382586acfeef2854f",
-      "size": 61948
-    },
-    {
       "file": "src/lib/supabase/server.ts",
       "sha": "6c9573186ba0d8a27736623d24fa3a811be6ccc8",
       "size": 1119
@@ -540,16 +530,6 @@
       "file": "src/modules/bookings/actions.ts",
       "sha": "c5ca2aa367123ca73b1507478ce87e665b03dfbf",
       "size": 3631
-    },
-    {
-      "file": "src/modules/audit/labels.ts",
-      "sha": "f55e8eec193eb97ccac0df2586030968c38bdf43",
-      "size": 7217
-    },
-    {
-      "file": "src/modules/bookings/repository.ts",
-      "sha": "76c6844316d9a23c8539f88052b56377ccda3eaa",
-      "size": 4306
     },
     {
       "file": "src/modules/bookings/schema.ts",
@@ -895,6 +875,36 @@
       "file": "src/styles/prototype.css",
       "sha": "2083f26e8fd66502f4d32ad3cd37be2579f7870d",
       "size": 33310
+    },
+    {
+      "file": "src/components/bookings/BookingWorkspace.tsx",
+      "sha": "a54a494358c5a6be6ff35e6af0639c7a501ffa4f",
+      "size": 20784
+    },
+    {
+      "file": "src/lib/supabase/database.types.ts",
+      "sha": "135e51111627756d8dcecb5a718c7542029a9942",
+      "size": 64907
+    },
+    {
+      "file": "src/modules/bookings/repository.ts",
+      "sha": "dad8607ecb181c5ed5e522c0504207be2f172372",
+      "size": 5435
+    },
+    {
+      "file": "src/modules/payments/actions.ts",
+      "sha": "5965a1120f60346aee2e43a5c382e5d7aa343f24",
+      "size": 2189
+    },
+    {
+      "file": "src/modules/payments/schema.ts",
+      "sha": "343d7d56e6481eadfe66e065fb955819f5e24c06",
+      "size": 591
+    },
+    {
+      "file": "src/modules/audit/labels.ts",
+      "sha": "1ca3fa4ef8d3342d4e96a6686dc47597dcdff4ad",
+      "size": 7359
     }
   ],
   "paths": [
@@ -1055,6 +1065,8 @@
     "src/modules/invitations/schema.ts",
     "src/modules/invitations/server.ts",
     "src/modules/invitations/token.ts",
+    "src/modules/payments/actions.ts",
+    "src/modules/payments/schema.ts",
     "src/modules/platform/actions.ts",
     "src/modules/platform/context.ts",
     "src/modules/platform/directory.ts",
