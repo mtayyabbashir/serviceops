@@ -28,7 +28,11 @@ describe('FEAT-018 platform business onboarding schema', () => {
     expect(onboardingInput.safeParse({ ...valid, branchCity: '' }).success).toBe(false);
   });
   it('normalizes user-supplied names and emails', () => {
-    const res = onboardingInput.parse({ ...valid, name: '  My   Dental  Clinic ', ownerEmail: ' OWNER@EXAMPLE.COM ' });
+    const res = onboardingInput.parse({
+      ...valid,
+      name: '  My   Dental  Clinic ',
+      ownerEmail: ' OWNER@EXAMPLE.COM ',
+    });
     expect(res.name).toBe('My Dental Clinic');
     expect(res.ownerEmail).toBe('owner@example.com');
   });
