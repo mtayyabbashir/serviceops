@@ -53,11 +53,23 @@ export async function onboardBusiness(input: unknown): Promise<OnboardingResult>
     p_owner_first: v.ownerFirst,
     p_owner_last: v.ownerLast,
   });
-  if (error) return { ok: false, error: MESSAGES[error.message] ?? 'Business onboarding failed. Check the details and retry.' };
-  if (!data || typeof data !== 'object' || Array.isArray(data)
-      || typeof data.tenantId !== 'string' || typeof data.slug !== 'string'
-      || typeof data.invitationUrl !== 'string') {
-    return { ok: false, error: 'Business created but its invitation could not be displayed. Refresh the directory.' };
+  if (error)
+    return {
+      ok: false,
+      error: MESSAGES[error.message] ?? 'Business onboarding failed. Check the details and retry.',
+    };
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    typeof data.tenantId !== 'string' ||
+    typeof data.slug !== 'string' ||
+    typeof data.invitationUrl !== 'string'
+  ) {
+    return {
+      ok: false,
+      error: 'Business created but its invitation could not be displayed. Refresh the directory.',
+    };
   }
   deliverOutboxAfterResponse();
   revalidatePath('/platform');
