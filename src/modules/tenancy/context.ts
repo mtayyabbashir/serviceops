@@ -161,6 +161,9 @@ export async function requireWorkspace(
     onSecurityPage: Boolean(opts.allowMfaSetup),
   });
   if (gate === 'challenge') redirect(`/login/mfa?next=${encodeURIComponent(path)}`);
-  if (gate === 'setup') redirect(`/app/${slug}/profile?mfa=required`);
+  if (gate === 'setup') {
+    // Remember the requested page; the profile screen validates this path before linking back.
+    redirect(`/app/${slug}/profile?mfa=required&next=${encodeURIComponent(path)}`);
+  }
   return workspace;
 }
