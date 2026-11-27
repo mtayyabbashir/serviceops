@@ -14,11 +14,13 @@ export type DemoAccountResult =
   | { ok: false; key: string; error: string };
 
 export function demoUsersEnabled() {
-  return process.env.ALLOW_STAGING_DEMO_USERS === 'true'
-    && process.env.NEXT_PUBLIC_APP_URL === 'https://serviceops-staging.vercel.app';
+  return (
+    process.env.ALLOW_STAGING_DEMO_USERS === 'true' &&
+    process.env.NEXT_PUBLIC_APP_URL === 'https://serviceops-staging.vercel.app'
+  );
 }
 
-const keySchema = z.enum(DEMO_ROSTER.map(r => r.key) as [string, ...string[]]);
+const keySchema = z.enum(DEMO_ROSTER.map((r) => r.key) as [string, ...string[]]);
 
 /**
  * Create or rotate exactly one synthetic staging account with a UNIQUE strong password.
@@ -29,7 +31,7 @@ export async function createDemoAccount(raw: unknown): Promise<DemoAccountResult
   const parsed = keySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, key: '', error: 'Unknown demo account.' };
   const key = parsed.data;
-  const entry = DEMO_ROSTER.find(r => r.key === key);
+  const entry = DEMO_ROSTER.find((r) => r.key === key);
   if (!entry) return { ok: false, key, error: 'Unknown demo account.' };
   if (!demoUsersEnabled()) return { ok: false, key, error: 'Demo account generation is disabled.' };
 
@@ -50,7 +52,7 @@ export async function createDemoAccount(raw: unknown): Promise<DemoAccountResult
   const password = 'So!' + randomBytes(18).toString('base64url') + '9a';
   const { data: users, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (listError) return { ok: false, key, error: 'Could not check existing accounts.' };
-  let existing = users.users.find(u => u.email?.toLowerCase() === entry.email);
+  let existing = users.users.find((u) => u.email?.toLowerCase() === entry.email);
   if (existing && existing.app_metadata?.is_demo !== true) {
     return { ok: false, key, error: 'A non-demo account uses that email. No changes were made.' };
   }
@@ -82,7 +84,11 @@ export async function createDemoAccount(raw: unknown): Promise<DemoAccountResult
   });
   if (roleError) {
     if (newAccount) await admin.auth.admin.deleteUser(existing!.id);
-    return { ok: false, key, error: 'Account created but permission assignment failed; no usable credentials were issued.' };
+    return {
+      ok: false,
+      key,
+      error: 'Account created but permission assignment failed; no usable credentials were issued.',
+    };
   }
   revalidatePath('/platform/demo-users');
   revalidatePath('/platform/tenants');
