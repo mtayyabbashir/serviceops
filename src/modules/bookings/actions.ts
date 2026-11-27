@@ -39,7 +39,7 @@ export async function bookAppointment(input: unknown): Promise<BookingResult> {
     return { ok: false, error: result.error.issues[0]?.message ?? 'Check booking information.' };
   const v = result.data;
   const ctx = await context(v.tenant, 'appointment.create');
-  if ('error' in ctx) return { ok: false, error: ctx.error };
+  if ('error' in ctx) return { ok: false, error: ctx.error ?? 'Not authorized.' };
   const { data, error } = await ctx.supabase.rpc('create_appointment', {
     p_tenant_id: ctx.workspace.tenant.id,
     p_branch_id: v.branchId,
@@ -60,7 +60,7 @@ export async function updateAppointmentStatus(input: unknown): Promise<BookingRe
   if (!parsed.success) return { ok: false, error: 'Invalid appointment action.' };
   const v = parsed.data;
   const ctx = await context(v.tenant, 'appointment.status.update');
-  if ('error' in ctx) return { ok: false, error: ctx.error };
+  if ('error' in ctx) return { ok: false, error: ctx.error ?? 'Not authorized.' };
   const { error } = await ctx.supabase.rpc('change_appointment_status', {
     p_id: v.id,
     p_status: v.status,
