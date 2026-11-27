@@ -41,11 +41,11 @@ create index payment_records_invoice_idx on public.payment_records(invoice_id,cr
 
 -- Recording history is append-only; refunds will be compensating entries in a dedicated workflow.
 create function private.reject_payment_mutation() returns trigger
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 begin
  raise exception 'payment_record_immutable' using errcode='P0001';
 end;
-$;
+$$;
 revoke all on function private.reject_payment_mutation() from public,anon,authenticated;
 create trigger payment_records_immutable before update or delete on public.payment_records
  for each row execute function private.reject_payment_mutation();
