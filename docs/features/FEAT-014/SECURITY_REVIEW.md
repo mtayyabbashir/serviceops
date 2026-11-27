@@ -2,6 +2,7 @@
 
 The new booking functions and tables require independent review before merge.
 Threat model:
+
 - Tenant ID tampering and branch-scoped permission escalation.
 - RLS bypass through joins and nested service queries.
 - Concurrency across multiple receptionists sharing a provider/resource; advisory lock + exclusion constraints.

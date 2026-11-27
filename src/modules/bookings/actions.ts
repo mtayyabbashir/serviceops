@@ -4,58 +4,70 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireWorkspace } from '@/modules/tenancy/context';
 import { bookingInput, statusInput } from './schema';
 
-export type BookingResult = {ok:true;id?:string} | {ok:false;error:string};
-const ERRORS: Record<string,string> = {
-  forbidden:'You do not have permission for this branch.',
-  unavailable:'That staff member, branch or service is not available.',
-  invalid_assignment:'The selected customer, staff or service is not available at this branch.',
-  staff_conflict:'The selected team member already has an overlapping booking.',
-  resource_conflict:'All required rooms or equipment are booked for this time.',
-  daily_capacity_reached:'The doctor has reached the configured daily patient limit.',
-  outside_staff_roster:'The provider is not rostered to work at this time, or is on leave.',
-  outside_branch_hours:'This booking is outside branch opening hours.',
-  invalid_start:'Choose a valid future appointment date and time.',
-  version_conflict:'The booking changed while you were viewing it. Refresh and try again.',
-  invalid_transition:'This appointment cannot move to that status.',
-  rate_limited:'Too many attempts. Try again later.',
+export type BookingResult = { ok: true; id?: string } | { ok: false; error: string };
+const ERRORS: Record<string, string> = {
+  forbidden: 'You do not have permission for this branch.',
+  unavailable: 'That staff member, branch or service is not available.',
+  invalid_assignment: 'The selected customer, staff or service is not available at this branch.',
+  staff_conflict: 'The selected team member already has an overlapping booking.',
+  resource_conflict: 'All required rooms or equipment are booked for this time.',
+  daily_capacity_reached: 'The doctor has reached the configured daily patient limit.',
+  outside_staff_roster: 'The provider is not rostered to work at this time, or is on leave.',
+  outside_branch_hours: 'This booking is outside branch opening hours.',
+  invalid_start: 'Choose a valid future appointment date and time.',
+  version_conflict: 'The booking changed while you were viewing it. Refresh and try again.',
+  invalid_transition: 'This appointment cannot move to that status.',
+  rate_limited: 'Too many attempts. Try again later.',
 };
 function errorFor(message: string) {
   return ERRORS[message] ?? 'The operation could not be completed. Please refresh and try again.';
 }
-async function context(tenant:string, permission:string) {
+async function context(tenant: string, permission: string) {
   const supabase = await createSupabaseServerClient();
-  const {data:{user}} = await supabase.auth.getUser();
-  if(!user) return {error:'Please sign in again.'} as const;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Please sign in again.' } as const;
   const workspace = await requireWorkspace(tenant, `/app/${tenant}/quick-book`);
-  if(!workspace || !workspace.permissions.has(permission as 'appointment.create')) return {error:'You do not have access.'} as const;
-  return {supabase,workspace} as const;
+  if (!workspace || !workspace.permissions.has(permission as 'appointment.create'))
+    return { error: 'You do not have access.' } as const;
+  return { supabase, workspace } as const;
 }
-export async function bookAppointment(input:unknown):Promise<BookingResult>{
-  const result=bookingInput.safeParse(input);
-  if(!result.success)return {ok:false,error:result.error.issues[0]?.message??'Check booking information.'};
-  const v=result.data;
-  const ctx=await context(v.tenant,'appointment.create');
-  if('error' in ctx)return {ok:false,error:ctx.error};
-  const {data,error}=await ctx.supabase.rpc('create_appointment',{
-    p_tenant_id:ctx.workspace.tenant.id,p_branch_id:v.branchId,p_customer_id:v.customerId,
-    p_service_id:v.serviceId,p_staff_id:v.staffId,p_starts_at:v.startsAt,p_source:v.source,p_notes:v.notes,
+export async function bookAppointment(input: unknown): Promise<BookingResult> {
+  const result = bookingInput.safeParse(input);
+  if (!result.success)
+    return { ok: false, error: result.error.issues[0]?.message ?? 'Check booking information.' };
+  const v = result.data;
+  const ctx = await context(v.tenant, 'appointment.create');
+  if ('error' in ctx) return { ok: false, error: ctx.error ?? 'Not authorized.' };
+  const { data, error } = await ctx.supabase.rpc('create_appointment', {
+    p_tenant_id: ctx.workspace.tenant.id,
+    p_branch_id: v.branchId,
+    p_customer_id: v.customerId,
+    p_service_id: v.serviceId,
+    p_staff_id: v.staffId,
+    p_starts_at: v.startsAt,
+    p_source: v.source,
+    p_notes: v.notes,
   });
-  if(error)return {ok:false,error:errorFor(error.message)};
+  if (error) return { ok: false, error: errorFor(error.message) };
   revalidatePath(`/app/${v.tenant}/appointments`);
   revalidatePath(`/app/${v.tenant}/frontdesk`);
-  return {ok:true,id:data};
+  return { ok: true, id: data };
 }
-export async function updateAppointmentStatus(input:unknown):Promise<BookingResult>{
-  const parsed=statusInput.safeParse(input);
-  if(!parsed.success)return {ok:false,error:'Invalid appointment action.'};
-  const v=parsed.data;
-  const ctx=await context(v.tenant,'appointment.status.update');
-  if('error' in ctx)return {ok:false,error:ctx.error};
-  const {error}=await ctx.supabase.rpc('change_appointment_status',{
-    p_id:v.id,p_status:v.status,p_version:v.version,
+export async function updateAppointmentStatus(input: unknown): Promise<BookingResult> {
+  const parsed = statusInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Invalid appointment action.' };
+  const v = parsed.data;
+  const ctx = await context(v.tenant, 'appointment.status.update');
+  if ('error' in ctx) return { ok: false, error: ctx.error ?? 'Not authorized.' };
+  const { error } = await ctx.supabase.rpc('change_appointment_status', {
+    p_id: v.id,
+    p_status: v.status,
+    p_version: v.version,
   });
-  if(error)return {ok:false,error:errorFor(error.message)};
+  if (error) return { ok: false, error: errorFor(error.message) };
   revalidatePath(`/app/${v.tenant}/appointments`);
   revalidatePath(`/app/${v.tenant}/frontdesk`);
-  return {ok:true};
+  return { ok: true };
 }
