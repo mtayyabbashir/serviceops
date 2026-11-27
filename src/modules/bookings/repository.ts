@@ -3,49 +3,135 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { listServices } from '@/modules/catalog/repository';
 import type { Workspace } from '@/modules/tenancy/context';
 
-export interface BookingOption {id:string;name:string;branchIds?:string[];durationMinutes?:number;pricePaisa?:number}
-export interface BookingStaff extends BookingOption {branchIds:string[]}
-export interface BookingBranch extends BookingOption {timeZone:string;status:string}
+export interface BookingOption {
+  id: string;
+  name: string;
+  branchIds?: string[];
+  durationMinutes?: number;
+  pricePaisa?: number;
+}
+export interface BookingStaff extends BookingOption {
+  branchIds: string[];
+}
+export interface BookingBranch extends BookingOption {
+  timeZone: string;
+  status: string;
+}
 export interface BookingRow {
- id:string;startsAt:string;endsAt:string;status:string;version:number;pricePaisa:number;
- customer:string;service:string;staff:string;branch:string;source:string;
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  version: number;
+  pricePaisa: number;
+  customer: string;
+  service: string;
+  staff: string;
+  branch: string;
+  source: string;
 }
 export interface BookingData {
- branches:BookingBranch[];services:BookingOption[];staff:BookingStaff[];appointments:BookingRow[];
- canCreate:boolean;canView:boolean;canChangeStatus:boolean;canCreateCustomer:boolean;
+  branches: BookingBranch[];
+  services: BookingOption[];
+  staff: BookingStaff[];
+  appointments: BookingRow[];
+  canCreate: boolean;
+  canView: boolean;
+  canChangeStatus: boolean;
+  canCreateCustomer: boolean;
 }
-interface StaffRecord {id:string;display_name:string;staff_branches:{branch_id:string}[]}
+interface StaffRecord {
+  id: string;
+  display_name: string;
+  staff_branches: { branch_id: string }[];
+}
 interface AppointmentRecord {
- id:string;starts_at:string;ends_at:string;status:string;version:number;price_paisa:number;source:string;
- customers:{full_name:string}|null;services:{name:string}|null;
- staff_profiles:{display_name:string}|null;branches:{name:string}|null;
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  status: string;
+  version: number;
+  price_paisa: number;
+  source: string;
+  customers: { full_name: string } | null;
+  services: { name: string } | null;
+  staff_profiles: { display_name: string } | null;
+  branches: { name: string } | null;
 }
-export async function loadBookingData(workspace: Workspace):Promise<BookingData>{
-  const supabase=await createSupabaseServerClient();
-  const tenantId=workspace.tenant.id;
-  const canView=workspace.permissions.has('appointment.view')||workspace.permissions.has('appointment.view_own')||workspace.permissions.has('frontdesk.view');
-  const canCreate=workspace.permissions.has('appointment.create');
-  const [branchesRes,staffRes,services,appointmentRes] = await Promise.all([
-    supabase.from('branches').select('id,name,time_zone,status').eq('tenant_id',tenantId).eq('status','active').order('name'),
-    supabase.from('staff_profiles').select('id,display_name,staff_branches(branch_id)').eq('tenant_id',tenantId).eq('status','active').eq('bookable',true).order('display_name').overrideTypes<StaffRecord[],{merge:false}>(),
-    listServices(supabase,tenantId,{activeOnly:true}),
-    canView ? supabase.from('appointments').select('id,starts_at,ends_at,status,version,price_paisa,source,customers(full_name),services(name),staff_profiles(display_name),branches(name)')
-      .eq('tenant_id',tenantId).gte('starts_at',new Date(Date.now()-86400000*14).toISOString())
-      .order('starts_at',{ascending:false}).limit(250).overrideTypes<AppointmentRecord[],{merge:false}>()
-      : Promise.resolve({data:[] as AppointmentRecord[],error:null}),
+export async function loadBookingData(workspace: Workspace): Promise<BookingData> {
+  const supabase = await createSupabaseServerClient();
+  const tenantId = workspace.tenant.id;
+  const canView =
+    workspace.permissions.has('appointment.view') ||
+    workspace.permissions.has('appointment.view_own') ||
+    workspace.permissions.has('frontdesk.view');
+  const canCreate = workspace.permissions.has('appointment.create');
+  const [branchesRes, staffRes, services, appointmentRes] = await Promise.all([
+    supabase
+      .from('branches')
+      .select('id,name,time_zone,status')
+      .eq('tenant_id', tenantId)
+      .eq('status', 'active')
+      .order('name'),
+    supabase
+      .from('staff_profiles')
+      .select('id,display_name,staff_branches(branch_id)')
+      .eq('tenant_id', tenantId)
+      .eq('status', 'active')
+      .eq('bookable', true)
+      .order('display_name')
+      .overrideTypes<StaffRecord[], { merge: false }>(),
+    listServices(supabase, tenantId, { activeOnly: true }),
+    canView
+      ? supabase
+          .from('appointments')
+          .select(
+            'id,starts_at,ends_at,status,version,price_paisa,source,customers(full_name),services(name),staff_profiles(display_name),branches(name)',
+          )
+          .eq('tenant_id', tenantId)
+          .gte('starts_at', new Date(Date.now() - 86400000 * 14).toISOString())
+          .order('starts_at', { ascending: false })
+          .limit(250)
+          .overrideTypes<AppointmentRecord[], { merge: false }>()
+      : Promise.resolve({ data: [] as AppointmentRecord[], error: null }),
   ]);
-  if(branchesRes.error || staffRes.error || appointmentRes.error) throw new Error('Unable to load booking workspace');
+  if (branchesRes.error || staffRes.error || appointmentRes.error)
+    throw new Error('Unable to load booking workspace');
   return {
-    branches:(branchesRes.data??[]).map(b=>({id:b.id,name:b.name,timeZone:b.time_zone,status:b.status})),
-    services:services.map(s=>({id:s.id,name:s.name,branchIds:s.branchIds,durationMinutes:s.durationMinutes,pricePaisa:s.pricePaisa})),
-    staff:(staffRes.data??[]).map(s=>({id:s.id,name:s.display_name,branchIds:s.staff_branches.map(b=>b.branch_id)})),
-    appointments:(appointmentRes.data??[]).map(a=>({
-      id:a.id,startsAt:a.starts_at,endsAt:a.ends_at,status:a.status,version:a.version,
-      pricePaisa:Number(a.price_paisa),customer:a.customers?.full_name??'Customer',
-      service:a.services?.name??'Service',staff:a.staff_profiles?.display_name??'Team member',
-      branch:a.branches?.name??'Branch',source:a.source,
+    branches: (branchesRes.data ?? []).map((b) => ({
+      id: b.id,
+      name: b.name,
+      timeZone: b.time_zone,
+      status: b.status,
     })),
-    canCreate,canView,canChangeStatus:workspace.permissions.has('appointment.status.update'),
-    canCreateCustomer:workspace.permissions.has('customer.create'),
+    services: services.map((s) => ({
+      id: s.id,
+      name: s.name,
+      branchIds: s.branchIds,
+      durationMinutes: s.durationMinutes,
+      pricePaisa: s.pricePaisa,
+    })),
+    staff: (staffRes.data ?? []).map((s) => ({
+      id: s.id,
+      name: s.display_name,
+      branchIds: s.staff_branches.map((b) => b.branch_id),
+    })),
+    appointments: (appointmentRes.data ?? []).map((a) => ({
+      id: a.id,
+      startsAt: a.starts_at,
+      endsAt: a.ends_at,
+      status: a.status,
+      version: a.version,
+      pricePaisa: Number(a.price_paisa),
+      customer: a.customers?.full_name ?? 'Customer',
+      service: a.services?.name ?? 'Service',
+      staff: a.staff_profiles?.display_name ?? 'Team member',
+      branch: a.branches?.name ?? 'Branch',
+      source: a.source,
+    })),
+    canCreate,
+    canView,
+    canChangeStatus: workspace.permissions.has('appointment.status.update'),
+    canCreateCustomer: workspace.permissions.has('customer.create'),
   };
 }
