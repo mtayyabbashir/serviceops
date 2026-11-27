@@ -213,20 +213,7 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"invoices": {
- Row: { id:string,tenant_id:string,appointment_id:string,branch_id:string,customer_id:string,
- total_paisa:number,paid_paisa:number,status:string,version:number,created_at:string,updated_at:string },
- Insert: { id?:string,tenant_id:string,appointment_id:string,branch_id:string,customer_id:string,
- total_paisa:number,paid_paisa?:number,status?:string,version?:number,created_at?:string,updated_at?:string },
- Update: {id?:string,tenant_id?:string,appointment_id?:string,branch_id?:string,customer_id?:string,
- total_paisa?:number,paid_paisa?:number,status?:string,version?:number,created_at?:string,updated_at?:string},
- Relationships: [
- {foreignKeyName:"invoices_booking_fk",columns:["tenant_id","appointment_id"],isOneToOne:false,referencedRelation:"appointments",referencedColumns:["tenant_id","id"]},
- {foreignKeyName:"invoices_customer_fk",columns:["tenant_id","customer_id"],isOneToOne:false,referencedRelation:"customers",referencedColumns:["tenant_id","id"]},
- {foreignKeyName:"invoices_branch_fk",columns:["tenant_id","branch_id"],isOneToOne:false,referencedRelation:"branches",referencedColumns:["tenant_id","id"]}
- ]
-},
-"invitations": {
+                },"invitations": {
                   Row: {
                     "accepted_at": string | null,"accepted_by": string | null,"branch_id": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"first_name": string | null,"id": string,"invited_by": string | null,"last_name": string | null,"last_sent_at": string,"last_sent_by": string | null,"membership_id": string | null,"personal_message": string | null,"revoked_at": string | null,"revoked_by": string | null,"role_id": string,"send_count": number,"status": string,"tenant_id": string,"token_hash": string,"updated_at": string
                   }
@@ -262,6 +249,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "tenants"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"invoices": {
+                  Row: {
+                    "appointment_id": string,"branch_id": string,"created_at": string,"customer_id": string,"id": string,"paid_paisa": number,"status": string,"tenant_id": string,"total_paisa": number,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"branch_id": string,"created_at"?: string,"customer_id": string,"id"?: string,"paid_paisa"?: number,"status"?: string,"tenant_id": string,"total_paisa": number,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "appointment_id"?: string,"branch_id"?: string,"created_at"?: string,"customer_id"?: string,"id"?: string,"paid_paisa"?: number,"status"?: string,"tenant_id"?: string,"total_paisa"?: number,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_booking_fk"
+      columns: ["tenant_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "invoices_branch_fk"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "invoices_customer_fk"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
     }
                   ]
                 },"leave_requests": {
@@ -343,16 +362,26 @@ isOneToOne: false
     }
                   ]
                 },"payment_records": {
- Row:{id:string,tenant_id:string,invoice_id:string,amount_paisa:number,method:string,reference:string|null,
- idempotency_key:string,recorded_by:string,created_at:string},
- Insert:{id?:string,tenant_id:string,invoice_id:string,amount_paisa:number,method:string,reference?:string|null,
- idempotency_key:string,recorded_by:string,created_at?:string},
- Update:{id?:string,tenant_id?:string,invoice_id?:string,amount_paisa?:number,method?:string,reference?:string|null,
- idempotency_key?:string,recorded_by?:string,created_at?:string},
- Relationships:[{foreignKeyName:"payment_records_invoice_fk",columns:["tenant_id","invoice_id"],isOneToOne:false,
- referencedRelation:"invoices",referencedColumns:["tenant_id","id"]}]
-},
-"permissions": {
+                  Row: {
+                    "amount_paisa": number,"created_at": string,"id": string,"idempotency_key": string,"invoice_id": string,"method": string,"recorded_by": string,"reference": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"created_at"?: string,"id"?: string,"idempotency_key": string,"invoice_id": string,"method": string,"recorded_by": string,"reference"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"created_at"?: string,"id"?: string,"idempotency_key"?: string,"invoice_id"?: string,"method"?: string,"recorded_by"?: string,"reference"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_records_invoice_fk"
+      columns: ["tenant_id","invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"permissions": {
                   Row: {
                     "code": string,"description": string,"is_high_privilege": boolean,"module": string,"scope_kind": string
                   }
@@ -749,16 +778,39 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"change_appointment_status": {
- Args: { p_id:string,p_status:string,p_version:number }, Returns: Database["public"]["Tables"]["appointments"]["Row"]
-},
+"change_appointment_status":
+{ Args: { "p_id": string,"p_status": string,"p_version": number }; Returns: {
+              "branch_id": string,
+"created_at": string,
+"created_by": string | null,
+"customer_id": string,
+"ends_at": string,
+"id": string,
+"notes": string | null,
+"occupied_from": string,
+"occupied_until": string,
+"price_paisa": number,
+"service_id": string,
+"source": string,
+"staff_id": string,
+"starts_at": string,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "appointments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
-"create_appointment": {
- Args: {p_tenant_id:string,p_branch_id:string,p_customer_id:string,p_service_id:string,
- p_staff_id:string,p_starts_at:string,p_source?:string,p_notes?:string},Returns:string
-},
+"create_appointment":
+{ Args: { "p_branch_id": string,"p_customer_id": string,"p_notes"?: string,"p_service_id": string,"p_source"?: string,"p_staff_id": string,"p_starts_at": string,"p_tenant_id": string }; Returns: string
+                           },
 "create_customer":
 { Args: { "p_confirm_shared_phone"?: boolean,"p_email"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_notes"?: string,"p_phone": string,"p_preferred_branch_id"?: string,"p_segment"?: string,"p_tags"?: (string)[],"p_tenant_id": string }; Returns: Json
                            },
@@ -918,6 +970,9 @@ isOneToOne: false
 "rate_limit_reset":
 { Args: { "p_key": string }; Returns: undefined
                            },
+"record_appointment_payment":
+{ Args: { "p_amount_paisa": number,"p_appointment_id": string,"p_idempotency_key": string,"p_method": string,"p_reference"?: string }; Returns: Json
+                           },
 "record_audit_event":
 { Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
                            },
@@ -927,10 +982,6 @@ isOneToOne: false
 "remove_service":
 { Args: { "p_expected_version": number,"p_service_id": string }; Returns: string
                            },
-"record_appointment_payment": {
- Args: {p_appointment_id:string,p_amount_paisa:number,p_method:string,p_idempotency_key:string,p_reference?:string},
- Returns: Json
-},
 "request_leave":
 { Args: { "p_ends_on": string,"p_leave_type": string,"p_reason": string,"p_staff_id": string,"p_starts_on": string }; Returns: {
               "cancelled_at": string | null,
