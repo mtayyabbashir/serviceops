@@ -160,6 +160,46 @@
       "file": "src/app/app/[tenant]/resources/error.tsx",
       "sha": "d78444fc36832f7ae5687b16208ffeafec0fdf2f",
       "size": 242
+    },
+    {
+      "file": "src/app/app/[tenant]/resources/loading.tsx",
+      "sha": "de3be1d933c1785302f82d181d313007c7fd8390",
+      "size": 163
+    },
+    {
+      "file": "src/app/app/[tenant]/resources/page.tsx",
+      "sha": "920040210206cb54d19567b2848bbfcc4075761f",
+      "size": 1709
+    },
+    {
+      "file": "src/app/app/[tenant]/roster/page.tsx",
+      "sha": "88938f2a00989cd91cc0f1e417bf68c9a79e0acb",
+      "size": 1672
+    },
+    {
+      "file": "src/app/app/[tenant]/services/error.tsx",
+      "sha": "14a809aa9721dce8c65ef69daa87da7ecd2bdee1",
+      "size": 242
+    },
+    {
+      "file": "src/app/app/[tenant]/services/page.tsx",
+      "sha": "322ec1054b2a263fafc80140204e3c1c5bf04de3",
+      "size": 1648
+    },
+    {
+      "file": "src/app/app/[tenant]/services/loading.tsx",
+      "sha": "0555efd9b1df469009a7ef3fcb747c84d951624f",
+      "size": 164
+    },
+    {
+      "file": "src/app/app/[tenant]/settings/page.tsx",
+      "sha": "b7b23be5907d8ce4e5c06274c6d45421fe1e3f59",
+      "size": 1876
+    },
+    {
+      "file": "src/app/app/[tenant]/staff/page.tsx",
+      "sha": "f9800f122dc68a7d2145f49267e0c5b0f48ca7c7",
+      "size": 6951
     }
   ],
   "paths": [
