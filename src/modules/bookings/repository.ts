@@ -12,7 +12,7 @@ export interface BookingRow {
 }
 export interface BookingData {
  branches:BookingBranch[];services:BookingOption[];staff:BookingStaff[];appointments:BookingRow[];
- canCreate:boolean;canView:boolean;canChangeStatus:boolean;canCreateCustomer:boolean;
+ canCreate:boolean;canView:boolean;canChangeStatus:boolean;canCreateCustomer:boolean;canRecordPayment:boolean;
 }
 interface StaffRecord {id:string;display_name:string;staff_branches:{branch_id:string}[]}
 interface AppointmentRecord {
@@ -35,6 +35,14 @@ export async function loadBookingData(workspace: Workspace):Promise<BookingData>
       : Promise.resolve({data:[] as AppointmentRecord[],error:null}),
   ]);
   if(branchesRes.error || staffRes.error || appointmentRes.error) throw new Error('Unable to load booking workspace');
+  const canRecordPayment = workspace.permissions.has('payment.record') || workspace.permissions.has('finance.view');
+  const appointmentIds=(appointmentRes.data??[]).map(a=>a.id);
+  const invoicesRes=canRecordPayment && appointmentIds.length
+    ? await supabase.from('invoices').select('appointment_id,total_paisa,paid_paisa,status')
+      .eq('tenant_id',tenantId).in('appointment_id',appointmentIds)
+    : {data:[],error:null};
+  if(invoicesRes.error)throw new Error('Unable to load invoice balances');
+  const invoiceByBooking=new Map((invoicesRes.data??[]).map(i=>[i.appointment_id,i]));
   return {
     branches:(branchesRes.data??[]).map(b=>({id:b.id,name:b.name,timeZone:b.time_zone,status:b.status})),
     services:services.map(s=>({id:s.id,name:s.name,branchIds:s.branchIds,durationMinutes:s.durationMinutes,pricePaisa:s.pricePaisa})),
@@ -44,8 +52,12 @@ export async function loadBookingData(workspace: Workspace):Promise<BookingData>
       pricePaisa:Number(a.price_paisa),customer:a.customers?.full_name??'Customer',
       service:a.services?.name??'Service',staff:a.staff_profiles?.display_name??'Team member',
       branch:a.branches?.name??'Branch',source:a.source,
+      paidPaisa:Number(invoiceByBooking.get(a.id)?.paid_paisa??0),
+      balancePaisa:Number(invoiceByBooking.get(a.id)?.total_paisa??a.price_paisa)-Number(invoiceByBooking.get(a.id)?.paid_paisa??0),
+      invoiceStatus:invoiceByBooking.get(a.id)?.status??'open',
     })),
-    canCreate,canView,canChangeStatus:workspace.permissions.has('appointment.status.update'),
+    canCreate,canView,canRecordPayment:workspace.permissions.has('payment.record'),
+    canChangeStatus:workspace.permissions.has('appointment.status.update'),
     canCreateCustomer:workspace.permissions.has('customer.create'),
   };
 }
