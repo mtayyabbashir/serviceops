@@ -5,6 +5,7 @@ Status: implementation in progress, not approved for production.
 Actors: Business Admin, receptionist, Mobile Booking Agent, provider, manager.
 
 ## Acceptance requirements
+
 - Book by selecting an existing customer with shared-phone search, or adding one inline.
 - Restrict branch, service, staff and customer identifiers to the same active tenant.
 - Calculate occupied time from service duration plus preparation/cleanup buffers.
@@ -17,4 +18,5 @@ Actors: Business Admin, receptionist, Mobile Booking Agent, provider, manager.
 - Every successful write emits an immutable tenant audit event.
 
 ## Deferred
+
 Reschedule, waitlists, series, group booking, customer online checkout, WhatsApp (FEAT-017+), paid invoices (FEAT-016), true month/week calendar grid, session packages. No claim of these being implemented.
