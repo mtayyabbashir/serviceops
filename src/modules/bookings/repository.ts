@@ -29,6 +29,9 @@ export interface BookingRow {
   staff: string;
   branch: string;
   source: string;
+  paidPaisa: number;
+  balancePaisa: number;
+  invoiceStatus: string;
 }
 export interface BookingData {
   branches: BookingBranch[];
