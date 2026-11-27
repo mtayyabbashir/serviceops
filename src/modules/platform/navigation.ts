@@ -26,6 +26,14 @@ export const PLATFORM_NAVIGATION: readonly NavGroup[] = [
         wave: 1,
       },
       {
+        id: 'demo-users',
+        label: 'Staging test users',
+        title: 'Staging test users',
+        icon: 'users',
+        anyOf: [],
+        wave: 1,
+      },
+      {
         id: 'plans',
         label: 'Subscriptions & plans',
         title: 'Subscriptions & plans',
