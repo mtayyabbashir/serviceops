@@ -8,17 +8,11 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { consumeAttempt } from '@/modules/identity/security-events';
 import { requirePlatformAdmin } from './context';
 import { DEMO_ROSTER } from './demo-roster';
+import { demoUsersEnabled } from './demo-availability';
 
 export type DemoAccountResult =
   | { ok: true; key: string; email: string; password: string; mode: 'created' | 'rotated' }
   | { ok: false; key: string; error: string };
-
-export function demoUsersEnabled() {
-  return (
-    process.env.ALLOW_STAGING_DEMO_USERS === 'true' &&
-    process.env.NEXT_PUBLIC_APP_URL === 'https://serviceops-staging.vercel.app'
-  );
-}
 
 const keySchema = z.enum(DEMO_ROSTER.map((r) => r.key) as [string, ...string[]]);
 
