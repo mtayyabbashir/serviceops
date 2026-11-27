@@ -4,6 +4,7 @@ import { ProfileForm } from '@/components/profile/ProfileForm';
 import { TwoStepCard } from '@/components/profile/TwoStepCard';
 import { Card, PageHead } from '@/components/ui/primitives';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { safeMfaReturnPath } from '@/modules/identity/mfa-return';
 import { getAssurance, requireWorkspace } from '@/modules/tenancy/context';
 
 export const metadata: Metadata = { title: 'My profile & security' };
@@ -29,8 +30,9 @@ export default async function ProfilePage({
   const verified = (factors?.totp ?? [])
     .filter((f) => f.status === 'verified')
     .map((f) => ({ id: f.id, name: f.friendly_name ?? 'Authenticator app', createdAt: f.created_at }));
-  const required =
-    (await searchParams).mfa === 'required' || (await getAssurance(workspace.tenant.id)).setupRequired;
+  const query = await searchParams;
+  const required = query.mfa === 'required' || (await getAssurance(workspace.tenant.id)).setupRequired;
+  const continueTo = safeMfaReturnPath(query.next, tenant);
 
   return (
     <>
@@ -46,7 +48,12 @@ export default async function ProfilePage({
       <div className="section-gap" />
       <section id="security" aria-label="Security">
         <Card title="Two-step verification" subtitle="A code from your phone in addition to your password">
-          <TwoStepCard factors={verified} back={`/app/${tenant}/profile`} required={required} />
+          <TwoStepCard
+            factors={verified}
+            back={`/app/${tenant}/profile`}
+            required={required}
+            continueTo={continueTo}
+          />
         </Card>
         <div className="section-gap" />
         <Card title="Password" subtitle="Changing it signs you out on your other devices">
