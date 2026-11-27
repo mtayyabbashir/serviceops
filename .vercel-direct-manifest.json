@@ -80,6 +80,46 @@
       "file": "src/app/(auth)/login/mfa/page.tsx",
       "sha": "314706019612776886ea6ba8cd86902e31a60e0a",
       "size": 742
+    },
+    {
+      "file": "src/app/(auth)/select-organization/page.tsx",
+      "sha": "71844f3bf06ff47b90b26b042f4b0a011d084b4b",
+      "size": 1986
+    },
+    {
+      "file": "src/app/app/[tenant]/[section]/page.tsx",
+      "sha": "696d0d5d5c01be960b038f372b159cf7fd16f4ea",
+      "size": 1920
+    },
+    {
+      "file": "src/app/api/jobs/email-outbox/route.ts",
+      "sha": "1b1b0db1acb0ed57819ad449fd46d767846e4cdc",
+      "size": 2902
+    },
+    {
+      "file": "src/app/app/[tenant]/appointments/page.tsx",
+      "sha": "75029a2de1d1a25b8d2a1d2244945467bbb3aafb",
+      "size": 908
+    },
+    {
+      "file": "src/app/api/webhooks/resend/route.ts",
+      "sha": "352a56b45f656048e9646b339afa3ca755e3d8d2",
+      "size": 2794
+    },
+    {
+      "file": "src/app/app/[tenant]/audit/page.tsx",
+      "sha": "86f5cb7e82dd848b188905a19b845bf96d57dc4d",
+      "size": 2381
+    },
+    {
+      "file": "src/app/app/[tenant]/calendar/page.tsx",
+      "sha": "33e807a6b1fdcb9c52cd532b7973231add4883c2",
+      "size": 820
+    },
+    {
+      "file": "src/app/app/[tenant]/branches/page.tsx",
+      "sha": "b20e5e554429c285da2a816e0c271e07f44ccdde",
+      "size": 1880
     }
   ],
   "paths": [
