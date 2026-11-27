@@ -902,11 +902,6 @@
       "size": 9437
     },
     {
-      "file": "src/app/platform/demo-users/page.tsx",
-      "sha": "01658aa2e0dfc0d61bf10945f79d82b45109f29f",
-      "size": 490
-    },
-    {
       "file": "src/components/platform/TenantDirectory.tsx",
       "sha": "4ef5a5f47def14aac0e3c98556b95fe929cc92b4",
       "size": 10096
@@ -915,11 +910,6 @@
       "file": "src/lib/supabase/database.types.ts",
       "sha": "3a4f443b094652199143498ceb3a5710254c87e9",
       "size": 65389
-    },
-    {
-      "file": "src/modules/platform/demo-actions.ts",
-      "sha": "1323a06c214df89645e2ce1adb15140936327a09",
-      "size": 4358
     },
     {
       "file": "src/modules/platform/navigation.ts",
@@ -940,6 +930,21 @@
       "file": "src/modules/platform/onboarding-schema.ts",
       "sha": "6aaf872bcde0eb0f1158ce3e4b6b6220345fbe0f",
       "size": 933
+    },
+    {
+      "file": "src/modules/platform/demo-availability.ts",
+      "sha": "b86dabf452463df76e4f873b51fde2848a57c444",
+      "size": 319
+    },
+    {
+      "file": "src/modules/platform/demo-actions.ts",
+      "sha": "771d219bfb79aea7e560f912468a82a4c86f9edb",
+      "size": 4223
+    },
+    {
+      "file": "src/app/platform/demo-users/page.tsx",
+      "sha": "4bb874341505c7b0cb968f73ebc476455617fa08",
+      "size": 495
     }
   ],
   "paths": [
@@ -1108,6 +1113,7 @@
     "src/modules/platform/actions.ts",
     "src/modules/platform/context.ts",
     "src/modules/platform/demo-actions.ts",
+    "src/modules/platform/demo-availability.ts",
     "src/modules/platform/demo-roster.ts",
     "src/modules/platform/directory.ts",
     "src/modules/platform/errors.ts",
