@@ -62,7 +62,7 @@ export function DemoAccountsManager({ enabled }: { enabled: boolean }) {
       />
       <div className="info-box" style={{ marginBottom: 18 }}>
         <strong>Staging only.</strong> Every user receives a unique strong temporary password. Passwords
-        appear once here and are not saved in this browser. Repeating Create rotates that test user's
+        appear once here and are not saved in this browser. Repeating Create rotates that test user&apos;s
         password. Your existing Platform Admin account is not changed.
       </div>
       {!enabled ? (
