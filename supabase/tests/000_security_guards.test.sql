@@ -83,6 +83,7 @@ select is(
         'save_staff_profile', 'save_staff_week', 'save_roster_exception', 'delete_roster_exception',  -- FEAT-012, reviewed: staff.manage / roster.manage with branch scope checked inside
         'create_appointment', 'change_appointment_status',  -- FEAT-014 in security review: booking and state-change RPCs
         'record_appointment_payment',  -- FEAT-016 in security review: idempotent payment recording
+        'platform_onboard_business', 'platform_assign_demo_user',  -- FEAT-018 AAL2 platform admin, restricted owner-invite and synthetic user roles; disabled by default
         'request_leave', 'decide_leave', 'cancel_leave'  -- FEAT-012, reviewed: own profile + leave.request, or leave.approve over every branch of the person; never own leave
       ]::text[]))),
   null::text[],
