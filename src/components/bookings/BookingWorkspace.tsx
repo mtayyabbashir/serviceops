@@ -6,6 +6,7 @@ import {Modal} from '@/components/ui/Modal';
 import {useToast} from '@/components/ui/Toast';
 import {Badge,Button,Card,DataTable,EmptyState,PageHead,Stat} from '@/components/ui/primitives';
 import {bookAppointment,updateAppointmentStatus} from '@/modules/bookings/actions';
+import {recordAppointmentPayment} from '@/modules/payments/actions';
 import type {BookingData,BookingRow} from '@/modules/bookings/repository';
 import {zonedTimeToInstant,timeToMinutes} from '@/modules/staff/availability';
 
@@ -36,6 +37,25 @@ export function BookingWorkspace({tenant,data,mode}:{tenant:string;data:BookingD
  const [error,setError]=useState('');
  const [pending,start]=useTransition();
  const [statusFilter,setStatusFilter]=useState('all');
+ const [paying,setPaying]=useState<BookingRow|null>(null);
+ const [paymentAmount,setPaymentAmount]=useState('');
+ const [paymentMethod,setPaymentMethod]=useState<'cash'|'bank_transfer'|'card'|'jazzcash'|'easypaisa'|'other'>('cash');
+ const [paymentReference,setPaymentReference]=useState('');
+ const [paymentKey,setPaymentKey]=useState(''); const [paymentError,setPaymentError]=useState('');
+ function openPayment(a:BookingRow){
+  setPaying(a);setPaymentError('');setPaymentAmount((a.balancePaisa/100).toFixed(2));
+  setPaymentReference('');setPaymentMethod('cash');setPaymentKey(crypto.randomUUID());
+ }
+ function submitPayment(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!paying||pending)return;
+  setPaymentError('');
+  start(async()=>{
+   const result=await recordAppointmentPayment({tenant,appointmentId:paying.id,amount:paymentAmount,
+    method:paymentMethod,reference:paymentReference,idempotencyKey:paymentKey});
+   if(!result.ok){setPaymentError(result.error);toast(result.error,true);return;}
+   toast('Payment recorded and invoice balance updated');setPaying(null);router.refresh();
+  });
+ }
  const branch=data.branches.find(b=>b.id===branchId);
  const services=useMemo(()=>data.services.filter(s=>s.branchIds?.includes(branchId)),[data.services,branchId]);
  const staff=useMemo(()=>data.staff.filter(s=>s.branchIds.includes(branchId)),[data.staff,branchId]);
@@ -131,20 +151,51 @@ export function BookingWorkspace({tenant,data,mode}:{tenant:string;data:BookingD
     extra={<select className="input" aria-label="Filter by status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
      <option value="all">All statuses</option>{['confirmed','checked_in','in_service','completed','no_show','cancelled'].map(x=><option key={x} value={x}>{x.replace('_',' ')}</option>)}
     </select>}>
-    {data.canView?<DataTable columns={['Customer','Service / provider','Date and time','Status','Total','Actions']} rowCount={list.length}>
+    {data.canView?<DataTable columns={['Customer','Service / provider','Date and time','Status','Total / due','Actions']} rowCount={list.length}>
      {list.map(a=><tr key={a.id}>
       <td><strong>{a.customer}</strong><br/><small className="subtle">{a.branch}</small></td>
       <td>{a.service}<br/><small className="subtle">{a.staff}</small></td>
-      <td>{display(a.startsAt)}</td><td><Badge status={a.status}/></td><td>{money(a.pricePaisa)}</td>
-      <td>{data.canChangeStatus&&(transitions[a.status]?.length??0)>0?
-       <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>{transitions[a.status]?.map(action=>
+      <td>{display(a.startsAt)}</td><td><Badge status={a.status}/></td><td>{money(a.pricePaisa)}{data.canRecordPayment?<><br/><small className="subtle">Paid {money(a.paidPaisa)} · Due {money(a.balancePaisa)}</small></>:null}</td>
+      <td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+       {data.canChangeStatus?transitions[a.status]?.map(action=>
         <Button key={action.status} size="xs" variant={action.status==='cancelled'||action.status==='no_show'?'':'soft'}
-         disabled={pending} onClick={()=>changeStatus(a,action.status)}>{action.label}</Button>)}</div>
-       :<small className="subtle">View only</small>}</td>
+         disabled={pending} onClick={()=>changeStatus(a,action.status)}>{action.label}</Button>):null}
+       {data.canRecordPayment&&a.balancePaisa>0&&!['cancelled','no_show'].includes(a.status)?
+        <Button size="xs" variant="soft" onClick={()=>openPayment(a)}>Record payment</Button>:null}
+       {!data.canChangeStatus&&!data.canRecordPayment?<small className="subtle">View only</small>:null}
+       </div></td>
      </tr>)}
     </DataTable>:<EmptyState title="Booking-only access" description="You can create appointments in Quick booking, but your role cannot browse customer visit histories."/>}
    </Card>
    <Modal open={open} title="New booking" size="wide" subtitle="Search customers by phone and book in one place" onClose={()=>setOpen(false)}>{form}</Modal>
+   <Modal open={paying!==null} title="Record payment" size="narrow" subtitle="Payment is recorded against the appointment invoice" onClose={()=>setPaying(null)}>
+    {paying?<form onSubmit={submitPayment} aria-label="Record front-desk payment">
+      <p><strong>{paying.customer}</strong> · {paying.service}</p>
+      <div className="grid two" style={{margin:'16px 0'}}>
+        <div className="card" style={{padding:12}}><small>Invoice total</small><strong>{money(paying.pricePaisa)}</strong></div>
+        <div className="card" style={{padding:12}}><small>Outstanding</small><strong>{money(paying.balancePaisa)}</strong></div>
+      </div>
+      {paymentError?<p role="alert" style={{color:'#a62828'}}>{paymentError}</p>:null}
+      <div className="form-grid">
+       <div className="field"><label htmlFor="payment-amount">Amount (PKR)</label>
+        <input id="payment-amount" className="input" inputMode="decimal" required value={paymentAmount}
+          onChange={e=>setPaymentAmount(e.target.value)} placeholder="1500.00"/></div>
+       <div className="field"><label htmlFor="payment-method">Payment method</label>
+        <select id="payment-method" className="input" value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as typeof paymentMethod)}>
+         <option value="cash">Cash</option><option value="card">Card (already collected)</option>
+         <option value="bank_transfer">Bank transfer</option><option value="jazzcash">JazzCash</option>
+         <option value="easypaisa">Easypaisa</option><option value="other">Other</option>
+        </select></div>
+       <div className="field"><label htmlFor="payment-reference">Reference (optional)</label>
+         <input id="payment-reference" className="input" maxLength={120} value={paymentReference} onChange={e=>setPaymentReference(e.target.value)}/></div>
+      </div>
+      <div className="info-box" style={{margin:'14px 0'}}>Record a payment already collected. This does not charge a card or transfer money.</div>
+      <div style={{display:'flex',justifyContent:'flex-end',gap:8}}>
+        <Button variant="" onClick={()=>setPaying(null)}>Cancel</Button>
+        <Button type="submit" disabled={pending}>{pending?'Recording…':'Record payment'}</Button>
+      </div>
+    </form>:null}
+   </Modal>
   </>}
  </>;
 }
