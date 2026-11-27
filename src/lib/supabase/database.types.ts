@@ -617,21 +617,6 @@ isOneToOne: false
 "anonymise_customer":
 { Args: { "p_customer_id": string,"p_expected_version": number }; Returns: Json
                            },
-"create_customer":
-{ Args: { "p_confirm_shared_phone"?: boolean,"p_email"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_notes"?: string,"p_phone": string,"p_preferred_branch_id"?: string,"p_segment"?: string,"p_tags"?: (string)[],"p_tenant_id": string }; Returns: Json
-                           },
-"export_customers":
-{ Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
-                           },
-"search_customers":
-{ Args: { "p_query": string,"p_tenant_id": string }; Returns: { "full_name": string,"id": string,"phone_masked": string }[]
-                           },
-"set_customer_status":
-{ Args: { "p_customer_id": string,"p_expected_version": number,"p_status": string }; Returns: Json
-                           },
-"update_customer":
-{ Args: { "p_confirm_shared_phone"?: boolean,"p_customer_id": string,"p_email": string,"p_expected_version": number,"p_full_name": string,"p_marketing_opt_in": boolean,"p_notes": string,"p_phone": string,"p_preferred_branch_id": string,"p_segment": string,"p_tags": (string)[] }; Returns: Json
-                           },
 "audit_actor_names":
 { Args: { "p_tenant_id": string,"p_user_ids"?: (string)[] }; Returns: {
               "display_name": string,"user_id": string
@@ -673,6 +658,9 @@ isOneToOne: false
       } },
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"create_customer":
+{ Args: { "p_confirm_shared_phone"?: boolean,"p_email"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_notes"?: string,"p_phone": string,"p_preferred_branch_id"?: string,"p_segment"?: string,"p_tags"?: (string)[],"p_tenant_id": string }; Returns: Json
                            },
 "create_invitation":
 { Args: { "p_branch_id": string,"p_email": string,"p_first_name": string,"p_last_name": string,"p_message": string,"p_role_id": string,"p_tenant_id": string }; Returns: {
@@ -742,6 +730,9 @@ isOneToOne: false
                            },
 "export_audit_events":
 { Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_from"?: string,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: Json
+                           },
+"export_customers":
+{ Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
                            },
 "invitable_roles":
 { Args: { "p_tenant_id": string }; Returns: {
@@ -991,6 +982,11 @@ isOneToOne: false
 "save_staff_week":
 { Args: { "p_branch_id": string,"p_days": Json,"p_staff_id": string }; Returns: number
                            },
+"search_customers":
+{ Args: { "p_query": string,"p_tenant_id": string }; Returns: {
+              "full_name": string,"id": string,"phone_masked": string
+            }[]
+                           },
 "set_custom_role_status":
 { Args: { "p_expected_version": number,"p_role_id": string,"p_status": string }; Returns: {
               "created_at": string,
@@ -1011,8 +1007,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_customer_status":
+{ Args: { "p_customer_id": string,"p_expected_version": number,"p_status": string }; Returns: Json
+                           },
 "update_business_settings":
 { Args: { "p_address": string,"p_contact_email": string,"p_contact_phone": string,"p_expected_version": number,"p_name": string,"p_settings": Json,"p_tenant_id": string }; Returns: number
+                           },
+"update_customer":
+{ Args: { "p_confirm_shared_phone"?: boolean,"p_customer_id": string,"p_email": string,"p_expected_version": number,"p_full_name": string,"p_marketing_opt_in": boolean,"p_notes": string,"p_phone": string,"p_preferred_branch_id": string,"p_segment": string,"p_tags": (string)[] }; Returns: Json
                            }
           }
           Enums: {
