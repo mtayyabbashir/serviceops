@@ -922,11 +922,6 @@
       "size": 1949
     },
     {
-      "file": "src/modules/platform/onboarding-actions.ts",
-      "sha": "dc8b5661927437114a273d5cb30caa7c3fc0e112",
-      "size": 3194
-    },
-    {
       "file": "src/modules/platform/onboarding-schema.ts",
       "sha": "6aaf872bcde0eb0f1158ce3e4b6b6220345fbe0f",
       "size": 933
@@ -945,6 +940,11 @@
       "file": "src/app/platform/demo-users/page.tsx",
       "sha": "4bb874341505c7b0cb968f73ebc476455617fa08",
       "size": 495
+    },
+    {
+      "file": "src/modules/platform/onboarding-actions.ts",
+      "sha": "5247de7f0e577d8824e46b659a9ca3f6939e6789",
+      "size": 3236
     }
   ],
   "paths": [
