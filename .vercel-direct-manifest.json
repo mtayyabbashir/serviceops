@@ -280,6 +280,46 @@
       "file": "src/components/auth/LoginForm.tsx",
       "sha": "67054a7ae8a7d6c62343cf468b500dd1ddb05e57",
       "size": 2698
+    },
+    {
+      "file": "src/components/auth/MfaChallengeForm.tsx",
+      "sha": "fd2ed060d45210074e23f0b78c2cdbcf4afabbb1",
+      "size": 1807
+    },
+    {
+      "file": "src/components/auth/OnboardingPasswordForm.tsx",
+      "sha": "7c1c99e4fceb365039876beb5d74ef0c8bfaffd4",
+      "size": 4849
+    },
+    {
+      "file": "src/components/auth/ResetPasswordForm.tsx",
+      "sha": "7bda9292e64225d70487bea6ce8febc43b2f047a",
+      "size": 2519
+    },
+    {
+      "file": "src/components/catalog/CatalogStates.tsx",
+      "sha": "86e82f5df891d0c3e39ccf60fae961324cc3a572",
+      "size": 1328
+    },
+    {
+      "file": "src/components/bookings/BookingWorkspace.tsx",
+      "sha": "86261e17d531c9055f310e42bf2de231506fa41c",
+      "size": 14747
+    },
+    {
+      "file": "src/components/catalog/CatalogToolbar.tsx",
+      "sha": "ca031c5430f04746ab2d591ac4dea314c8012313",
+      "size": 1752
+    },
+    {
+      "file": "src/components/catalog/NoAccess.tsx",
+      "sha": "4d7cccecea91a8d14f091db7bdc43d0868f68291",
+      "size": 612
+    },
+    {
+      "file": "src/components/catalog/ResourcesManager.tsx",
+      "sha": "bff6cae698b39174760b083dfb3db11ee398e30a",
+      "size": 12657
     }
   ],
   "paths": [
