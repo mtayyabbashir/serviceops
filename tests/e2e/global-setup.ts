@@ -43,6 +43,8 @@ export default async function globalSetup() {
     // Catalogue rows left behind by an interrupted FEAT-011 run (names start with "E2E ").
     await client.query("delete from public.services where name like 'E2E %'");
     await client.query("delete from public.resources where name like 'E2E %'");
+    // Customers created by the FEAT-013 tests (synthetic E2E records only).
+    await client.query("delete from public.customers where full_name like 'E2E %'");
     // Branches created by the FEAT-010 tests (names start with "E2E "; never referenced by other rows),
     // and the seeded Momentum branch the last-active-branch test tries to suspend.
     await client.query("delete from public.branches where name like 'E2E %'");

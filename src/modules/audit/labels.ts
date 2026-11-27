@@ -10,6 +10,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'team', label: 'Team & invitations', prefixes: ['member.', 'membership.', 'invitation.', 'user.'] },
   { id: 'settings', label: 'Settings', prefixes: ['settings.', 'tenant.', 'branch.'] },
   { id: 'catalog', label: 'Services & resources', prefixes: ['service.', 'resource.'] },
+  { id: 'customers', label: 'Customers', prefixes: ['customer.'] },
   { id: 'email', label: 'Email delivery', prefixes: ['email.'] },
   { id: 'workforce', label: 'Staff, rosters & leave', prefixes: ['staff.', 'roster.', 'leave.'] },
   { id: 'platform', label: 'Platform', prefixes: ['platform.', 'system.'] },
@@ -44,6 +45,9 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'access.settings_change.denied': 'Business settings change refused',
   'access.branch_change.denied': 'Branch change refused',
   'access.invitation_accept.denied': 'Invitation opened with a different account',
+  'access.customer_export.denied': 'Customer export refused',
+  'access.customer_erase.denied': 'Customer data erasure refused',
+  'access.customer_search.denied': 'Customer search refused',
   // Email (FEAT-007)
   'email.delivery.failed': 'Email could not be delivered',
   'email.webhook.rejected': 'Email provider notification rejected',
@@ -74,6 +78,15 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'role.updated': 'Updated a role',
   'role.archived': 'Archived a role',
   'role.restored': 'Restored a role',
+  // Customers (FEAT-013)
+  'customer.searched': 'Searched customers (booking lookup)',
+  'customer.created': 'Added a customer',
+  'customer.create_matched': 'Customer already on record (number checked while adding)',
+  'customer.updated': 'Updated a customer',
+  'customer.archived': 'Archived a customer',
+  'customer.restored': 'Restored a customer',
+  'customer.anonymised': 'Erased a customer’s personal data',
+  'customer.exported': 'Exported customers',
   // Business settings & branches (FEAT-010)
   'settings.updated': 'Updated business settings',
   'branch.created': 'Added a branch',
