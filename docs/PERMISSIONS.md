@@ -28,7 +28,7 @@ O = organization scope · B = branch scope (limited to the assigned branch) · o
 | Permission                     | Business Admin | Branch Manager         | Receptionist | Service Provider | Cashier | Mobile Booking Agent |
 | ------------------------------ | -------------- | ---------------------- | ------------ | ---------------- | ------- | -------------------- |
 | Scope                          | O              | B                      | B            | B                | B       | B                    |
-| appointment.view               | ✓              | ✓                      | ✓            | own              | ✓       | branch, today+       |
+| appointment.view               | ✓              | ✓                      | ✓            | own              | ✓       | —                    |
 | appointment.create             | ✓              | ✓                      | ✓            | ✓                | —       | ✓                    |
 | appointment.update / cancel    | ✓              | ✓                      | ✓            | own (update)     | —       | —                    |
 | appointment.status.update      | ✓              | ✓                      | ✓            | own              | —       | —                    |
