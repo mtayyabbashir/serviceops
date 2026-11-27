@@ -1,4 +1,45 @@
 {
   "commit": "fd861a85fedab3551f4bf78d47e847d979a208ca",
-  "files": []
+  "files": [
+    {
+      "file": ".nvmrc",
+      "sha": "a66ca4290ebaf525721fc670ea53476a15957f9e",
+      "size": 3
+    },
+    {
+      "file": "eslint.config.mjs",
+      "sha": "b72bcdc60ae231b0a0609389c0b7a55a0c60d2b5",
+      "size": 660
+    },
+    {
+      "file": "next.config.ts",
+      "sha": "c53b42782f6045aad18528bb3198be22ab3663e7",
+      "size": 931
+    },
+    {
+      "file": "package.json",
+      "sha": "57c354ed71b29b58f838428669b019b71b537328",
+      "size": 2154
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sha": "f300f7e7ee51bb0bf027293edc365784569907a5",
+      "size": 158174
+    },
+    {
+      "file": "src/app/(auth)/account/unavailable/page.tsx",
+      "sha": "3d7c83d8ff93ca781f05660793e149e573e249f6",
+      "size": 1256
+    },
+    {
+      "file": "src/app/(auth)/auth/confirm/page.tsx",
+      "sha": "3448342fd26b2fe2a5c26fec168b65c3eee6c4f2",
+      "size": 1794
+    },
+    {
+      "file": ".npmrc",
+      "sha": "cd0a15ccb3e6afad5e5e2a2d96e9ccf93e9c2487",
+      "size": 35
+    }
+  ]
 }
