@@ -120,6 +120,46 @@
       "file": "src/app/app/[tenant]/branches/page.tsx",
       "sha": "b20e5e554429c285da2a816e0c271e07f44ccdde",
       "size": 1880
+    },
+    {
+      "file": "src/app/app/[tenant]/customers/page.tsx",
+      "sha": "cdb7105ddd0e083974439ccd16b7b8b655cb6ade",
+      "size": 3914
+    },
+    {
+      "file": "src/app/app/[tenant]/layout.tsx",
+      "sha": "5d971c17f2b1b30b9bad6f53b42bf7a95a4ef454",
+      "size": 1629
+    },
+    {
+      "file": "src/app/app/[tenant]/page.tsx",
+      "sha": "59f05c39e1984fc9946e7b10c0283c264a195b80",
+      "size": 2858
+    },
+    {
+      "file": "src/app/app/[tenant]/permissions/page.tsx",
+      "sha": "794df3740fc71bef7953a4aa198cd7caf3cc54c2",
+      "size": 3426
+    },
+    {
+      "file": "src/app/app/[tenant]/profile/page.tsx",
+      "sha": "ff4ae53f78894238202d49398e7100747736b19b",
+      "size": 2395
+    },
+    {
+      "file": "src/app/app/[tenant]/frontdesk/page.tsx",
+      "sha": "4b783183b170c72140dc3e5fb1656ca048890568",
+      "size": 763
+    },
+    {
+      "file": "src/app/app/[tenant]/quick-book/page.tsx",
+      "sha": "09cb91d2935df359d4fbe15ca220ba5d3ec61a06",
+      "size": 773
+    },
+    {
+      "file": "src/app/app/[tenant]/resources/error.tsx",
+      "sha": "d78444fc36832f7ae5687b16208ffeafec0fdf2f",
+      "size": 242
     }
   ],
   "paths": [
