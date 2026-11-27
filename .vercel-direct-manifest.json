@@ -640,6 +640,46 @@
       "file": "src/modules/email/providers/fake.ts",
       "sha": "0986d3c9eb32fa0ad8c2c0033102f737ca22808d",
       "size": 1012
+    },
+    {
+      "file": "src/modules/email/providers/mailpit.ts",
+      "sha": "3f00099ffd4381905b69dcb5d1e7465f5f55808f",
+      "size": 2351
+    },
+    {
+      "file": "src/modules/email/providers/resend.ts",
+      "sha": "276ece071a7667fbfab87798170782a20434ab31",
+      "size": 3090
+    },
+    {
+      "file": "src/modules/email/recipients.ts",
+      "sha": "bc0ec07fd378e5617fd932fc48d71634f182840c",
+      "size": 3759
+    },
+    {
+      "file": "src/modules/email/rejection-sampler.ts",
+      "sha": "07e1db7596207bcc666cb375215570a32e710631",
+      "size": 780
+    },
+    {
+      "file": "src/modules/email/repository.ts",
+      "sha": "4abca01dae70a87036000515bf6acc998cfccb93",
+      "size": 4121
+    },
+    {
+      "file": "src/modules/email/server.ts",
+      "sha": "a1359ba76c98358be113056514b7cf18dd74e908",
+      "size": 2076
+    },
+    {
+      "file": "src/modules/email/service.ts",
+      "sha": "0a46f329ed2cfb610bdd9c8a60725eba254fa494",
+      "size": 8798
+    },
+    {
+      "file": "src/modules/email/signatures.ts",
+      "sha": "a5767a2cd14465be0f1ca62ba2e50bd1869d4cc7",
+      "size": 2749
     }
   ],
   "paths": [
