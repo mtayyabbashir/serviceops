@@ -787,11 +787,6 @@
       "size": 4513
     },
     {
-      "file": "src/modules/platform/navigation.ts",
-      "sha": "18363a65dccdadf616fccb36a982c4ab3736c8b9",
-      "size": 1697
-    },
-    {
       "file": "src/modules/settings/actions.ts",
       "sha": "b005745d6c2a4335243b531aebb8d57b7b2442ac",
       "size": 5271
@@ -920,6 +915,31 @@
       "file": "src/lib/supabase/database.types.ts",
       "sha": "3a4f443b094652199143498ceb3a5710254c87e9",
       "size": 65389
+    },
+    {
+      "file": "src/modules/platform/demo-actions.ts",
+      "sha": "1323a06c214df89645e2ce1adb15140936327a09",
+      "size": 4358
+    },
+    {
+      "file": "src/modules/platform/navigation.ts",
+      "sha": "99b9c72439bfa82dec305ce0050b7af9da9379bc",
+      "size": 1873
+    },
+    {
+      "file": "src/modules/platform/demo-roster.ts",
+      "sha": "4fe2152d9f5f3d868584230fc37ac3ac6cfa51fa",
+      "size": 1949
+    },
+    {
+      "file": "src/modules/platform/onboarding-actions.ts",
+      "sha": "dc8b5661927437114a273d5cb30caa7c3fc0e112",
+      "size": 3194
+    },
+    {
+      "file": "src/modules/platform/onboarding-schema.ts",
+      "sha": "6aaf872bcde0eb0f1158ce3e4b6b6220345fbe0f",
+      "size": 933
     }
   ],
   "paths": [
@@ -1087,10 +1107,14 @@
     "src/modules/payments/schema.ts",
     "src/modules/platform/actions.ts",
     "src/modules/platform/context.ts",
+    "src/modules/platform/demo-actions.ts",
+    "src/modules/platform/demo-roster.ts",
     "src/modules/platform/directory.ts",
     "src/modules/platform/errors.ts",
     "src/modules/platform/labels.ts",
     "src/modules/platform/navigation.ts",
+    "src/modules/platform/onboarding-actions.ts",
+    "src/modules/platform/onboarding-schema.ts",
     "src/modules/profile/actions.ts",
     "src/modules/settings/actions.ts",
     "src/modules/settings/errors.ts",
