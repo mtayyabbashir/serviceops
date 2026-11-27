@@ -110,3 +110,51 @@ test.describe('FEAT-008a platform console', () => {
     }
   });
 });
+
+test.describe('FEAT-018 business onboarding', () => {
+  test('platform admin creates a business and activates its first owner', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Creates a shared test tenant: desktop project only');
+    await enrolPlatformAdmin(page, admin(info.project.name));
+    await page.goto('/platform/tenants');
+    await page.getByRole('button', { name: 'New business' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Onboard a business' });
+    const unique = Date.now().toString(36);
+    const slug = `e2e-onboard-${unique}`;
+    const email = `e2e.onboard.${unique}@serviceops.test`;
+    await dialog.getByLabel('Business name').fill(`Test Onboarding ${unique}`);
+    await dialog.getByLabel('Workspace URL identifier').fill(slug);
+    await dialog.getByLabel('First name').fill('New');
+    await dialog.getByLabel('Last name').fill('Owner');
+    await dialog.getByLabel('Owner email').fill(email);
+    await dialog.getByRole('button', { name: 'Create & invite owner' }).click();
+    await expect(page.getByRole('dialog', { name: 'Business created' })).toBeVisible();
+    const invite = await page.getByLabel('One-time owner invitation link').inputValue();
+    expect(new URL(invite).pathname).toMatch(/^\/invite\/[A-Za-z0-9_-]{43}$/);
+
+    const tenants = await queryLocal<{ slug: string; members: number }>(
+      `select t.slug, (select count(*)::int from public.memberships m where m.tenant_id=t.id) as members
+       from public.tenants t where t.slug=$1`,
+      [slug],
+    );
+    expect(tenants).toEqual([{ slug, members: 0 }]);
+
+    await page.context().clearCookies();
+    await page.goto(new URL(invite).pathname);
+    await page.getByTestId('invite-accept').click();
+    await expect(page).toHaveURL(/\/onboarding\/password\?next=/);
+    await page.getByLabel('Password', { exact: true }).fill('ServiceOps demo onboarding owner 2026');
+    await page.getByLabel('Confirm password').fill('ServiceOps demo onboarding owner 2026');
+    await page.getByRole('button', { name: 'Save and continue' }).click();
+    await expect(page).toHaveURL(new RegExp(`/app/${slug}`));
+
+    const ownerRoles = await queryLocal<{ key: string }>(
+      `select r.key from public.memberships m
+       join auth.users u on u.id=m.user_id
+       join public.membership_roles mr on mr.membership_id=m.id
+       join public.roles r on r.id=mr.role_id
+       where u.email=$1 and m.tenant_id=(select id from public.tenants where slug=$2)`,
+      [email, slug],
+    );
+    expect(ownerRoles).toEqual([{ key: 'business_admin' }]);
+  });
+});
