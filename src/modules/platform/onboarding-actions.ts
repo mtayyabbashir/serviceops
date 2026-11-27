@@ -33,7 +33,7 @@ export async function onboardBusiness(input: unknown): Promise<OnboardingResult>
   if (!auth.user || auth.user.id !== admin.id) return { ok: false, error: 'Sign in again.' };
   try {
     if (!(await consumeAttempt(`platform:onboard:attempt:${admin.id}`, 20, 3600))) {
-      return { ok: false, error: MESSAGES.rate_limited };
+      return { ok: false, error: MESSAGES.rate_limited ?? 'Too many attempts. Please try later.' };
     }
     // Sets a trusted origin for queued messages; never let a browser choose the invitation host.
     await configureInvitations();
