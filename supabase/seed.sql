@@ -247,6 +247,43 @@ select '11111111-1111-4111-8111-111111111111', x.email, x.first_name, x.last_nam
   ) as x(email, first_name, last_name, role_key, branch_id, status, expires_in, age)
   join public.roles r on r.tenant_id is null and r.key = x.role_key;
 
+-- Customers (FEAT-013) -----------------------------------------------------------------------------
+-- 30 synthetic customers per business with the prototype's names, synthetic 03xx numbers (not real
+-- subscribers), segments, consent and notes. Elmwood's first three share one family phone (BR-CU-01).
+-- Elmwood's first customer (Ali Raza, 0300 1110001) is used by the E2E tests.
+with names(i, full_name) as (
+  select ordinality::int - 1, n from unnest(array[
+    'Ali Raza', 'Ayesha Tariq', 'Hamza Ashraf', 'Mariam Shah', 'Saad Ahmed', 'Hina Akram', 'Faizan Butt',
+    'Eman Yousaf', 'Musa Shahbaz', 'Sara Aslam', 'Bilal Arshad', 'Amna Rafique', 'Usman Latif', 'Sadia Anwar',
+    'Fahad Mehmood', 'Ibrahim Rauf', 'Laiba Malik', 'Arham Siddiqui', 'Sana Sheikh', 'Mustafa Akbar',
+    'Zoya Rehman', 'Hamza Ahmed', 'Aiman Khalid', 'Daniyal Mir', 'Rida Safdar', 'Hassan Abbas', 'Maha Zafar',
+    'Rameez Khan', 'Areeba Anjum', 'Urooj Iqbal']) with ordinality as n
+), businesses(k, tenant_id, branch_id, owner_id, prefix) as (values
+  (0, '11111111-1111-4111-8111-111111111111'::uuid, '11111111-0000-4000-8000-0000000000b1'::uuid, 'aaaaaaaa-0000-4000-8000-000000000002'::uuid, '+92300111'),
+  (1, '22222222-2222-4222-8222-222222222222'::uuid, '22222222-0000-4000-8000-0000000000b3'::uuid, 'aaaaaaaa-0000-4000-8000-000000000007'::uuid, '+92321222'),
+  (2, '33333333-3333-4333-8333-333333333333'::uuid, '33333333-0000-4000-8000-0000000000b4'::uuid, 'aaaaaaaa-0000-4000-8000-000000000009'::uuid, '+92333444')
+)
+insert into public.customers (id, tenant_id, full_name, phone_e164, email, segment, tags, notes, marketing_opt_in,
+                              marketing_opt_in_at, preferred_branch_id, created_by, updated_by, created_at)
+select ('cccc0000-0000-4000-8000-' || lpad((b.k * 100 + n.i + 1)::text, 12, '0'))::uuid,
+       b.tenant_id,
+       n.full_name,
+       b.prefix || lpad((case when b.k = 0 and n.i < 3 then 1 else n.i + 1 end)::text, 4, '0'),
+       case when n.i % 3 = 0 then null else 'customer' || (b.k * 30 + n.i + 1) || '@example.test' end,
+       case when n.i % 6 = 0 then 'vip' when n.i % 5 = 0 then 'returning' when n.i % 11 = 0 then 'lapsed' else 'standard' end,
+       case when n.i % 7 = 0 then array['Family plan'] when n.i % 8 = 0 then array['Corporate', 'Referral'] else '{}' end,
+       case when n.i % 4 = 0 then 'Prefers afternoon slots' when n.i = 1 then 'Shares the family phone with Ali Raza' end,
+       n.i % 9 <> 0,
+       case when n.i % 9 <> 0 then now() - make_interval(days => n.i * 3 + 6) end,
+       case when n.i % 2 = 0 then b.branch_id end,
+       b.owner_id, b.owner_id,
+       now() - make_interval(days => n.i * 3 + 6)
+  from names n cross join businesses b;
+
+-- One archived record per business, to show the status filter.
+update public.customers set status = 'archived', archived_at = now() - interval '10 days'
+ where id in ('cccc0000-0000-4000-8000-000000000030', 'cccc0000-0000-4000-8000-000000000130', 'cccc0000-0000-4000-8000-000000000230');
+
 select private.log_audit_event('system.seeded', null, 'database', 'local', 'success', '{"note":"synthetic local seed"}'::jsonb, null, 'system');
 
 -- FEAT-009: synthetic activity for the Activity & audit screen (Elmwood and Aura). The database stamps

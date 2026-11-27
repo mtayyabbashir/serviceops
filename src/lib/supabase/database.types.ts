@@ -63,6 +63,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"customers": {
+                  Row: {
+                    "anonymised_at": string | null,"archived_at": string | null,"created_at": string,"created_by": string | null,"email": string | null,"full_name": string,"id": string,"marketing_opt_in": boolean,"marketing_opt_in_at": string | null,"name_normalized": string | null,"notes": string | null,"phone_e164": string | null,"preferred_branch_id": string | null,"segment": string,"status": string,"tags": (string)[],"tenant_id": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anonymised_at"?: string | null,"archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"full_name": string,"id"?: string,"marketing_opt_in"?: boolean,"marketing_opt_in_at"?: string | null,"name_normalized"?: never,"notes"?: string | null,"phone_e164"?: string | null,"preferred_branch_id"?: string | null,"segment"?: string,"status"?: string,"tags"?: (string)[],"tenant_id": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "anonymised_at"?: string | null,"archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"full_name"?: string,"id"?: string,"marketing_opt_in"?: boolean,"marketing_opt_in_at"?: string | null,"name_normalized"?: never,"notes"?: string | null,"phone_e164"?: string | null,"preferred_branch_id"?: string | null,"segment"?: string,"status"?: string,"tags"?: (string)[],"tenant_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customers_preferred_branch_fk"
+      columns: ["tenant_id","preferred_branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "customers_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_events": {
                   Row: {
                     "id": number,"message_id": string | null,"occurred_at": string | null,"payload_minimal": NonNullable<Json>,"provider_message_id": string | null,"received_at": string,"svix_id": string,"type": string
@@ -587,6 +613,24 @@ isOneToOne: false
 { Args: { "p_token_hash": string,"p_user_id": string }; Returns: {
               "membership_id": string,"result": string,"tenant_slug": string
             }[]
+                           },
+"anonymise_customer":
+{ Args: { "p_customer_id": string,"p_expected_version": number }; Returns: Json
+                           },
+"create_customer":
+{ Args: { "p_confirm_shared_phone"?: boolean,"p_email"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_notes"?: string,"p_phone": string,"p_preferred_branch_id"?: string,"p_segment"?: string,"p_tags"?: (string)[],"p_tenant_id": string }; Returns: Json
+                           },
+"export_customers":
+{ Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
+                           },
+"search_customers":
+{ Args: { "p_query": string,"p_tenant_id": string }; Returns: { "full_name": string,"id": string,"phone_masked": string }[]
+                           },
+"set_customer_status":
+{ Args: { "p_customer_id": string,"p_expected_version": number,"p_status": string }; Returns: Json
+                           },
+"update_customer":
+{ Args: { "p_confirm_shared_phone"?: boolean,"p_customer_id": string,"p_email": string,"p_expected_version": number,"p_full_name": string,"p_marketing_opt_in": boolean,"p_notes": string,"p_phone": string,"p_preferred_branch_id": string,"p_segment": string,"p_tags": (string)[] }; Returns: Json
                            },
 "audit_actor_names":
 { Args: { "p_tenant_id": string,"p_user_ids"?: (string)[] }; Returns: {
