@@ -81,6 +81,7 @@ select is(
         'update_business_settings', 'save_branch', 'my_branch_scope',  -- FEAT-010, reviewed: settings.manage / branch.manage (business-wide) checked inside; my_branch_scope answers only about auth.uid()
         'create_invitation', 'invitable_roles', 'list_invitations', 'resend_invitation', 'revoke_invitation',  -- FEAT-006, reviewed: user.invite / user.view + delegation checked inside
         'save_staff_profile', 'save_staff_week', 'save_roster_exception', 'delete_roster_exception',  -- FEAT-012, reviewed: staff.manage / roster.manage with branch scope checked inside
+        'create_appointment', 'change_appointment_status',  -- FEAT-014 in security review: booking and state-change RPCs
         'request_leave', 'decide_leave', 'cancel_leave'  -- FEAT-012, reviewed: own profile + leave.request, or leave.approve over every branch of the person; never own leave
       ]::text[]))),
   null::text[],
