@@ -887,11 +887,6 @@
       "size": 591
     },
     {
-      "file": "src/modules/audit/labels.ts",
-      "sha": "1ca3fa4ef8d3342d4e96a6686dc47597dcdff4ad",
-      "size": 7359
-    },
-    {
       "file": "src/components/platform/DemoAccountsManager.tsx",
       "sha": "7ccf2b04ed12d189a1607aa1a80eb2da1930a4d3",
       "size": 5466
@@ -945,6 +940,11 @@
       "file": "src/modules/platform/onboarding-schema.ts",
       "sha": "6aaf872bcde0eb0f1158ce3e4b6b6220345fbe0f",
       "size": 933
+    },
+    {
+      "file": "src/modules/audit/labels.ts",
+      "sha": "265a6972a075f87ca10dfaa6b4618346839a9d29",
+      "size": 7479
     }
   ],
   "paths": [
