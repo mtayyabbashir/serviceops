@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { DemoAccountsManager } from '@/components/platform/DemoAccountsManager';
-import { demoUsersEnabled } from '@/modules/platform/demo-actions';
+import { demoUsersEnabled } from '@/modules/platform/demo-availability';
 import { requirePlatformAdmin } from '@/modules/platform/context';
 
 export const metadata: Metadata = { title: 'Staging test users' };
