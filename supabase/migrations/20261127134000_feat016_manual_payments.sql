@@ -104,6 +104,16 @@ begin
  end if;
  if v_booking.status in ('cancelled','no_show') then raise exception 'booking_not_payable' using errcode='P0001'; end if;
  select * into v_invoice from public.invoices where appointment_id=p_appointment_id for update;
+ -- Check the same idempotency key again after acquiring the invoice lock: a concurrent retry
+ -- might have completed while we were waiting. Both calls then return the original payment.
+ select * into v_payment from public.payment_records
+  where tenant_id=v_booking.tenant_id and idempotency_key=p_idempotency_key;
+ if found then
+   if v_payment.invoice_id<>v_invoice.id or v_payment.amount_paisa<>p_amount_paisa or v_payment.method<>p_method
+   then raise exception 'idempotency_conflict' using errcode='P0001'; end if;
+   return jsonb_build_object('payment_id',v_payment.id,'invoice_id',v_invoice.id,
+     'balance_paisa',v_invoice.total_paisa-v_invoice.paid_paisa);
+ end if;
  if v_invoice.id is null or v_invoice.status='void' then
    raise exception 'invoice_unavailable' using errcode='P0001'; end if;
  if v_invoice.total_paisa-v_invoice.paid_paisa<p_amount_paisa then
