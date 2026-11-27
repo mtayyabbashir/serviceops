@@ -760,6 +760,46 @@
       "file": "src/modules/invitations/acceptance.ts",
       "sha": "cd0014b359c8bfaab64c9e5e0de36e5df2e1afa1",
       "size": 2812
+    },
+    {
+      "file": "src/modules/invitations/actions.ts",
+      "sha": "400134ff4103920f6e43677ada6bdc3c223fda2b",
+      "size": 4864
+    },
+    {
+      "file": "src/modules/invitations/schema.ts",
+      "sha": "e83576afc532d4b06a9952bc2224a4a7e8d6bb60",
+      "size": 2082
+    },
+    {
+      "file": "src/modules/invitations/token.ts",
+      "sha": "99c6e7ac6a953e7c99736d0ab5d81fb345d1f81f",
+      "size": 1364
+    },
+    {
+      "file": "src/modules/invitations/errors.ts",
+      "sha": "58bca5c734437b4e5a53a3a4d625b8fffbd41021",
+      "size": 1878
+    },
+    {
+      "file": "src/modules/platform/actions.ts",
+      "sha": "3830d9342b3e5382bd3044266d4f958c32906082",
+      "size": 2879
+    },
+    {
+      "file": "src/modules/invitations/server.ts",
+      "sha": "403cd0283ee85a253c23efd43930b0662d5ad4bf",
+      "size": 3792
+    },
+    {
+      "file": "src/modules/platform/context.ts",
+      "sha": "642ba61b2de6ea1cc020fc98de1bff60eecf7360",
+      "size": 1951
+    },
+    {
+      "file": "src/modules/platform/directory.ts",
+      "sha": "29bebadbfd69f11ce71a97f0a16b3c90882054a7",
+      "size": 1103
     }
   ],
   "paths": [
