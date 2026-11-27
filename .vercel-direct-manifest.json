@@ -480,6 +480,46 @@
       "file": "src/lib/supabase/database.types.ts",
       "sha": "63fe55c5eaa85a3d4496820382586acfeef2854f",
       "size": 61948
+    },
+    {
+      "file": "src/lib/supabase/server.ts",
+      "sha": "6c9573186ba0d8a27736623d24fa3a811be6ccc8",
+      "size": 1119
+    },
+    {
+      "file": "src/modules/access/actions.ts",
+      "sha": "3c1adffe02ed5b7ef3a3c5d0d2a8e45eb27e48a0",
+      "size": 5314
+    },
+    {
+      "file": "src/modules/access/navigation.ts",
+      "sha": "58b79c83332391bf042416aad66f93250d76b716",
+      "size": 7091
+    },
+    {
+      "file": "src/modules/access/audit.ts",
+      "sha": "9f4e5ab0523163354b0adee349589626a1f1cc2c",
+      "size": 1160
+    },
+    {
+      "file": "src/modules/access/permissions.ts",
+      "sha": "743ea120f79d8719fcf75fc81b8d1255bc14653e",
+      "size": 2012
+    },
+    {
+      "file": "src/modules/access/role-name.ts",
+      "sha": "4cee0683a615e344fcf3468bf4f60eeb209702cf",
+      "size": 607
+    },
+    {
+      "file": "src/modules/access/role-errors.ts",
+      "sha": "2590b12005522d65593d4140287271ea0e644d99",
+      "size": 2063
+    },
+    {
+      "file": "src/modules/audit/actions.ts",
+      "sha": "0a701a6c02f710b5e439056c68ed535978d8e75a",
+      "size": 3865
     }
   ],
   "paths": [
