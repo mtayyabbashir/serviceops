@@ -31,6 +31,7 @@ export function BookingWorkspace({tenant,data,mode}:{tenant:string;data:BookingD
  const [serviceId,setService]=useState('');
  const [staffId,setStaff]=useState('');
  const [customerId,setCustomer]=useState('');
+ const [customerReset,setCustomerReset]=useState(0);
  const [dateTime,setDateTime]=useState('');
  const [source,setSource]=useState<'reception'|'walk_in'|'mobile'>(mode==='quick'?'mobile':'reception');
  const [notes,setNotes]=useState('');
@@ -74,7 +75,7 @@ export function BookingWorkspace({tenant,data,mode}:{tenant:string;data:BookingD
    const result=await bookAppointment({tenant,branchId,customerId,serviceId,staffId,startsAt:at,source,notes});
    if(!result.ok){setError(result.error);toast(result.error,true);return;}
    toast('Booking confirmed and saved');
-   setOpen(mode==='quick');setCustomer('');setService('');setStaff('');setNotes('');setDateTime('');
+   setOpen(mode==='quick');setCustomer('');setCustomerReset(n=>n+1);setService('');setStaff('');setNotes('');setDateTime('');
    router.refresh();
   });
  }
@@ -88,7 +89,7 @@ export function BookingWorkspace({tenant,data,mode}:{tenant:string;data:BookingD
  const form=(
   <form onSubmit={submit} className="booking-live-form" aria-label="Create appointment">
    {error?<div className="form-alert" role="alert" style={{color:'var(--red)',marginBottom:16}}>{error}</div>:null}
-   <CustomerPicker tenant={tenant} canCreate={data.canCreateCustomer} onSelect={c=>setCustomer(c.id)}/>
+   <CustomerPicker key={customerReset} tenant={tenant} canCreate={data.canCreateCustomer} onSelect={c=>setCustomer(c.id)}/>
    <div className="section-gap"/>
    <div className="booking-section-title" style={{fontWeight:700,marginBottom:12}}>Booking details</div>
    <div className="form-grid">
