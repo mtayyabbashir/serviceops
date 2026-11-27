@@ -337,11 +337,6 @@
       "size": 2301
     },
     {
-      "file": "src/components/platform/TenantDirectory.tsx",
-      "sha": "9b89bdba6ba13ace310b0f951848b5ee8f84fafa",
-      "size": 9991
-    },
-    {
       "file": "src/components/profile/ProfileForm.tsx",
       "sha": "312d17b2099b5c0ac0ed192853af0548178de95b",
       "size": 2278
@@ -882,11 +877,6 @@
       "size": 20784
     },
     {
-      "file": "src/lib/supabase/database.types.ts",
-      "sha": "135e51111627756d8dcecb5a718c7542029a9942",
-      "size": 64907
-    },
-    {
       "file": "src/modules/bookings/repository.ts",
       "sha": "dad8607ecb181c5ed5e522c0504207be2f172372",
       "size": 5435
@@ -905,6 +895,31 @@
       "file": "src/modules/audit/labels.ts",
       "sha": "1ca3fa4ef8d3342d4e96a6686dc47597dcdff4ad",
       "size": 7359
+    },
+    {
+      "file": "src/components/platform/DemoAccountsManager.tsx",
+      "sha": "7ccf2b04ed12d189a1607aa1a80eb2da1930a4d3",
+      "size": 5466
+    },
+    {
+      "file": "src/components/platform/OnboardBusinessDialog.tsx",
+      "sha": "aa951a4baa36cf8256781e9a9b876f34b067e8e8",
+      "size": 9437
+    },
+    {
+      "file": "src/app/platform/demo-users/page.tsx",
+      "sha": "01658aa2e0dfc0d61bf10945f79d82b45109f29f",
+      "size": 490
+    },
+    {
+      "file": "src/components/platform/TenantDirectory.tsx",
+      "sha": "4ef5a5f47def14aac0e3c98556b95fe929cc92b4",
+      "size": 10096
+    },
+    {
+      "file": "src/lib/supabase/database.types.ts",
+      "sha": "3a4f443b094652199143498ceb3a5710254c87e9",
+      "size": 65389
     }
   ],
   "paths": [
@@ -955,6 +970,7 @@
     "src/app/not-found.tsx",
     "src/app/page.tsx",
     "src/app/platform/[section]/page.tsx",
+    "src/app/platform/demo-users/page.tsx",
     "src/app/platform/layout.tsx",
     "src/app/platform/page.tsx",
     "src/app/platform/security/page.tsx",
@@ -976,6 +992,8 @@
     "src/components/customers/CustomerLookup.tsx",
     "src/components/customers/CustomerPicker.tsx",
     "src/components/customers/CustomersManager.tsx",
+    "src/components/platform/DemoAccountsManager.tsx",
+    "src/components/platform/OnboardBusinessDialog.tsx",
     "src/components/platform/TenantDirectory.tsx",
     "src/components/profile/ChangePasswordForm.tsx",
     "src/components/profile/ProfileForm.tsx",
