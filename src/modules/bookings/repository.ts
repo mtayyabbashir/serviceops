@@ -1,6 +1,5 @@
 import 'server-only';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getTenantSettings } from '@/modules/settings/repository';
 import { listServices } from '@/modules/catalog/repository';
 import type { Workspace } from '@/modules/tenancy/context';
 
