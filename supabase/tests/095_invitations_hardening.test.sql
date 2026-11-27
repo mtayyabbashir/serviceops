@@ -140,7 +140,7 @@ select ok(not exists (select 1 from private.email_payloads p join public.email_m
                        where m.related_id = pg_temp.id('ba')), 'MN-3: its token payload is deleted');
 
 -- MN-2: the authenticated API has no origin or TTL parameter -------------------------------------------------------
-select is((select array_agg(p.oid::regprocedure::text order by 1) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+select is((select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname in ('create_invitation', 'resend_invitation', 'revoke_invitation')),
   array['create_invitation(uuid,text,text,text,uuid,uuid,text)', 'resend_invitation(uuid)', 'revoke_invitation(uuid)'],
   'MN-2: create/resend/revoke take no origin or TTL from the caller');

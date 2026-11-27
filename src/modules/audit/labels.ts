@@ -11,6 +11,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'settings', label: 'Settings', prefixes: ['settings.', 'tenant.', 'branch.'] },
   { id: 'catalog', label: 'Services & resources', prefixes: ['service.', 'resource.'] },
   { id: 'email', label: 'Email delivery', prefixes: ['email.'] },
+  { id: 'workforce', label: 'Staff, rosters & leave', prefixes: ['staff.', 'roster.', 'leave.'] },
   { id: 'platform', label: 'Platform', prefixes: ['platform.', 'system.'] },
   { id: 'audit', label: 'Audit log', prefixes: ['audit.'] },
 ] as const;
@@ -79,6 +80,17 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'branch.updated': 'Updated a branch',
   'branch.suspended': 'Suspended a branch',
   'branch.reactivated': 'Reactivated a branch',
+  // Staff, rosters & leave (FEAT-012)
+  'staff.profile.created': 'Created a staff profile',
+  'staff.profile.updated': 'Updated a staff profile',
+  'roster.hours.updated': 'Changed regular weekly hours',
+  'roster.exception.created': 'Published a date-specific roster',
+  'roster.exception.updated': 'Changed a date-specific roster',
+  'roster.exception.deleted': 'Removed a date-specific roster',
+  'leave.requested': 'Requested leave',
+  'leave.approved': 'Approved leave',
+  'leave.rejected': 'Rejected leave',
+  'leave.cancelled': 'Cancelled leave',
   // Platform (FEAT-002, FEAT-008)
   'system.seeded': 'Local data seeded',
   'platform.admin.bootstrapped': 'Platform administrator set up',

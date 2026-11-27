@@ -54,6 +54,9 @@ export default async function globalSetup() {
       `update public.tenants set settings = '{"default_opens_at":"09:00","default_closes_at":"20:00","slot_minutes":30,"cancel_hours":12,"lead_hours":1,"deposit_percent":20,"require_deposit":false,"allow_online":true,"send_reminders":true,"notifications":true,"default_daily_capacity":10,"max_extra_patients":5,"allow_extended_shifts":true}'
         where slug = 'elmwood-dental'`,
     );
+    // FEAT-012 tests: leave requests and date rosters they created (reason/note start with "E2E ").
+    await client.query("delete from public.leave_requests where reason like 'E2E %'");
+    await client.query("delete from public.roster_exceptions where note like 'E2E %'");
     await client.query(
       "update auth.users set encrypted_password = extensions.crypt('ServiceOps-local-1', extensions.gen_salt('bf')) where email like 'password.%@elmwood.test' or email like 'mfa.%@elmwood.test'",
     );
