@@ -46,4 +46,125 @@ export default async function OverviewPage({ params }: { params: Promise<{ tenan
           .lt('starts_at', end.toISOString());
         if (error) throw new Error('Could not load appointment statistics');
         return {
-          label...[truncated]
+          label: can('appointment.view') ? 'Upcoming appointments' : 'My upcoming appointments',
+          value: count ?? 0,
+          icon: 'calendar',
+          detail: 'Next 7 days · active bookings',
+          theme: 'blue',
+        };
+      })(),
+    );
+  }
+
+  if (can('customer.view')) {
+    counts.push(
+      (async () => {
+        const { count, error } = await supabase
+          .from('customers')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq('status', 'active');
+        if (error) throw new Error('Could not load customer statistics');
+        return { label: 'Active customers', value: count ?? 0, icon: 'users', detail: 'Customer directory' };
+      })(),
+    );
+  }
+
+  if (can('service.manage') || can('appointment.view')) {
+    counts.push(
+      (async () => {
+        const { count, error } = await supabase
+          .from('services')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq('status', 'active');
+        if (error) throw new Error('Could not load service statistics');
+        return {
+          label: 'Active services',
+          value: count ?? 0,
+          icon: 'layers',
+          detail: 'Available in the service catalog',
+          theme: 'gold',
+        };
+      })(),
+    );
+  }
+
+  if (can('staff.view')) {
+    counts.push(
+      (async () => {
+        const { count, error } = await supabase
+          .from('staff_profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq('status', 'active');
+        if (error) throw new Error('Could not load team statistics');
+        return {
+          label: 'Active staff',
+          value: count ?? 0,
+          icon: 'user',
+          detail: 'Employees and service providers',
+          theme: 'purple',
+        };
+      })(),
+    );
+  }
+
+  const metrics = await Promise.all(counts);
+  const base = `/app/${tenant}`;
+  const actions: { label: string; href: string }[] = [];
+
+  if (can('appointment.create')) actions.push({ label: 'Create booking', href: `${base}/quick-book` });
+  if (canViewAppointments) actions.push({ label: 'View appointments', href: `${base}/appointments` });
+  if (can('frontdesk.view')) actions.push({ label: 'Open front desk', href: `${base}/frontdesk` });
+  if (can('customer.view')) actions.push({ label: 'Manage customers', href: `${base}/customers` });
+  if (can('roster.manage') || can('leave.request') || can('staff.view'))
+    actions.push({ label: 'Rosters & leave', href: `${base}/roster` });
+  if (can('service.manage')) actions.push({ label: 'Manage services', href: `${base}/services` });
+  if (can('user.view') || can('user.invite'))
+    actions.push({ label: 'Team & permissions', href: `${base}/staff` });
+  if (can('settings.manage')) actions.push({ label: 'Business settings', href: `${base}/settings` });
+
+  return (
+    <>
+      <PageHead
+        title="Business overview"
+        subtitle={`${workspace.tenant.name} · ${workspace.user.roleLabel} · Live business data`}
+      />
+      {metrics.length ? (
+        <div className="grid four" aria-label="Business statistics">
+          {metrics.map((metric) => (
+            <Stat
+              key={metric.label}
+              label={metric.label}
+              value={metric.value}
+              icon={metric.icon}
+              detail={metric.detail}
+              theme={metric.theme}
+            />
+          ))}
+        </div>
+      ) : (
+        <Card title="Your workspace" subtitle="Your access is limited to your assigned tasks">
+          <EmptyState
+            title="Ready to get started"
+            description="Use the actions below to open the tools available for your role."
+          />
+        </Card>
+      )}
+      <div className="section-gap" />
+      <Card title="Quick actions" subtitle="Only tools available to your assigned role are shown here">
+        <div className="grid three">
+          {actions.map((action) => (
+            <Link key={action.href} className="btn" href={action.href}>
+              {action.label}
+            </Link>
+          ))}
+          <Link className="btn" href={`${base}/profile`}>
+            My profile &amp; security
+          </Link>
+        </div>
+      </Card>
+    </>
+  );
+}
