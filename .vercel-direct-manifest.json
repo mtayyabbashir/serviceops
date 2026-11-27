@@ -600,6 +600,46 @@
       "file": "src/modules/customers/csv.ts",
       "sha": "e1c468026143db613489545f6371f4770f096259",
       "size": 3006
+    },
+    {
+      "file": "src/modules/customers/errors.ts",
+      "sha": "21b33cfdfd9c811a8054bac6a07188335eea7c3b",
+      "size": 1997
+    },
+    {
+      "file": "src/modules/customers/phone.ts",
+      "sha": "7ec9d2bf660788cfb4a0e07480bb02aa4d284075",
+      "size": 3395
+    },
+    {
+      "file": "src/modules/customers/repository.ts",
+      "sha": "7a85e5f93679cbf517df3b61aff54b78a791fcca",
+      "size": 10673
+    },
+    {
+      "file": "src/modules/customers/schema.ts",
+      "sha": "ba63c81e50bb2852c2e63f7a251f5c528a42458e",
+      "size": 4603
+    },
+    {
+      "file": "src/modules/customers/types.ts",
+      "sha": "129ec252f01c79ebfadda8d1337838b23163b5c8",
+      "size": 2271
+    },
+    {
+      "file": "src/modules/email/provider-factory.ts",
+      "sha": "a8510fcc1f8b3ab23d48e018a66cec280aa8eed3",
+      "size": 972
+    },
+    {
+      "file": "src/modules/email/providers/console.ts",
+      "sha": "82165416ea1502133ed000b89b3f0b4a1becbbd5",
+      "size": 1264
+    },
+    {
+      "file": "src/modules/email/providers/fake.ts",
+      "sha": "0986d3c9eb32fa0ad8c2c0033102f737ca22808d",
+      "size": 1012
     }
   ],
   "paths": [
