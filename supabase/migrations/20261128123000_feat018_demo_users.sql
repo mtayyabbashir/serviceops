@@ -48,9 +48,18 @@ begin
   if (select count(*) from public.memberships m join auth.users u on u.id=m.user_id
       where m.tenant_id=v_tenant.id and u.raw_app_meta_data->>'is_demo'='true') >= 20 then
     raise exception 'demo_limit' using errcode='P0001'; end if;
-  if exists(select 1 from public.memberships m
-            where m.user_id=v_user.id and m.tenant_id=v_tenant.id) then
-    raise exception 'already_member' using errcode='P0001'; end if;
+  select id into v_member from public.memberships m
+    where m.user_id=v_user.id and m.tenant_id=v_tenant.id;
+  if v_member is not null then
+    if exists (select 1 from public.membership_roles mr
+               where mr.membership_id=v_member and mr.role_id=v_role.id
+                 and mr.branch_id is not distinct from v_branch.id)
+       and exists(select 1 from public.memberships m
+                  where m.id=v_member and m.status='active') then
+      return v_member; -- idempotent; permits rotating only this synthetic account's password
+    end if;
+    raise exception 'already_member' using errcode='P0001';
+  end if;
   insert into public.memberships (tenant_id,user_id,status,activated_at)
      values (v_tenant.id,v_user.id,'active',now()) returning id into v_member;
   insert into public.membership_roles(tenant_id,membership_id,role_id,branch_id,assigned_by)
