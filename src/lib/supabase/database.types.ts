@@ -186,7 +186,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"invitations": {
+                },"invoices": {
+ Row: { id:string,tenant_id:string,appointment_id:string,branch_id:string,customer_id:string,
+ total_paisa:number,paid_paisa:number,status:string,version:number,created_at:string,updated_at:string },
+ Insert: { id?:string,tenant_id:string,appointment_id:string,branch_id:string,customer_id:string,
+ total_paisa:number,paid_paisa?:number,status?:string,version?:number,created_at?:string,updated_at?:string },
+ Update: {id?:string,tenant_id?:string,appointment_id?:string,branch_id?:string,customer_id?:string,
+ total_paisa?:number,paid_paisa?:number,status?:string,version?:number,created_at?:string,updated_at?:string},
+ Relationships: [
+ {foreignKeyName:"invoices_booking_fk",columns:["tenant_id","appointment_id"],isOneToOne:false,referencedRelation:"appointments",referencedColumns:["tenant_id","id"]},
+ {foreignKeyName:"invoices_customer_fk",columns:["tenant_id","customer_id"],isOneToOne:false,referencedRelation:"customers",referencedColumns:["tenant_id","id"]},
+ {foreignKeyName:"invoices_branch_fk",columns:["tenant_id","branch_id"],isOneToOne:false,referencedRelation:"branches",referencedColumns:["tenant_id","id"]}
+ ]
+},
+"invitations": {
                   Row: {
                     "accepted_at": string | null,"accepted_by": string | null,"branch_id": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"first_name": string | null,"id": string,"invited_by": string | null,"last_name": string | null,"last_sent_at": string,"last_sent_by": string | null,"membership_id": string | null,"personal_message": string | null,"revoked_at": string | null,"revoked_by": string | null,"role_id": string,"send_count": number,"status": string,"tenant_id": string,"token_hash": string,"updated_at": string
                   }
@@ -302,7 +315,17 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"permissions": {
+                },"payment_records": {
+ Row:{id:string,tenant_id:string,invoice_id:string,amount_paisa:number,method:string,reference:string|null,
+ idempotency_key:string,recorded_by:string,created_at:string},
+ Insert:{id?:string,tenant_id:string,invoice_id:string,amount_paisa:number,method:string,reference?:string|null,
+ idempotency_key:string,recorded_by:string,created_at?:string},
+ Update:{id?:string,tenant_id?:string,invoice_id?:string,amount_paisa?:number,method?:string,reference?:string|null,
+ idempotency_key?:string,recorded_by?:string,created_at?:string},
+ Relationships:[{foreignKeyName:"payment_records_invoice_fk",columns:["tenant_id","invoice_id"],isOneToOne:false,
+ referencedRelation:"invoices",referencedColumns:["tenant_id","id"]}]
+},
+"permissions": {
                   Row: {
                     "code": string,"description": string,"is_high_privilege": boolean,"module": string,"scope_kind": string
                   }
@@ -660,30 +683,6 @@ isOneToOne: false
 "anonymise_customer":
 { Args: { "p_customer_id": string,"p_expected_version": number }; Returns: Json
                            },
-"create_customer":
-{ Args: { "p_confirm_shared_phone"?: boolean,"p_email"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_notes"?: string,"p_phone": string,"p_preferred_branch_id"?: string,"p_segment"?: string,"p_tags"?: (string)[],"p_tenant_id": string }; Returns: Json
-                           },
-"export_customers":
-{ Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
-                           },
-"search_customers":
-{ Args: { "p_query": string,"p_tenant_id": string }; Returns: { "full_name": string,"id": string,"phone_masked": string }[]
-                           },
-"set_customer_status":
-{ Args: { "p_customer_id": string,"p_expected_version": number,"p_status": string }; Returns: Json
-                           },
-"update_customer":
-{ Args: { "p_confirm_shared_phone"?: boolean,"p_customer_id": string,"p_email": string,"p_expected_version": number,"p_full_name": string,"p_marketing_opt_in": boolean,"p_notes": string,"p_phone": string,"p_preferred_branch_id": string,"p_segment": string,"p_tags": (string)[] }; Returns: Json
-                           },
-"change_appointment_status": {
-  Args: { p_id: string, p_status: string, p_version: number },
-  Returns: Database["public"]["Tables"]["appointments"]["Row"]
-},
-"create_appointment": {
-  Args: { p_tenant_id: string, p_branch_id: string, p_customer_id: string, p_service_id: string,
-    p_staff_id: string, p_starts_at: string, p_source?: string, p_notes?: string },
-  Returns: string
-},
 "audit_actor_names":
 { Args: { "p_tenant_id": string,"p_user_ids"?: (string)[] }; Returns: {
               "display_name": string,"user_id": string
@@ -723,8 +722,18 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"change_appointment_status": {
+ Args: { p_id:string,p_status:string,p_version:number }, Returns: Database["public"]["Tables"]["appointments"]["Row"]
+},
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"create_appointment": {
+ Args: {p_tenant_id:string,p_branch_id:string,p_customer_id:string,p_service_id:string,
+ p_staff_id:string,p_starts_at:string,p_source?:string,p_notes?:string},Returns:string
+},
+"create_customer":
+{ Args: { "p_confirm_shared_phone"?: boolean,"p_email"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_notes"?: string,"p_phone": string,"p_preferred_branch_id"?: string,"p_segment"?: string,"p_tags"?: (string)[],"p_tenant_id": string }; Returns: Json
                            },
 "create_invitation":
 { Args: { "p_branch_id": string,"p_email": string,"p_first_name": string,"p_last_name": string,"p_message": string,"p_role_id": string,"p_tenant_id": string }; Returns: {
@@ -794,6 +803,9 @@ isOneToOne: false
                            },
 "export_audit_events":
 { Args: { "p_action_prefixes"?: (string)[],"p_actor_type"?: string,"p_actor_user_id"?: string,"p_from"?: string,"p_outcome"?: string,"p_query"?: string,"p_query_actions"?: (string)[],"p_tenant_id": string,"p_to"?: string }; Returns: Json
+                           },
+"export_customers":
+{ Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
                            },
 "invitable_roles":
 { Args: { "p_tenant_id": string }; Returns: {
@@ -888,6 +900,10 @@ isOneToOne: false
 "remove_service":
 { Args: { "p_expected_version": number,"p_service_id": string }; Returns: string
                            },
+"record_appointment_payment": {
+ Args: {p_appointment_id:string,p_amount_paisa:number,p_method:string,p_idempotency_key:string,p_reference?:string},
+ Returns: Json
+},
 "request_leave":
 { Args: { "p_ends_on": string,"p_leave_type": string,"p_reason": string,"p_staff_id": string,"p_starts_on": string }; Returns: {
               "cancelled_at": string | null,
@@ -1043,6 +1059,11 @@ isOneToOne: false
 "save_staff_week":
 { Args: { "p_branch_id": string,"p_days": Json,"p_staff_id": string }; Returns: number
                            },
+"search_customers":
+{ Args: { "p_query": string,"p_tenant_id": string }; Returns: {
+              "full_name": string,"id": string,"phone_masked": string
+            }[]
+                           },
 "set_custom_role_status":
 { Args: { "p_expected_version": number,"p_role_id": string,"p_status": string }; Returns: {
               "created_at": string,
@@ -1063,8 +1084,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_customer_status":
+{ Args: { "p_customer_id": string,"p_expected_version": number,"p_status": string }; Returns: Json
+                           },
 "update_business_settings":
 { Args: { "p_address": string,"p_contact_email": string,"p_contact_phone": string,"p_expected_version": number,"p_name": string,"p_settings": Json,"p_tenant_id": string }; Returns: number
+                           },
+"update_customer":
+{ Args: { "p_confirm_shared_phone"?: boolean,"p_customer_id": string,"p_email": string,"p_expected_version": number,"p_full_name": string,"p_marketing_opt_in": boolean,"p_notes": string,"p_phone": string,"p_preferred_branch_id": string,"p_segment": string,"p_tags": (string)[] }; Returns: Json
                            }
           }
           Enums: {
