@@ -800,6 +800,46 @@
       "file": "src/modules/platform/directory.ts",
       "sha": "29bebadbfd69f11ce71a97f0a16b3c90882054a7",
       "size": 1103
+    },
+    {
+      "file": "src/modules/platform/labels.ts",
+      "sha": "32456b6023b6d8fe372994da16060855d2ccf77d",
+      "size": 309
+    },
+    {
+      "file": "src/modules/profile/actions.ts",
+      "sha": "1518157d46f9f7f39e35d3fe90cebfd3532ebaa0",
+      "size": 4513
+    },
+    {
+      "file": "src/modules/platform/navigation.ts",
+      "sha": "18363a65dccdadf616fccb36a982c4ab3736c8b9",
+      "size": 1697
+    },
+    {
+      "file": "src/modules/settings/actions.ts",
+      "sha": "b005745d6c2a4335243b531aebb8d57b7b2442ac",
+      "size": 5271
+    },
+    {
+      "file": "src/modules/platform/errors.ts",
+      "sha": "41e0c7462ee8fff8a37858f1810b018322594060",
+      "size": 1302
+    },
+    {
+      "file": "src/modules/settings/errors.ts",
+      "sha": "f0527f23a8780d4d6f5a385b153cb81e10adf9d8",
+      "size": 2090
+    },
+    {
+      "file": "src/modules/settings/repository.ts",
+      "sha": "915da433cde55bedb0d1456bfe4daa6f25fbc9d0",
+      "size": 5212
+    },
+    {
+      "file": "src/modules/settings/schema.ts",
+      "sha": "5e57fdba3acd01679481c19212ca2857fdfd5317",
+      "size": 7499
     }
   ],
   "paths": [
