@@ -251,6 +251,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invoices": {
+                  Row: {
+                    "appointment_id": string,"branch_id": string,"created_at": string,"customer_id": string,"id": string,"paid_paisa": number,"status": string,"tenant_id": string,"total_paisa": number,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"branch_id": string,"created_at"?: string,"customer_id": string,"id"?: string,"paid_paisa"?: number,"status"?: string,"tenant_id": string,"total_paisa": number,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "appointment_id"?: string,"branch_id"?: string,"created_at"?: string,"customer_id"?: string,"id"?: string,"paid_paisa"?: number,"status"?: string,"tenant_id"?: string,"total_paisa"?: number,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_booking_fk"
+      columns: ["tenant_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "invoices_branch_fk"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "invoices_customer_fk"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"leave_requests": {
                   Row: {
                     "cancelled_at": string | null,"cancelled_by": string | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"ends_on": string,"id": string,"leave_type": string,"reason": string,"requested_by": string | null,"staff_id": string,"starts_on": string,"status": string,"tenant_id": string,"updated_at": string,"version": number
@@ -327,6 +359,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "tenants"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"payment_records": {
+                  Row: {
+                    "amount_paisa": number,"created_at": string,"id": string,"idempotency_key": string,"invoice_id": string,"method": string,"recorded_by": string,"reference": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"created_at"?: string,"id"?: string,"idempotency_key": string,"invoice_id": string,"method": string,"recorded_by": string,"reference"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"created_at"?: string,"id"?: string,"idempotency_key"?: string,"invoice_id"?: string,"method"?: string,"recorded_by"?: string,"reference"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_records_invoice_fk"
+      columns: ["tenant_id","invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["tenant_id","id"]
     }
                   ]
                 },"permissions": {
@@ -917,6 +969,9 @@ isOneToOne: false
                            },
 "rate_limit_reset":
 { Args: { "p_key": string }; Returns: undefined
+                           },
+"record_appointment_payment":
+{ Args: { "p_amount_paisa": number,"p_appointment_id": string,"p_idempotency_key": string,"p_method": string,"p_reference"?: string }; Returns: Json
                            },
 "record_audit_event":
 { Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number

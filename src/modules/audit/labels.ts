@@ -12,6 +12,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'catalog', label: 'Services & resources', prefixes: ['service.', 'resource.'] },
   { id: 'customers', label: 'Customers', prefixes: ['customer.'] },
   { id: 'appointments', label: 'Appointments & front desk', prefixes: ['appointment.'] },
+  { id: 'payments', label: 'Payments', prefixes: ['payment.'] },
   { id: 'email', label: 'Email delivery', prefixes: ['email.'] },
   { id: 'workforce', label: 'Staff, rosters & leave', prefixes: ['staff.', 'roster.', 'leave.'] },
   { id: 'platform', label: 'Platform', prefixes: ['platform.', 'system.'] },
@@ -88,9 +89,10 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'customer.restored': 'Restored a customer',
   'customer.anonymised': 'Erased a customer’s personal data',
   'customer.exported': 'Exported customers',
-  // Booking & front desk (FEAT-014)
+  // Appointment and payment events (FEAT-014, FEAT-016)
   'appointment.created': 'Created an appointment',
   'appointment.status_changed': 'Changed appointment status',
+  'payment.recorded': 'Recorded an appointment payment',
   // Business settings & branches (FEAT-010)
   'settings.updated': 'Updated business settings',
   'branch.created': 'Added a branch',
