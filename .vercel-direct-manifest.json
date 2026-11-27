@@ -200,6 +200,46 @@
       "file": "src/app/app/[tenant]/staff/page.tsx",
       "sha": "f9800f122dc68a7d2145f49267e0c5b0f48ca7c7",
       "size": 6951
+    },
+    {
+      "file": "src/app/app/page.tsx",
+      "sha": "c851060d7b6322df6ecdcc4b95e03cd58d6fc212",
+      "size": 1046
+    },
+    {
+      "file": "src/app/dev/ui/GalleryClient.tsx",
+      "sha": "5ea781b651d52330cafff2a115e9e457c9dbf63c",
+      "size": 3809
+    },
+    {
+      "file": "src/app/dev/ui/page.tsx",
+      "sha": "54a15936ae7e1d3acec999cfa549af4a3335e1c6",
+      "size": 398
+    },
+    {
+      "file": "src/app/layout.tsx",
+      "sha": "4ba7243ec6a093742f008aa3fbd007c6dc04d579",
+      "size": 1022
+    },
+    {
+      "file": "src/app/not-found.tsx",
+      "sha": "0906232e56d1616fa09bcbdbc19d7c6402094a91",
+      "size": 653
+    },
+    {
+      "file": "src/app/page.tsx",
+      "sha": "6608e45d17578498f4c4a029a71232c82341f000",
+      "size": 100
+    },
+    {
+      "file": "src/app/platform/[section]/page.tsx",
+      "sha": "ab4b3fefd9fe60c6d0c077b5b6a8102bb7109599",
+      "size": 1423
+    },
+    {
+      "file": "src/app/platform/layout.tsx",
+      "sha": "b1c8c7675d6cc3d0739eea46fed57a0f842b3317",
+      "size": 1340
     }
   ],
   "paths": [
