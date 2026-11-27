@@ -6,6 +6,7 @@ role-based accounts once an administrator has enrolled TOTP. It uses Supabase Au
 system role through a verified AAL2 Supabase RPC.
 
 The action requires BOTH explicit feature flags:
+
 - Vercel server-only env: `ALLOW_STAGING_DEMO_USERS=true`
 - Supabase private setting: `demo_provisioning_enabled=true`
 
