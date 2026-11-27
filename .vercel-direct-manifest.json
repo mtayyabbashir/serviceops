@@ -400,6 +400,46 @@
       "file": "src/components/team/InviteMemberDialog.tsx",
       "sha": "681fd4e00ee34e4c1555aed5d149097e9c9eef8a",
       "size": 6967
+    },
+    {
+      "file": "src/components/team/MembersCard.tsx",
+      "sha": "9831a981f1a56af6c3d904255f706b5850d59492",
+      "size": 1996
+    },
+    {
+      "file": "src/components/ui/Field.tsx",
+      "sha": "6b71968df2ed12795077dd7734f15e6a4c16837a",
+      "size": 2604
+    },
+    {
+      "file": "src/components/ui/Icon.tsx",
+      "sha": "721bdfa511234efdcdf1790a795af2b83e4b6d41",
+      "size": 603
+    },
+    {
+      "file": "src/components/ui/Modal.tsx",
+      "sha": "60646e93644307b627b5dabb23cfef3eb4da8874",
+      "size": 2860
+    },
+    {
+      "file": "src/components/ui/Toast.tsx",
+      "sha": "ef38b145d841a20815b6b2aae05a47a195eb94e6",
+      "size": 1622
+    },
+    {
+      "file": "src/components/ui/icon-paths.ts",
+      "sha": "3308fdf757c49e564ac06715f968080c47034873",
+      "size": 5296
+    },
+    {
+      "file": "src/components/ui/primitives.tsx",
+      "sha": "e0e689c1dedbad3e056737dbf0ae31e4c36ce012",
+      "size": 4081
+    },
+    {
+      "file": "src/lib/env/email.ts",
+      "sha": "b460a5f72332ac726e842598b8c752ee3f8165f4",
+      "size": 2891
     }
   ],
   "paths": [
