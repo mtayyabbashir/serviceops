@@ -2,6 +2,7 @@
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Field } from '@/components/ui/Field';
+import { OnboardBusinessDialog } from './OnboardBusinessDialog';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { Badge, Button, DataTable, PageHead, Stat } from '@/components/ui/primitives';
@@ -98,7 +99,8 @@ export function TenantDirectory({ rows }: { rows: TenantRow[] }) {
       <PageHead
         eyebrow="SAAS ADMIN CONSOLE"
         title="Business directory"
-        subtitle="Administer every customer business on the platform. Onboarding arrives with invitations."
+        subtitle="Create businesses, invite their owners and manage subscriptions across the platform."
+        actions={<OnboardBusinessDialog />}
       />
       <div className="grid three">
         <Stat
