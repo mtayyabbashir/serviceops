@@ -840,6 +840,46 @@
       "file": "src/modules/settings/schema.ts",
       "sha": "5e57fdba3acd01679481c19212ca2857fdfd5317",
       "size": 7499
+    },
+    {
+      "file": "src/modules/staff/actions.ts",
+      "sha": "ce97bbc9526840561b643d2cdf7647c7433ab666",
+      "size": 5863
+    },
+    {
+      "file": "src/modules/staff/errors.ts",
+      "sha": "18130cd96788c4a315d39374626f679523071b81",
+      "size": 3062
+    },
+    {
+      "file": "src/modules/staff/repository.ts",
+      "sha": "db128215b5ae37c72a6278d06cd6c80a8f1b3b83",
+      "size": 7682
+    },
+    {
+      "file": "src/modules/staff/availability.ts",
+      "sha": "cb689ae694969b802ee7e298e5706e301d5cf20b",
+      "size": 9534
+    },
+    {
+      "file": "src/modules/staff/schema.ts",
+      "sha": "49e3180ef27fc69af128fd76b36c88be70497a8e",
+      "size": 4628
+    },
+    {
+      "file": "src/proxy.ts",
+      "sha": "7efd06142322769ab5288c58490c109872852d69",
+      "size": 4463
+    },
+    {
+      "file": "src/modules/tenancy/context.ts",
+      "sha": "0945d455fd9bee4beb9fe427274c991d7bec76ad",
+      "size": 6029
+    },
+    {
+      "file": "src/styles/app.css",
+      "sha": "ed10eb7317ce2a66bb3d332648f0285cf414272b",
+      "size": 4780
     }
   ],
   "paths": [
