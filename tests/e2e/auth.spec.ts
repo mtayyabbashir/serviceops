@@ -29,6 +29,7 @@ test.describe('FEAT-003 authentication', () => {
 
   test('AC-003-05: the owner sees the real business, name, role and full menu', async ({ page }) => {
     await openWorkspace(page, PERSONA.owner);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Business overview');
     await expect(page.locator('.workspace-name')).toHaveText('Elmwood Dental Studio');
     await expect(page.locator('.nameblock strong')).toHaveText('Hassan Malik');
     await expect(page.locator('.nameblock .small')).toHaveText('Business Admin');
