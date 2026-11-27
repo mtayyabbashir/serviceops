@@ -917,11 +917,6 @@
       "size": 319
     },
     {
-      "file": "src/lib/supabase/database.types.ts",
-      "sha": "13a1a57e540e19813803ec710eaa70493c1dc4af",
-      "size": 71752
-    },
-    {
       "file": "src/modules/platform/demo-roster.ts",
       "sha": "4fe2152d9f5f3d868584230fc37ac3ac6cfa51fa",
       "size": 1949
@@ -945,6 +940,11 @@
       "file": "src/modules/audit/labels.ts",
       "sha": "265a6972a075f87ca10dfaa6b4618346839a9d29",
       "size": 7479
+    },
+    {
+      "file": "src/lib/supabase/database.types.ts",
+      "sha": "3a4f443b094652199143498ceb3a5710254c87e9",
+      "size": 65389
     }
   ],
   "paths": [
