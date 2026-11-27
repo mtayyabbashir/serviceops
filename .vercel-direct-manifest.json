@@ -680,6 +680,46 @@
       "file": "src/modules/email/signatures.ts",
       "sha": "a5767a2cd14465be0f1ca62ba2e50bd1869d4cc7",
       "size": 2749
+    },
+    {
+      "file": "src/modules/email/types.ts",
+      "sha": "f88eb1565cb8aad071b669e61bfc112cc9ef0d32",
+      "size": 2066
+    },
+    {
+      "file": "src/modules/email/templates.ts",
+      "sha": "621a579c04ab71916216828aee1bc42656ac927f",
+      "size": 10287
+    },
+    {
+      "file": "src/modules/email/webhook.ts",
+      "sha": "6f688b526f09fd74196b8408998e61233ce7f5fc",
+      "size": 1711
+    },
+    {
+      "file": "src/modules/identity/actions.ts",
+      "sha": "015bc39355b07b9c0213670857b2da6fe891d08d",
+      "size": 3142
+    },
+    {
+      "file": "src/modules/identity/hash.ts",
+      "sha": "198cb445a01034caf7ed3abdb916f0fea2b6668e",
+      "size": 892
+    },
+    {
+      "file": "src/modules/identity/mfa-actions.ts",
+      "sha": "cd578442088e112da113ab332de2e498af8e38a0",
+      "size": 5659
+    },
+    {
+      "file": "src/modules/identity/mfa-policy.ts",
+      "sha": "524edd4e058ed8366dd7ee8b97c82417acdaacff",
+      "size": 998
+    },
+    {
+      "file": "src/modules/identity/password.ts",
+      "sha": "3991c43e80cfaa7066337c2337c4e2ffefd1b682",
+      "size": 1081
     }
   ],
   "paths": [
