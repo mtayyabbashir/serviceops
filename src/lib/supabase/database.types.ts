@@ -24,9 +24,9 @@ export type Database = {
         },"public": {
           Tables: {
             "appointment_resources": {
-  Row: { appointment_id: string, resource_id: string, tenant_id: string },
+  Row: { appointment_id: string, resource_id: string, tenant_id: string, units: number, units?: number },
   Insert: { appointment_id: string, resource_id: string, tenant_id: string },
-  Update: { appointment_id?: string, resource_id?: string, tenant_id?: string },
+  Update: { appointment_id?: string, resource_id?: string, tenant_id?: string, units?: number },
   Relationships: [
     { foreignKeyName: "appointment_resources_tenant_id_appointment_id_fkey",
       columns: ["tenant_id","appointment_id"], isOneToOne: false,
