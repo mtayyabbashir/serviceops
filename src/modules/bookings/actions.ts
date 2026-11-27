@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getWorkspace } from '@/modules/tenancy/context';
+import { requireWorkspace } from '@/modules/tenancy/context';
 import { bookingInput, statusInput } from './schema';
 
 export type BookingResult = {ok:true;id?:string} | {ok:false;error:string};
@@ -26,7 +26,7 @@ async function context(tenant:string, permission:string) {
   const supabase = await createSupabaseServerClient();
   const {data:{user}} = await supabase.auth.getUser();
   if(!user) return {error:'Please sign in again.'} as const;
-  const workspace = await getWorkspace(tenant);
+  const workspace = await requireWorkspace(tenant, `/app/${tenant}/quick-book`);
   if(!workspace || !workspace.permissions.has(permission as 'appointment.create')) return {error:'You do not have access.'} as const;
   return {supabase,workspace} as const;
 }
