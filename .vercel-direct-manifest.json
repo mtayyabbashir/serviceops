@@ -240,6 +240,46 @@
       "file": "src/app/platform/layout.tsx",
       "sha": "b1c8c7675d6cc3d0739eea46fed57a0f842b3317",
       "size": 1340
+    },
+    {
+      "file": "src/app/platform/page.tsx",
+      "sha": "a8e94c95443d06e945bea3cbcb068ff8a1a83d6b",
+      "size": 7538
+    },
+    {
+      "file": "src/app/platform/security/page.tsx",
+      "sha": "a99a6ba667f56ffdf01bce5c48dcb635be490309",
+      "size": 1519
+    },
+    {
+      "file": "src/app/platform/tenants/page.tsx",
+      "sha": "95be08b0c9bb8b861500ceee183083213b38e290",
+      "size": 531
+    },
+    {
+      "file": "src/components/auth/AcceptInvitationForm.tsx",
+      "sha": "f35d5483f327ea429b3fe4052b444869a75b5f55",
+      "size": 1372
+    },
+    {
+      "file": "src/components/auth/AuthShell.tsx",
+      "sha": "0443f598a3c4ccc233fa7efc4e485c53c4dee39e",
+      "size": 1223
+    },
+    {
+      "file": "src/components/auth/ForgotPasswordForm.tsx",
+      "sha": "d8d96d047d3ff601f895917d5ef0dfe699e0f18c",
+      "size": 3265
+    },
+    {
+      "file": "src/components/audit/AuditLog.tsx",
+      "sha": "ff560463ef62defa6908ee5bf1154ecf7086a532",
+      "size": 10284
+    },
+    {
+      "file": "src/components/auth/LoginForm.tsx",
+      "sha": "67054a7ae8a7d6c62343cf468b500dd1ddb05e57",
+      "size": 2698
     }
   ],
   "paths": [
