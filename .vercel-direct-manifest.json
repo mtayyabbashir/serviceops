@@ -40,6 +40,46 @@
       "file": ".npmrc",
       "sha": "cd0a15ccb3e6afad5e5e2a2d96e9ccf93e9c2487",
       "size": 35
+    },
+    {
+      "file": "src/app/(auth)/auth/error/page.tsx",
+      "sha": "8f0ca79f0a335e41304297aef31e63d4282532e2",
+      "size": 434
+    },
+    {
+      "file": "src/app/(auth)/forgot-password/page.tsx",
+      "sha": "6f4eb3fbdbe5f5e2d98341bb3974b336bb345ffb",
+      "size": 517
+    },
+    {
+      "file": "src/app/(auth)/invite/[token]/page.tsx",
+      "sha": "bd25551f1d8c345c500661b9321d3a816a415ee8",
+      "size": 5472
+    },
+    {
+      "file": "src/app/(auth)/layout.tsx",
+      "sha": "d639e0e8e5ee2134b89306a9c0eda572a0bf5ccd",
+      "size": 220
+    },
+    {
+      "file": "src/app/(auth)/login/page.tsx",
+      "sha": "73d27de3a515da7bb62eac8401be223c26321f06",
+      "size": 935
+    },
+    {
+      "file": "src/app/(auth)/onboarding/password/page.tsx",
+      "sha": "e3136ef441e67e2c77fca1c8c933bb695ca91488",
+      "size": 1690
+    },
+    {
+      "file": "src/app/(auth)/reset-password/page.tsx",
+      "sha": "b8777eccf34cafa8b0723d915e4d99e9d8d407ae",
+      "size": 1130
+    },
+    {
+      "file": "src/app/(auth)/login/mfa/page.tsx",
+      "sha": "314706019612776886ea6ba8cd86902e31a60e0a",
+      "size": 742
     }
   ],
   "paths": [
