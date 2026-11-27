@@ -3,7 +3,7 @@ import { DEMO_ROSTER } from '@/modules/platform/demo-roster';
 
 describe('FEAT-018 staging demo roster', () => {
   it('provides one test account for each of six business roles', () => {
-    const roles = new Set(DEMO_ROSTER.map((row) => row.role));
+    const roles = new Set<string>(DEMO_ROSTER.map((row) => row.role));
     for (const key of [
       'business_admin',
       'branch_manager',
