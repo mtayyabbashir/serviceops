@@ -40,6 +40,7 @@ create table public.appointment_resources (
   tenant_id uuid not null,
   appointment_id uuid not null,
   resource_id uuid not null,
+  units integer not null default 1 check(units between 1 and 50),
   primary key (appointment_id,resource_id),
   foreign key (tenant_id,appointment_id) references public.appointments(tenant_id,id),
   foreign key (tenant_id,resource_id) references public.resources(tenant_id,id)
@@ -85,6 +86,7 @@ declare
   v_resource record;
   v_needed int;
   v_count int;
+  v_available int;
   v_capacity int;
   v_is_medical boolean;
 begin
@@ -165,14 +167,15 @@ begin
        and branch_id=p_branch_id and resource_type_id=v_requirement.resource_type_id
        and status='active' order by id
     loop
-      select count(*) into v_count from public.appointment_resources ar
+      select coalesce(sum(ar.units),0)::int into v_count from public.appointment_resources ar
         join public.appointments a on a.id=ar.appointment_id
         where ar.resource_id=v_resource.id and a.status not in ('cancelled','no_show')
           and tstzrange(a.occupied_from,a.occupied_until,'[)') && tstzrange(v_from,v_until,'[)');
-      if v_count < v_resource.capacity then
-        insert into public.appointment_resources(tenant_id,appointment_id,resource_id)
-          values(p_tenant_id,v_id,v_resource.id);
-        v_needed := v_needed-1;
+      v_available := least(v_needed,v_resource.capacity-v_count);
+      if v_available > 0 then
+        insert into public.appointment_resources(tenant_id,appointment_id,resource_id,units)
+          values(p_tenant_id,v_id,v_resource.id,v_available);
+        v_needed := v_needed-v_available;
       end if;
       exit when v_needed=0;
     end loop;
