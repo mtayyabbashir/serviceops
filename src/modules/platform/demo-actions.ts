@@ -80,7 +80,7 @@ export async function createDemoAccount(raw: unknown): Promise<DemoAccountResult
     p_user_id: existing!.id,
     p_tenant_slug: entry.tenant,
     p_role_key: entry.role,
-    p_branch_name: entry.branch,
+    p_branch_name: entry.branch ?? undefined,
   });
   if (roleError) {
     if (newAccount) await admin.auth.admin.deleteUser(existing!.id);
