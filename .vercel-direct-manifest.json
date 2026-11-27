@@ -320,6 +320,46 @@
       "file": "src/components/catalog/ResourcesManager.tsx",
       "sha": "bff6cae698b39174760b083dfb3db11ee398e30a",
       "size": 12657
+    },
+    {
+      "file": "src/components/catalog/ServicesManager.tsx",
+      "sha": "9d6500ba50833c6d72df99a60fc28d30f9d43173",
+      "size": 20960
+    },
+    {
+      "file": "src/components/customers/CustomerPicker.tsx",
+      "sha": "64ed90fc5824d6f825626740a6d300156aa303c6",
+      "size": 12367
+    },
+    {
+      "file": "src/components/customers/CustomerLookup.tsx",
+      "sha": "bd16146a942ca5c7123d7e43ac077b817aaf25ba",
+      "size": 1062
+    },
+    {
+      "file": "src/components/profile/ChangePasswordForm.tsx",
+      "sha": "59b56c9b767dc2fc65d2c291d636ee22354322a6",
+      "size": 2301
+    },
+    {
+      "file": "src/components/platform/TenantDirectory.tsx",
+      "sha": "9b89bdba6ba13ace310b0f951848b5ee8f84fafa",
+      "size": 9991
+    },
+    {
+      "file": "src/components/profile/ProfileForm.tsx",
+      "sha": "312d17b2099b5c0ac0ed192853af0548178de95b",
+      "size": 2278
+    },
+    {
+      "file": "src/components/profile/TwoStepCard.tsx",
+      "sha": "78daa814cbe0afed9f4ae72998b29c4c44d94cfd",
+      "size": 4881
+    },
+    {
+      "file": "src/components/customers/CustomersManager.tsx",
+      "sha": "aa019c6713dc0a0ffad956b9413428b42fc0052d",
+      "size": 29596
     }
   ],
   "paths": [
