@@ -933,6 +933,9 @@ isOneToOne: false
               "can_access": boolean,"industry": string,"membership_status": string,"name": string,"plan": string,"slug": string,"tenant_id": string,"tenant_status": string
             }[]
                            },
+"platform_onboard_business":
+{ Args: { "p_branch_address": string,"p_branch_city": string,"p_branch_name": string,"p_industry": string,"p_name": string,"p_owner_email": string,"p_owner_first": string,"p_owner_last": string,"p_plan": string,"p_slug": string }; Returns: Json
+                           },
 "platform_tenant_directory":
 { Args: Record<PropertyKey, never>; Returns: {
               "branch_count": number,"created_at": string,"industry": string,"member_count": number,"name": string,"owners": Json,"plan": string,"slug": string,"status": string,"tenant_id": string,"updated_at": string
