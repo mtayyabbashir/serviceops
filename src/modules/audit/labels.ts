@@ -94,6 +94,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'appointment.status_changed': 'Changed appointment status',
   'payment.recorded': 'Recorded an appointment payment',
   'payment.refunded': 'Recorded an authorized payment refund',
+  'payment.cash_day_closed': 'Recorded a daily cash reconciliation',
   // Business settings & branches (FEAT-010)
   'settings.updated': 'Updated business settings',
   'branch.created': 'Added a branch',
