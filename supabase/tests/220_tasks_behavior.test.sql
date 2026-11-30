@@ -1,0 +1,62 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+select lives_ok($verify$
+do $test$
+declare
+ u uuid:=gen_random_uuid(); worker uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); 
+ t uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); b2 uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); m2 uuid:=gen_random_uuid(); m3 uuid:=gen_random_uuid();
+ task uuid; own_task uuid; k uuid:=gen_random_uuid(); p jsonb; rpt record;
+begin
+ begin
+  insert into auth.users(id,email,aud,role) select x,x::text||'@task-test.invalid','authenticated','authenticated' from unnest(array[u,worker,other,outsider]) x;
+  insert into public.tenants(id,slug,name,industry,status) values(t,'task-test-'||left(t::text,8),'Synthetic task test','Dental Clinic','active');
+  insert into public.branches(id,tenant_id,name,city,status) values(b,t,'Test branch','Lahore','active'),(b2,t,'Other branch','Lahore','active');
+  insert into public.memberships(id,tenant_id,user_id) values(m,t,u),(m2,t,worker),(m3,t,other);
+  insert into public.membership_roles(tenant_id,membership_id,role_id,branch_id) select t,m,id,null from public.roles where tenant_id is null and key='business_admin';
+  insert into public.membership_roles(tenant_id,membership_id,role_id,branch_id) select t,m2,id,b from public.roles where tenant_id is null and key='receptionist';
+  insert into public.membership_roles(tenant_id,membership_id,role_id,branch_id) select t,m3,id,b2 from public.roles where tenant_id is null and key='branch_manager';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal2')::text,true);
+  execute 'set local role authenticated';
+  if not exists(select 1 from public.task_assignees(t,b) where user_id=worker) or exists(select 1 from public.task_assignees(t,b) where user_id=other) then raise exception 'assignee scope failed'; end if;
+  p:=jsonb_build_object('op','create','branchId',b,'assigneeId',worker,'title','Synthetic task','description','test','priority','high','dueAt',now()+interval '2 days','requiresApproval',true);
+  task:=public.task_command(t,k,p);
+  if public.task_command(t,k,p)<>task or (select count(*) from public.work_tasks where tenant_id=t)<>1 then raise exception 'retry failed'; end if;
+  begin perform public.task_command(t,gen_random_uuid(),p||jsonb_build_object('assigneeId',other)); raise exception 'cross branch assignee accepted'; exception when sqlstate 'P0001' then if sqlerrm<>'invalid_assignee' then raise; end if; end;
+  own_task:=public.task_command(t,gen_random_uuid(),p||jsonb_build_object('assigneeId',u,'title','Manager own task'));
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','submit','taskId',own_task,'version',1));
+  begin perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','approve','taskId',own_task,'version',2)); raise exception 'self approval accepted'; exception when insufficient_privilege then if sqlerrm<>'self_approval_forbidden' then raise; end if; end;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',worker,'role','authenticated','aal','aal2')::text,true);
+  if (select count(*) from public.work_tasks where tenant_id=t)<>1 then raise exception 'own task RLS failed'; end if;
+  begin perform public.task_command(t,gen_random_uuid(),p); raise exception 'worker created task'; exception when insufficient_privilege then if sqlerrm<>'forbidden' then raise; end if; end;
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','start','taskId',task,'version',1));
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','comment','taskId',task,'note','Progress'));
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','submit','taskId',task,'version',2,'note','Ready'));
+  if (select status from public.work_tasks where id=task)<>'pending_approval' then raise exception 'submit failed'; end if;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','aal','aal2')::text,true);
+  if exists(select 1 from public.work_tasks where tenant_id=t) or exists(select 1 from public.work_task_events where tenant_id=t) then raise exception 'branch leak'; end if;
+  begin perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','approve','taskId',task,'version',3)); raise exception 'other branch approval accepted'; exception when insufficient_privilege then if sqlerrm<>'forbidden' then raise; end if; end;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal2')::text,true);
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','reject','taskId',task,'version',3,'note','More evidence needed'));
+  if (select status from public.work_tasks where id=task)<>'in_progress' then raise exception 'reject failed'; end if;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',worker,'role','authenticated','aal','aal2')::text,true);
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','submit','taskId',task,'version',4));
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal2')::text,true);
+  begin perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','approve','taskId',task,'version',3)); raise exception 'stale approval accepted'; exception when sqlstate 'P0001' then if sqlerrm<>'stale_task' then raise; end if; end;
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','approve','taskId',task,'version',5));
+  select * into rpt from public.task_summary(t);
+  if rpt.completed<>1 or rpt.pending_approval<>1 then raise exception 'summary failed'; end if;
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','reopen','taskId',task,'version',6,'note','Reopen test'));
+  perform public.task_command(t,gen_random_uuid(),jsonb_build_object('op','cancel','taskId',task,'version',7,'note','Cancel test'));
+  if (select status from public.work_tasks where id=task)<>'cancelled' or (select count(*) from public.work_task_events where task_id=task)<>9 then raise exception 'history or cancellation failed'; end if;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',outsider,'role','authenticated','aal','aal2')::text,true);
+  if exists(select 1 from public.work_tasks where tenant_id=t) or exists(select 1 from public.work_task_events where tenant_id=t) then raise exception 'outsider leak'; end if;
+  begin perform public.task_command(t,gen_random_uuid(),p); raise exception 'outsider write accepted'; exception when insufficient_privilege then if sqlerrm<>'forbidden' then raise; end if; end;
+  execute 'reset role';
+  raise exception using errcode='PT999',message='rollback synthetic tasks';
+ exception when sqlstate 'PT999' then if sqlerrm<>'rollback synthetic tasks' then raise; end if;
+ end;
+end $test$;
+$verify$, 'Task approval lifecycle, audit history, idempotency and branch/tenant isolation');
+select * from finish();
+rollback;
