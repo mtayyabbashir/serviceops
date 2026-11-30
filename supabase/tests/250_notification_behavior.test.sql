@@ -57,6 +57,31 @@ begin
    if (select count(*) from public.notifications where tenant_id=t and resource_id=task_id and title='Overdue task' and priority='urgent')<>1 then raise exception 'due refresh/dedup failed'; end if;
    execute 'reset role';
   end if;
+  if to_regclass('public.crm_leads') is not null then
+   execute 'with st as (insert into public.crm_stages(tenant_id,name,position) values($1,''Test stage'',10) returning id), l as (insert into public.crm_leads(tenant_id,stage_id,branch_id,assignee_id,name,source,value_paisa,probability,created_by) select $1,id,$2,$3,''Synthetic lead'',''website'',0,0,$3 from st returning id) insert into public.crm_followups(tenant_id,lead_id,title,due_at,created_by) select $1,id,''Test due'',now()-interval ''1 hour'',$3 from l' using t,b,owner_id;
+  end if;
+  if to_regclass('public.inventory_items') is not null then
+   execute 'insert into public.inventory_items(tenant_id,branch_id,sku,name,unit,reorder_level,on_hand) values($1,$2,''TEST'',''Test stock'',''each'',5,1)' using t,b;
+  end if;
+  if to_regclass('public.package_purchases') is not null then
+   execute 'with p as (insert into public.package_plans(tenant_id,name,kind,service_ids,sessions,validity_days,price_paisa) values($1,''Synthetic plan'',''package'',array[$4],2,30,100000) returning id) insert into public.package_purchases(tenant_id,branch_id,customer_id,plan_id,plan_name,kind,service_ids,sessions_total,sessions_remaining,starts_on,expires_on,price_paisa,method,reference,sold_by) select $1,$2,$3,id,''Synthetic plan'',''package'',array[$4],2,2,current_date-25,current_date+4,100000,''cash'','''',$5 from p' using t,b,c,s,owner_id;
+  end if;
+  if to_regclass('public.whatsapp_messages') is not null then
+   execute 'insert into public.whatsapp_messages(tenant_id,branch_id,appointment_id,customer_id,appointment_start,kind,due_at,status) values($1,$2,$3,$4,$5,''confirmation'',now(),''failed'')' using t,b,ap,c,at_time;
+  end if;
+  if to_regclass('public.report_schedule_runs') is not null then
+   execute 'with sch as (insert into public.report_schedules(tenant_id,owner_id,branch_id,frequency,local_time,time_zone,next_run_at) values($1,$2,$3,''daily'',''09:00'',''Asia/Karachi'',now()+interval ''1 day'') returning id) insert into public.report_schedule_runs(tenant_id,schedule_id,scheduled_for,period_from,period_to,outcome) select $1,id,now(),current_date-1,current_date-1,''queued'' from sch' using t,owner_id,b;
+  end if;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',owner_id,'role','authenticated','aal','aal2')::text,true);
+  execute 'set local role authenticated';
+  perform public.notification_refresh(t);
+  perform public.notification_refresh(t);
+  if to_regclass('public.crm_leads') is not null and (select count(*) from public.notifications where tenant_id=t and category='crm' and title='Lead follow-up due')<>1 then raise exception 'CRM due notification failed'; end if;
+  if to_regclass('public.inventory_items') is not null and (select count(*) from public.notifications where tenant_id=t and category='inventory' and title='Low-stock item')<>1 then raise exception 'stock due notification failed'; end if;
+  if to_regclass('public.package_purchases') is not null and (select count(*) from public.notifications where tenant_id=t and category='packages' and title='Package expiring soon')<>1 then raise exception 'package expiry notification failed'; end if;
+  if to_regclass('public.whatsapp_messages') is not null and (select count(*) from public.notifications where tenant_id=t and category='messaging')<>1 then raise exception 'WhatsApp failure notification failed'; end if;
+  if to_regclass('public.report_schedule_runs') is not null and (select count(*) from public.notifications where tenant_id=t and category='reports')<>1 then raise exception 'report dispatch notification failed'; end if;
+  execute 'reset role';
   perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','aal','aal2')::text,true);
   execute 'set local role authenticated';
   if public.notification_unread(t)<>0 or exists(select 1 from public.notifications where tenant_id=t) then raise exception 'branch leak'; end if;
