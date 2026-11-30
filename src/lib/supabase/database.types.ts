@@ -726,7 +726,99 @@ isOneToOne: false
                     
                   ]
                 }
-          }
+          ,"whatsapp_consents": {
+                  Row: {
+                    "customer_id": string,"opted_in": boolean,"phone": string,"recorded_by": string,"source": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "customer_id": string,"opted_in": boolean,"phone": string,"recorded_by": string,"source": string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "customer_id"?: string,"opted_in"?: boolean,"phone"?: string,"recorded_by"?: string,"source"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whatsapp_consents_tenant_id_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: true
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"whatsapp_messages": {
+                  Row: {
+                    "appointment_id": string,"appointment_start": string,"attempt": number,"branch_id": string,"claimed_at": string | null,"created_at": string,"customer_id": string,"due_at": string,"error_code": string | null,"id": string,"kind": string,"provider_id": string | null,"status": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"appointment_start": string,"attempt"?: number,"branch_id": string,"claimed_at"?: string | null,"created_at"?: string,"customer_id": string,"due_at": string,"error_code"?: string | null,"id"?: string,"kind": string,"provider_id"?: string | null,"status"?: string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "appointment_id"?: string,"appointment_start"?: string,"attempt"?: number,"branch_id"?: string,"claimed_at"?: string | null,"created_at"?: string,"customer_id"?: string,"due_at"?: string,"error_code"?: string | null,"id"?: string,"kind"?: string,"provider_id"?: string | null,"status"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whatsapp_messages_tenant_id_appointment_id_fkey"
+      columns: ["tenant_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "whatsapp_messages_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "whatsapp_messages_tenant_id_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"whatsapp_requests": {
+                  Row: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whatsapp_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"whatsapp_settings": {
+                  Row: {
+                    "confirmations": boolean,"enabled": boolean,"reminder_hours": number,"reminders": boolean,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmations"?: boolean,"enabled"?: boolean,"reminder_hours"?: number,"reminders"?: boolean,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "confirmations"?: boolean,"enabled"?: boolean,"reminder_hours"?: number,"reminders"?: boolean,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whatsapp_settings_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: true
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }}
           Views: {
             [_ in never]: never
           }
@@ -1177,7 +1269,21 @@ isOneToOne: false
 "update_customer":
 { Args: { "p_confirm_shared_phone"?: boolean,"p_customer_id": string,"p_email": string,"p_expected_version": number,"p_full_name": string,"p_marketing_opt_in": boolean,"p_notes": string,"p_phone": string,"p_preferred_branch_id": string,"p_segment": string,"p_tags": (string)[] }; Returns: Json
                            }
-          }
+          ,"whatsapp_claim":
+{ Args: { "p_limit"?: number,"p_tenant_id": string }; Returns: {
+              "appointment_start": string,"attempt": number,"id": string,"kind": string,"phone": string
+            }[]
+                           },
+"whatsapp_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
+                           },
+"whatsapp_delivery":
+{ Args: { "p_message_id"?: string,"p_provider_id": string,"p_status": string,"p_tenant_id": string }; Returns: boolean
+                           },
+"whatsapp_finish":
+{ Args: { "p_attempt": number,"p_error"?: string,"p_id": string,"p_provider_id"?: string,"p_status": string,"p_tenant_id": string }; Returns: boolean
+                           }
+}
           Enums: {
             [_ in never]: never
           }
