@@ -381,6 +381,32 @@ isOneToOne: false
       referencedColumns: ["tenant_id","id"]
     }
                   ]
+                },"payment_refunds": {
+                  Row: {
+                    "amount_paisa": number,"authorized_by": string,"created_at": string,"id": string,"idempotency_key": string,"invoice_id": string,"payment_id": string,"reason": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"authorized_by": string,"created_at"?: string,"id"?: string,"idempotency_key": string,"invoice_id": string,"payment_id": string,"reason": string,"tenant_id": string
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"authorized_by"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string,"invoice_id"?: string,"payment_id"?: string,"reason"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_refunds_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payment_records"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_refunds_tenant_id_invoice_id_fkey"
+      columns: ["tenant_id","invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"permissions": {
                   Row: {
                     "code": string,"description": string,"is_high_privilege": boolean,"module": string,"scope_kind": string
@@ -981,6 +1007,9 @@ isOneToOne: false
                            },
 "record_audit_event":
 { Args: { "p_action": string,"p_actor_user_id"?: string,"p_ip"?: unknown,"p_metadata"?: Json,"p_outcome"?: string,"p_request_id"?: string,"p_tenant_id"?: string }; Returns: number
+                           },
+"record_payment_refund":
+{ Args: { "p_amount_paisa": number,"p_idempotency_key": string,"p_payment_id": string,"p_reason": string,"p_tenant_id": string }; Returns: Json
                            },
 "remove_resource":
 { Args: { "p_expected_version": number,"p_resource_id": string }; Returns: string
