@@ -6,67 +6,7 @@ export type Database = {
   "graphql_public": {
           Tables: {
             [_ in never]: never
-          ,"work_task_events": {
-                  Row: {
-                    "action": string,"actor_id": string,"branch_id": string,"created_at": string,"id": string,"note": string,"task_id": string,"tenant_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "action": string,"actor_id": string,"branch_id": string,"created_at"?: string,"id"?: string,"note"?: string,"task_id": string,"tenant_id": string
-                  }
-                  Update: {
-                    "action"?: string,"actor_id"?: string,"branch_id"?: string,"created_at"?: string,"id"?: string,"note"?: string,"task_id"?: string,"tenant_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "work_task_events_tenant_id_branch_id_task_id_fkey"
-      columns: ["tenant_id","branch_id","task_id"]
-isOneToOne: false
-      referencedRelation: "work_tasks"
-      referencedColumns: ["tenant_id","branch_id","id"]
-    }
-                  ]
-                },"work_task_requests": {
-                  Row: {
-                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
-                  }
-                  Update: {
-                    "actor_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "work_task_requests_tenant_id_fkey"
-      columns: ["tenant_id"]
-isOneToOne: false
-      referencedRelation: "tenants"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"work_tasks": {
-                  Row: {
-                    "assignee_id": string,"branch_id": string,"completed_at": string | null,"created_at": string,"created_by": string,"description": string,"due_at": string,"id": string,"priority": string,"requires_approval": boolean,"status": string,"submitted_at": string | null,"submitted_by": string | null,"tenant_id": string,"title": string,"updated_at": string,"version": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "assignee_id": string,"branch_id": string,"completed_at"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"due_at": string,"id"?: string,"priority": string,"requires_approval"?: boolean,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"tenant_id": string,"title": string,"updated_at"?: string,"version"?: number
-                  }
-                  Update: {
-                    "assignee_id"?: string,"branch_id"?: string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"due_at"?: string,"id"?: string,"priority"?: string,"requires_approval"?: boolean,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"tenant_id"?: string,"title"?: string,"updated_at"?: string,"version"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "work_tasks_tenant_id_branch_id_fkey"
-      columns: ["tenant_id","branch_id"]
-isOneToOne: false
-      referencedRelation: "branches"
-      referencedColumns: ["tenant_id","id"]
-    }
-                  ]
-                }}
+          }
           Views: {
             [_ in never]: never
           }
@@ -786,7 +726,67 @@ isOneToOne: false
                     
                   ]
                 }
-          }
+          ,"work_task_events": {
+                  Row: {
+                    "action": string,"actor_id": string,"branch_id": string,"created_at": string,"id": string,"note": string,"task_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id": string,"branch_id": string,"created_at"?: string,"id"?: string,"note"?: string,"task_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string,"branch_id"?: string,"created_at"?: string,"id"?: string,"note"?: string,"task_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_task_events_tenant_id_branch_id_task_id_fkey"
+      columns: ["tenant_id","branch_id","task_id"]
+isOneToOne: false
+      referencedRelation: "work_tasks"
+      referencedColumns: ["tenant_id","branch_id","id"]
+    }
+                  ]
+                },"work_task_requests": {
+                  Row: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_task_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_tasks": {
+                  Row: {
+                    "assignee_id": string,"branch_id": string,"completed_at": string | null,"created_at": string,"created_by": string,"description": string,"due_at": string,"id": string,"priority": string,"requires_approval": boolean,"status": string,"submitted_at": string | null,"submitted_by": string | null,"tenant_id": string,"title": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id": string,"branch_id": string,"completed_at"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"due_at": string,"id"?: string,"priority": string,"requires_approval"?: boolean,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"tenant_id": string,"title": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "assignee_id"?: string,"branch_id"?: string,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"due_at"?: string,"id"?: string,"priority"?: string,"requires_approval"?: boolean,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"tenant_id"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_tasks_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                }}
           Views: {
             [_ in never]: never
           }
