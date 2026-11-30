@@ -1,4 +1,5 @@
 import { Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
+import { AnalyticsCharts } from '@/components/analytics/AnalyticsCharts';
 import { requireWorkspace } from '@/modules/tenancy/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { reportFilters } from '@/modules/analytics/schema';
@@ -77,7 +78,7 @@ export default async function AnalyticsPage({
   ] as const;
   return (
     <>
-      <PageHead title="Reports & analytics" subtitle="Branch-scoped reporting in Pakistan time, with live financial and operational aggregates." />
+      <PageHead title="Reports & analytics" subtitle="Branch-scoped reporting in Pakistan time, with live financial and operational aggregates." actions={<a className="btn" href={`/app/${tenant}/analytics/schedules`}>Scheduled reports</a>} />
       <Card title="Report filters" subtitle="Choose an inclusive period up to 366 days. Snapshot metrics reflect current state, not historical balances.">
         <form method="get" className="toolbar">
           <label>From<input type="date" className="input" name="from" required defaultValue={filters?.from ?? defaultFrom} /></label>
@@ -101,6 +102,8 @@ export default async function AnalyticsPage({
           <Stat label="Net collections" value={completeFinance ? money(gross - refunds) : '—'} detail={completeFinance ? 'Gross less recorded refunds' : 'Incomplete financial coverage'} />
           <Stat label="Outstanding invoices" value={coverage(rows, 'finance') ? money(n('finance', 'Current snapshot', 'outstanding invoices')) : '—'} detail="Current balance" />
         </div>
+        <div className="section-gap" />
+        {filters ? <AnalyticsCharts rows={rows} from={filters.from} to={filters.to} /> : null}
         <div className="section-gap" />
         <Card title="Reporting coverage" subtitle="Each report uses both analytics access and its domain permissions. Unavailable sections are not treated as zero.">
           <MetricTable rows={rows.filter((r) => r.section === 'coverage')} />
