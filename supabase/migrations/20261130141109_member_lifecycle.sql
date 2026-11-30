@@ -9,7 +9,7 @@ declare
   m public.memberships%rowtype;
   perm text;
 begin
-  if auth.uid() is null or private.session_aal() <> 'aal2' then
+  if auth.uid() is null or private.session_aal() is distinct from 'aal2' then
     raise exception 'Forbidden' using errcode = '42501';
   end if;
   if p_status is null or p_status not in ('active','suspended','deactivated')
