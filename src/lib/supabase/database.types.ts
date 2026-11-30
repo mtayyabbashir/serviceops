@@ -423,7 +423,79 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"resource_types": {
+                },"report_schedule_requests": {
+                  Row: {
+                    "owner_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "owner_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "owner_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "report_schedule_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"report_schedule_runs": {
+                  Row: {
+                    "created_at": string,"id": string,"message_id": string | null,"outcome": string,"period_from": string,"period_to": string,"schedule_id": string,"scheduled_for": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"message_id"?: string | null,"outcome": string,"period_from": string,"period_to": string,"schedule_id": string,"scheduled_for": string,"tenant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"message_id"?: string | null,"outcome"?: string,"period_from"?: string,"period_to"?: string,"schedule_id"?: string,"scheduled_for"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "report_schedule_runs_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "email_messages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "report_schedule_runs_tenant_id_schedule_id_fkey"
+      columns: ["tenant_id","schedule_id"]
+isOneToOne: false
+      referencedRelation: "report_schedules"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"report_schedules": {
+                  Row: {
+                    "active": boolean,"branch_id": string | null,"created_at": string,"day_of_month": number | null,"day_of_week": number | null,"frequency": string,"id": string,"local_time": string,"next_run_at": string,"owner_id": string,"tenant_id": string,"time_zone": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"branch_id"?: string | null,"created_at"?: string,"day_of_month"?: number | null,"day_of_week"?: number | null,"frequency": string,"id"?: string,"local_time": string,"next_run_at": string,"owner_id": string,"tenant_id": string,"time_zone": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"branch_id"?: string | null,"created_at"?: string,"day_of_month"?: number | null,"day_of_week"?: number | null,"frequency"?: string,"id"?: string,"local_time"?: string,"next_run_at"?: string,"owner_id"?: string,"tenant_id"?: string,"time_zone"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "report_schedules_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "report_schedules_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }, "resource_types": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"tenant_id": string,"updated_at": string
                   }
@@ -992,6 +1064,12 @@ isOneToOne: false
                            },
 "remove_service":
 { Args: { "p_expected_version": number,"p_service_id": string }; Returns: string
+                           },
+"report_dispatch_due":
+{ Args: { "p_limit"?: number }; Returns: number
+                           },
+"report_schedule_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
                            },
 "request_leave":
 { Args: { "p_ends_on": string,"p_leave_type": string,"p_reason": string,"p_staff_id": string,"p_starts_on": string }; Returns: {
