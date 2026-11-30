@@ -88,6 +88,8 @@ The Branch Manager's prototype access to refunds, inventory and marketing is pre
 
 ## Privileged operations
 
+FEAT-030 exception: the versioned external read API uses the server-only `integration_read` RPC after bearer parsing and IP throttling; the database verifies the credential hash, scope, expiry, issuing user's live organization permissions and branch restriction. The cron-secret-protected webhook worker uses only `integration_claim`, `integration_send_allowed`, and `integration_finish`; outbound destinations must be explicitly approved per tenant, signed, and checked against public IPv4 addresses. Neither path permits arbitrary privileged table queries.
+
 The only operations allowed to use the Supabase **secret key** (server-only `lib/supabase/admin.ts`):
 
 | Operation                                                                                                                                                                                                                                                              | Why privileged                                                                                           | Guard                                                                                                                                                |
