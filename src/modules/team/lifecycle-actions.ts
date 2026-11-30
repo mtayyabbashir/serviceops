@@ -14,8 +14,7 @@ export async function changeMemberStatus(input: unknown): Promise<{ ok: boolean;
   const workspace = await requireWorkspace(v.tenant, path);
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user || auth.user.id !== workspace.user.id)
-    return { ok: false, error: 'Please sign in again.' };
+  if (!auth.user || auth.user.id !== workspace.user.id) return { ok: false, error: 'Please sign in again.' };
   const permission = v.status === 'suspended' ? 'user.suspend' : 'user.manage';
   if (!workspace.permissions.has(permission)) return { ok: false, error: 'Access denied.' };
   try {
@@ -31,7 +30,8 @@ export async function changeMemberStatus(input: unknown): Promise<{ ok: boolean;
     p_status: v.status,
     p_reason: v.reason,
   });
-  if (error) return { ok: false, error: 'Change denied or unavailable. Verify your access and two-step verification.' };
+  if (error)
+    return { ok: false, error: 'Change denied or unavailable. Verify your access and two-step verification.' };
   if (data !== 'updated')
     return { ok: false, error: 'Membership has changed or the transition is invalid. Refresh and try again.' };
   revalidatePath(path);
