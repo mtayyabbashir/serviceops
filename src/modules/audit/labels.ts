@@ -10,6 +10,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'team', label: 'Team & invitations', prefixes: ['member.', 'membership.', 'invitation.', 'user.'] },
   { id: 'settings', label: 'Settings', prefixes: ['settings.', 'tenant.', 'branch.'] },
   { id: 'catalog', label: 'Services & resources', prefixes: ['service.', 'resource.'] },
+  { id: 'crm', label: 'CRM & sales', prefixes: ['lead.'] },
   { id: 'customers', label: 'Customers', prefixes: ['customer.'] },
   { id: 'appointments', label: 'Appointments & front desk', prefixes: ['appointment.'] },
   { id: 'payments', label: 'Payments', prefixes: ['payment.'] },
@@ -81,6 +82,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'role.archived': 'Archived a role',
   'role.restored': 'Restored a role',
   // Customers (FEAT-013)
+  'lead.changed': 'Changed lead or sales pipeline',
   'customer.searched': 'Searched customers (booking lookup)',
   'customer.created': 'Added a customer',
   'customer.create_matched': 'Customer already on record (number checked while adding)',
