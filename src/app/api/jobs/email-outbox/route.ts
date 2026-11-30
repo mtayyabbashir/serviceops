@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthorizedCronRequest } from '@/modules/email/signatures';
 import { createEmailService, createOutboxRepository } from '@/modules/email/server';
 import type { DrainSummary } from '@/modules/email/service';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { expireInvitations } from '@/modules/invitations/server';
 
 /**
@@ -36,6 +37,14 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 
+  let campaignsQueued: number | null = null;
+  if (process.env.CAMPAIGN_EMAIL_ENABLED === 'true') {
+    try {
+      const result = await createSupabaseAdminClient().rpc('campaign_dispatch', { p_limit: 25 });
+      if (result.error) throw new Error('campaign_dispatch_failed');
+      campaignsQueued = result.data;
+    } catch (error) { logError('campaign.dispatch.error', error); }
+  }
   let summary: DrainSummary | null = null;
   let drainFailed = false;
   try {
@@ -67,7 +76,7 @@ async function handle(request: NextRequest) {
 
   if (drainFailed)
     return NextResponse.json({ error: 'internal_error', purged }, { status: 500, headers: NO_STORE });
-  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired }, { headers: NO_STORE });
+  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired, campaignsQueued }, { headers: NO_STORE });
 }
 
 export const GET = handle;
