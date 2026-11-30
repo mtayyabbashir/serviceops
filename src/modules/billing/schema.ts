@@ -21,13 +21,14 @@ export const billingInput = z.object({
 });
 export const changeInput=z.object({slug:z.string().regex(/^[a-z0-9-]{2,63}$/),plan:z.enum(planCodes),cycle:z.enum(cycles),version});
 export const planSchema=z.object({code:z.enum(planCodes),name:z.string(),monthly_paisa:z.number(),annual_paisa:z.number(),branch_limit:z.number(),member_limit:z.number(),staff_limit:z.number(),monthly_booking_limit:z.number(),features:z.array(z.string()),active:z.boolean(),version:z.number()});
-export const ownerSchema=z.object({
- managed:z.boolean(),business:z.string(),
+const managedOwner=z.object({
+ managed:z.literal(true),business:z.string(),
  subscription:z.object({tenant_id:z.string(),plan_code:z.string(),cycle:z.string(),state:z.string(),snapshot:planSchema,period_start:z.string(),period_end:z.string(),grace_until:z.string(),cancel_at_end:z.boolean(),requested_plan:z.string().nullable(),requested_cycle:z.string().nullable(),version:z.number()}).nullish(),
  usage:z.object({branches:z.number(),members:z.number(),staff:z.number(),bookings:z.number()}),
  plans:z.array(planSchema),
  invoices:z.array(z.object({id:z.string(),plan_code:z.string(),cycle:z.string(),amount_paisa:z.number(),status:z.string(),issued_at:z.string(),due_at:z.string(),paid_at:z.string().nullable()}))
 });
+export const ownerSchema=z.discriminatedUnion('managed',[managedOwner,z.object({managed:z.literal(false),business:z.string(),subscription:z.null().optional()}).transform(d=>({...d,usage:{branches:0,members:0,staff:0,bookings:0},plans:[],invoices:[]}))]);
 export const summarySchema=z.object({managed:z.number(),trials:z.number(),past_due:z.number(),mrr_paisa:z.number(),outstanding_paisa:z.number(),collected_paisa:z.number()});
 export const money=(n:number)=>new Intl.NumberFormat('en-PK',{style:'currency',currency:'PKR'}).format(n/100);
 export const local=(s:string)=>new Date(s).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});
