@@ -271,3 +271,25 @@ button.role-trigger {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Use a single document-like scrolling surface on phones instead of nested modal scrolling. */
+@media (max-width: 700px) {
+  .modal-backdrop {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .modal {
+    display: block;
+    width: 100%;
+    max-height: none;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  .modal-body {
+    overflow: visible;
+  }
+  .modal-foot {
+    position: static;
+  }
+}
