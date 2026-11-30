@@ -15,7 +15,7 @@ export const campaignInput = z.object({
     z.object({ op: z.literal('template_archive'), templateId: id, version }),
     z.object({ op: z.literal('create'), ...campaign }),
     z.object({ op: z.literal('edit'), campaignId: id, version, ...campaign }),
-    z.object({ op: z.literal('schedule'), campaignId: id, version, scheduledAt: z.iso.datetime({ offset: true }), expectedCount: z.number().int().min(1).max(500), confirmed: z.literal(true) }),
+    z.object({ op: z.literal('schedule'), campaignId: id, version, scheduledAt: z.iso.datetime({ offset: true }), templateVersion: version, expectedCount: z.number().int().min(1).max(500), confirmed: z.literal(true) }),
     z.object({ op: z.literal('cancel'), campaignId: id, version }),
     z.object({ op: z.literal('consent'), customerId: id, optedIn: z.boolean(), source: z.enum(['written', 'verbal', 'online', 'withdrawal']), confirmed: z.boolean() }),
   ]),
