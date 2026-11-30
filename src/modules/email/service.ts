@@ -44,6 +44,7 @@ export interface ClaimedEmail {
 
 export interface OutboxRepository {
   enqueue(input: EnqueueInput): Promise<string>;
+  campaignSendAllowed?(id: string): Promise<boolean>;
   claimBatch(limit: number, leaseSeconds: number): Promise<ClaimedEmail[]>;
   markSent(
     id: string,
@@ -191,6 +192,10 @@ export class EmailService {
       if (!isValidEmailAddress(recipient)) throw new EmailSendError('invalid_recipient', true);
       if (provider.deliversExternally && !isRecipientAllowed(recipient, this.config.recipientPolicy)) {
         throw new EmailSendError('recipient_not_allowed', true);
+      }
+      // Marketing messages require an explicit live consent/cancellation check for every attempt.
+      if (message.type === 'marketing_campaign' && !(await repository.campaignSendAllowed?.(message.id))) {
+        throw new EmailSendError('campaign_send_not_allowed', true);
       }
       const rendered = renderTemplate(
         message.type,
