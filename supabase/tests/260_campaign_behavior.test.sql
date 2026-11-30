@@ -48,7 +48,8 @@ begin
   if mid is null or not public.campaign_send_allowed(mid) then raise exception 'send guard failed'; end if;
   if not exists(select 1 from public.email_messages where id=mid and type='marketing_campaign' and status='queued') then raise exception 'queue missing'; end if;
   if not exists(select 1 from public.campaign_recipients where campaign_id=camp and customer_id=c2 and status='skipped') then raise exception 'withdrawal not skipped'; end if;
-  if not public.campaign_unsubscribe(token) or public.campaign_send_allowed(mid) then raise exception 'unsubscribe failed'; end if;
+  if not public.campaign_unsubscribe(token) then raise exception 'unsubscribe token failed'; end if;
+  if public.campaign_send_allowed(mid) then raise exception 'unsubscribe consent guard failed'; end if;
   execute 'set local role authenticated';
   if public.campaign_preview(t,'vip',b)<>0 then raise exception 'unsubscribe not reflected'; end if;
   perform public.campaign_command(t,gen_random_uuid(),jsonb_build_object('op','cancel','campaignId',camp,'version',3));
