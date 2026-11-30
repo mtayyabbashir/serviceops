@@ -1280,6 +1280,9 @@ isOneToOne: true
 "whatsapp_delivery":
 { Args: { "p_message_id"?: string,"p_provider_id": string,"p_status": string,"p_tenant_id": string }; Returns: boolean
                            },
+"whatsapp_opt_out":
+{ Args: { "p_phone": string,"p_tenant_id": string }; Returns: number
+                           },
 "whatsapp_finish":
 { Args: { "p_attempt": number,"p_error"?: string,"p_id": string,"p_provider_id"?: string,"p_status": string,"p_tenant_id": string }; Returns: boolean
                            }
