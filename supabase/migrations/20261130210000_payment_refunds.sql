@@ -20,13 +20,13 @@ revoke all on public.payment_refunds from public, anon, authenticated;
 grant select on public.payment_refunds to authenticated;
 create policy payment_refunds_read on public.payment_refunds for select to authenticated
 using ((select private.mfa_satisfied()) and exists (
-  select 1 from public.invoices i where i.id = invoice_id
+  select 1 from public.invoices i where i.id = payment_refunds.invoice_id
     and i.tenant_id = payment_refunds.tenant_id
     and private.has_branch_permission(i.tenant_id, i.branch_id, 'finance.view')
 ));
 
 create function public.record_payment_refund(
-  p_payment_id uuid, p_amount_paisa bigint, p_reason text, p_idempotency_key uuid
+  p_tenant_id uuid, p_payment_id uuid, p_amount_paisa bigint, p_reason text, p_idempotency_key uuid
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := auth.uid();
@@ -43,7 +43,7 @@ begin
      or length(btrim(p_reason)) not between 3 and 250 then
     raise exception 'invalid_refund';
   end if;
-  select * into v_payment from public.payment_records where id = p_payment_id;
+  select * into v_payment from public.payment_records where id = p_payment_id and tenant_id = p_tenant_id;
   select * into v_invoice from public.invoices where id = v_payment.invoice_id
     and tenant_id = v_payment.tenant_id;
   if v_invoice.id is null or not private.has_branch_permission(
@@ -83,5 +83,5 @@ begin
   return jsonb_build_object('refund_id', v_refund.id, 'invoice_id', v_invoice.id);
 end;
 $$;
-revoke all on function public.record_payment_refund(uuid,bigint,text,uuid) from public, anon, authenticated;
-grant execute on function public.record_payment_refund(uuid,bigint,text,uuid) to authenticated;
+revoke all on function public.record_payment_refund(uuid,uuid,bigint,text,uuid) from public, anon, authenticated;
+grant execute on function public.record_payment_refund(uuid,uuid,bigint,text,uuid) to authenticated;
