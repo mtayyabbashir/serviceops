@@ -63,7 +63,7 @@ export default async function LeadsPage({ params, searchParams }: { params: Prom
   ]) : [null,null,null,null,null];
   if ([activities,leadFollowups,customers,services,staff].some((r)=>r?.error)) throw new Error('Could not load lead detail');
   const url = (p:number, lead?:string) => `?status=${status}&page=${p}${lead ? '&lead='+lead : ''}`;
-  const fixed = chosen ? {leadId:chosen.id,version:chosen.version} : {};
+  const fixed: Record<string, string | number> = chosen ? {leadId:chosen.id,version:chosen.version} : {};
   return (
     <>
       <PageHead title="CRM & sales pipeline" subtitle="Manage enquiries, sales opportunities, follow-ups and conversion." />
