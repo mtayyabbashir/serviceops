@@ -361,6 +361,130 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"package_plans": {
+                  Row: {
+                    "active": boolean,"created_at": string,"id": string,"kind": string,"name": string,"price_paisa": number,"service_ids": (string)[],"sessions": number,"tenant_id": string,"validity_days": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"kind": string,"name": string,"price_paisa": number,"service_ids": (string)[],"sessions": number,"tenant_id": string,"validity_days": number,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"kind"?: string,"name"?: string,"price_paisa"?: number,"service_ids"?: (string)[],"sessions"?: number,"tenant_id"?: string,"validity_days"?: number,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "package_plans_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"package_purchases": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"customer_id": string,"expires_on": string,"id": string,"kind": string,"method": string,"plan_id": string,"plan_name": string,"price_paisa": number,"reference": string,"renewed_from": string | null,"service_ids": (string)[],"sessions_remaining": number,"sessions_total": number,"sold_by": string,"starts_on": string,"status": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"customer_id": string,"expires_on": string,"id"?: string,"kind": string,"method": string,"plan_id": string,"plan_name": string,"price_paisa": number,"reference": string,"renewed_from"?: string | null,"service_ids": (string)[],"sessions_remaining": number,"sessions_total": number,"sold_by": string,"starts_on": string,"status"?: string,"tenant_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"customer_id"?: string,"expires_on"?: string,"id"?: string,"kind"?: string,"method"?: string,"plan_id"?: string,"plan_name"?: string,"price_paisa"?: number,"reference"?: string,"renewed_from"?: string | null,"service_ids"?: (string)[],"sessions_remaining"?: number,"sessions_total"?: number,"sold_by"?: string,"starts_on"?: string,"status"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "package_purchases_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "package_purchases_tenant_id_branch_id_renewed_from_fkey"
+      columns: ["tenant_id","branch_id","renewed_from"]
+isOneToOne: false
+      referencedRelation: "package_purchases"
+      referencedColumns: ["tenant_id","branch_id","id"]
+    },{
+      foreignKeyName: "package_purchases_tenant_id_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "package_purchases_tenant_id_plan_id_fkey"
+      columns: ["tenant_id","plan_id"]
+isOneToOne: false
+      referencedRelation: "package_plans"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"package_refunds": {
+                  Row: {
+                    "amount_paisa": number,"authorized_by": string,"branch_id": string,"created_at": string,"id": string,"purchase_id": string,"reason": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"authorized_by": string,"branch_id": string,"created_at"?: string,"id"?: string,"purchase_id": string,"reason": string,"tenant_id": string
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"authorized_by"?: string,"branch_id"?: string,"created_at"?: string,"id"?: string,"purchase_id"?: string,"reason"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "package_refunds_tenant_id_branch_id_purchase_id_fkey"
+      columns: ["tenant_id","branch_id","purchase_id"]
+isOneToOne: false
+      referencedRelation: "package_purchases"
+      referencedColumns: ["tenant_id","branch_id","id"]
+    }
+                  ]
+                },"package_requests": {
+                  Row: {
+                    "actor_id": string,"payload": Json,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"payload": Json,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"payload"?: Json,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "package_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"package_uses": {
+                  Row: {
+                    "appointment_id": string,"branch_id": string,"created_at": string,"finished_at": string | null,"id": string,"purchase_id": string,"reserved_by": string,"status": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"branch_id": string,"created_at"?: string,"finished_at"?: string | null,"id"?: string,"purchase_id": string,"reserved_by": string,"status": string,"tenant_id": string
+                  }
+                  Update: {
+                    "appointment_id"?: string,"branch_id"?: string,"created_at"?: string,"finished_at"?: string | null,"id"?: string,"purchase_id"?: string,"reserved_by"?: string,"status"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "package_uses_tenant_id_appointment_id_fkey"
+      columns: ["tenant_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "package_uses_tenant_id_branch_id_purchase_id_fkey"
+      columns: ["tenant_id","branch_id","purchase_id"]
+isOneToOne: false
+      referencedRelation: "package_purchases"
+      referencedColumns: ["tenant_id","branch_id","id"]
+    }
+                  ]
                 },"payment_records": {
                   Row: {
                     "amount_paisa": number,"created_at": string,"id": string,"idempotency_key": string,"invoice_id": string,"method": string,"recorded_by": string,"reference": string | null,"tenant_id": string
@@ -931,6 +1055,14 @@ isOneToOne: false
 "my_workspaces":
 { Args: Record<PropertyKey, never>; Returns: {
               "can_access": boolean,"industry": string,"membership_status": string,"name": string,"plan": string,"slug": string,"tenant_id": string,"tenant_status": string
+            }[]
+                           },
+"package_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
+                           },
+"package_summary":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "active_purchases": number,"gross_paisa": number,"purchases": number,"refunded_paisa": number,"used_sessions": number
             }[]
                            },
 "platform_assign_demo_user":
