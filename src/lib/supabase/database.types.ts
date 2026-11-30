@@ -133,6 +133,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"campaign_consents": {
+                  Row: { "customer_id": string,"email": string,"opted_in": boolean,"recorded_by": string | null,"source": string,"tenant_id": string,"updated_at": string }
+                  ComputedFields: never
+                  Insert: { "customer_id": string,"email": string,"opted_in": boolean,"recorded_by"?: string | null,"source": string,"tenant_id": string,"updated_at"?: string }
+                  Update: { "customer_id"?: string,"email"?: string,"opted_in"?: boolean,"recorded_by"?: string | null,"source"?: string,"tenant_id"?: string,"updated_at"?: string }
+                  Relationships: [{ foreignKeyName: "campaign_consents_tenant_id_customer_id_fkey", columns: ["tenant_id","customer_id"], isOneToOne: true, referencedRelation: "customers", referencedColumns: ["tenant_id","id"] }]
+                },"campaign_recipients": {
+                  Row: { "campaign_id": string,"created_at": string,"customer_id": string,"email": string,"id": string,"message_id": string | null,"status": string,"tenant_id": string,"unsubscribe_token": string }
+                  ComputedFields: never
+                  Insert: { "campaign_id": string,"created_at"?: string,"customer_id": string,"email": string,"id"?: string,"message_id"?: string | null,"status"?: string,"tenant_id": string,"unsubscribe_token"?: string }
+                  Update: { "campaign_id"?: string,"created_at"?: string,"customer_id"?: string,"email"?: string,"id"?: string,"message_id"?: string | null,"status"?: string,"tenant_id"?: string,"unsubscribe_token"?: string }
+                  Relationships: [{ foreignKeyName: "campaign_recipients_message_id_fkey", columns: ["message_id"], isOneToOne: false, referencedRelation: "email_messages", referencedColumns: ["id"] },{ foreignKeyName: "campaign_recipients_tenant_id_campaign_id_fkey", columns: ["tenant_id","campaign_id"], isOneToOne: false, referencedRelation: "campaigns", referencedColumns: ["tenant_id","id"] },{ foreignKeyName: "campaign_recipients_tenant_id_customer_id_fkey", columns: ["tenant_id","customer_id"], isOneToOne: false, referencedRelation: "customers", referencedColumns: ["tenant_id","id"] }]
+                },"campaign_requests": {
+                  Row: { "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string }
+                  ComputedFields: never
+                  Insert: { "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string }
+                  Update: { "actor_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string }
+                  Relationships: [{ foreignKeyName: "campaign_requests_tenant_id_fkey", columns: ["tenant_id"], isOneToOne: false, referencedRelation: "tenants", referencedColumns: ["id"] }]
+                },"campaign_templates": {
+                  Row: { "active": boolean,"body": string,"created_at": string,"id": string,"name": string,"subject": string,"tenant_id": string,"version": number }
+                  ComputedFields: never
+                  Insert: { "active"?: boolean,"body": string,"created_at"?: string,"id"?: string,"name": string,"subject": string,"tenant_id": string,"version"?: number }
+                  Update: { "active"?: boolean,"body"?: string,"created_at"?: string,"id"?: string,"name"?: string,"subject"?: string,"tenant_id"?: string,"version"?: number }
+                  Relationships: [{ foreignKeyName: "campaign_templates_tenant_id_fkey", columns: ["tenant_id"], isOneToOne: false, referencedRelation: "tenants", referencedColumns: ["id"] }]
+                },"campaigns": {
+                  Row: { "body": string | null,"branch_id": string | null,"business_name": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"scheduled_at": string | null,"segment": string,"status": string,"subject": string | null,"template_id": string,"tenant_id": string,"version": number }
+                  ComputedFields: never
+                  Insert: { "body"?: string | null,"branch_id"?: string | null,"business_name"?: string | null,"created_at"?: string,"created_by": string,"id"?: string,"name": string,"scheduled_at"?: string | null,"segment": string,"status"?: string,"subject"?: string | null,"template_id": string,"tenant_id": string,"version"?: number }
+                  Update: { "body"?: string | null,"branch_id"?: string | null,"business_name"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name"?: string,"scheduled_at"?: string | null,"segment"?: string,"status"?: string,"subject"?: string | null,"template_id"?: string,"tenant_id"?: string,"version"?: number }
+                  Relationships: [{ foreignKeyName: "campaigns_tenant_id_branch_id_fkey", columns: ["tenant_id","branch_id"], isOneToOne: false, referencedRelation: "branches", referencedColumns: ["tenant_id","id"] },{ foreignKeyName: "campaigns_tenant_id_fkey", columns: ["tenant_id"], isOneToOne: false, referencedRelation: "tenants", referencedColumns: ["id"] },{ foreignKeyName: "campaigns_tenant_id_template_id_fkey", columns: ["tenant_id","template_id"], isOneToOne: false, referencedRelation: "campaign_templates", referencedColumns: ["tenant_id","id"] }]
                 },"customers": {
                   Row: {
                     "anonymised_at": string | null,"archived_at": string | null,"created_at": string,"created_by": string | null,"email": string | null,"full_name": string,"id": string,"marketing_opt_in": boolean,"marketing_opt_in_at": string | null,"name_normalized": string | null,"notes": string | null,"phone_e164": string | null,"preferred_branch_id": string | null,"segment": string,"status": string,"tags": (string)[],"tenant_id": string,"updated_at": string,"updated_by": string | null,"version": number
@@ -751,6 +781,26 @@ isOneToOne: false
                            },
 "bootstrap_platform_admin":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"campaign_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
+                           },
+"campaign_dispatch":
+{ Args: { "p_limit"?: number }; Returns: number
+                           },
+"campaign_preview":
+{ Args: { "p_branch_id"?: string,"p_segment": string,"p_tenant_id": string }; Returns: number
+                           },
+"campaign_send_allowed":
+{ Args: { "p_message_id": string }; Returns: boolean
+                           },
+"campaign_stats":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "campaign_id": string,"status": string,"total": number
+            }[]
+                           },
+"campaign_unsubscribe":
+{ Args: { "p_token": string }; Returns: boolean
                            },
 "cancel_leave":
 { Args: { "p_expected_version": number,"p_leave_id": string }; Returns: {
