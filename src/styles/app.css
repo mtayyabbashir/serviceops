@@ -238,3 +238,24 @@ button.role-trigger {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Keep dialog actions above the scrollable form on short mobile viewports. */
+.modal {
+  max-height: calc(100dvh - 44px);
+  min-height: 0;
+}
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.modal-foot {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+}
+@media (max-width: 700px) {
+  .modal {
+    max-height: calc(100dvh - 18px);
+  }
+}
