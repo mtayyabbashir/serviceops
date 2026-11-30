@@ -133,6 +133,130 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"crm_activities": {
+                  Row: {
+                    "actor_id": string,"body": string,"created_at": string,"id": string,"kind": string,"lead_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"body": string,"created_at"?: string,"id"?: string,"kind": string,"lead_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"lead_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crm_activities_tenant_id_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "crm_leads"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"crm_followups": {
+                  Row: {
+                    "completed_at": string | null,"completed_by": string | null,"created_at": string,"created_by": string,"due_at": string,"id": string,"lead_id": string,"status": string,"tenant_id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by": string,"due_at": string,"id"?: string,"lead_id": string,"status"?: string,"tenant_id": string,"title": string
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string,"due_at"?: string,"id"?: string,"lead_id"?: string,"status"?: string,"tenant_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crm_followups_tenant_id_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "crm_leads"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"crm_leads": {
+                  Row: {
+                    "appointment_id": string | null,"assignee_id": string | null,"branch_id": string | null,"converted_at": string | null,"created_at": string,"created_by": string,"customer_id": string | null,"email": string | null,"id": string,"lost_reason": string | null,"name": string,"phone": string | null,"probability": number,"source": string,"stage_id": string,"status": string,"tenant_id": string,"updated_at": string,"value_paisa": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id"?: string | null,"assignee_id"?: string | null,"branch_id"?: string | null,"converted_at"?: string | null,"created_at"?: string,"created_by": string,"customer_id"?: string | null,"email"?: string | null,"id"?: string,"lost_reason"?: string | null,"name": string,"phone"?: string | null,"probability"?: number,"source": string,"stage_id": string,"status"?: string,"tenant_id": string,"updated_at"?: string,"value_paisa"?: number,"version"?: number
+                  }
+                  Update: {
+                    "appointment_id"?: string | null,"assignee_id"?: string | null,"branch_id"?: string | null,"converted_at"?: string | null,"created_at"?: string,"created_by"?: string,"customer_id"?: string | null,"email"?: string | null,"id"?: string,"lost_reason"?: string | null,"name"?: string,"phone"?: string | null,"probability"?: number,"source"?: string,"stage_id"?: string,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"value_paisa"?: number,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crm_leads_tenant_id_appointment_id_fkey"
+      columns: ["tenant_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "crm_leads_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "crm_leads_tenant_id_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "crm_leads_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "crm_leads_tenant_id_stage_id_fkey"
+      columns: ["tenant_id","stage_id"]
+isOneToOne: false
+      referencedRelation: "crm_stages"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"crm_requests": {
+                  Row: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crm_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crm_stages": {
+                  Row: {
+                    "active": boolean,"id": string,"name": string,"position": number,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"id"?: string,"name": string,"position": number,"tenant_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"id"?: string,"name"?: string,"position"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crm_stages_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"customers": {
                   Row: {
                     "anonymised_at": string | null,"archived_at": string | null,"created_at": string,"created_by": string | null,"email": string | null,"full_name": string,"id": string,"marketing_opt_in": boolean,"marketing_opt_in_at": string | null,"name_normalized": string | null,"notes": string | null,"phone_e164": string | null,"preferred_branch_id": string | null,"segment": string,"status": string,"tags": (string)[],"tenant_id": string,"updated_at": string,"updated_by": string | null,"version": number
@@ -817,6 +941,24 @@ isOneToOne: false
 "create_invitation":
 { Args: { "p_branch_id": string,"p_email": string,"p_first_name": string,"p_last_name": string,"p_message": string,"p_role_id": string,"p_tenant_id": string }; Returns: {
               "invitation_id": string,"result": string
+            }[]
+                           },
+"crm_assignees":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "display_name": string,"user_id": string
+            }[]
+                           },
+"crm_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
+                           },
+"crm_performance":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "assignee_id": string,"lost_leads": number,"open_leads": number,"pipeline_paisa": number,"won_leads": number
+            }[]
+                           },
+"crm_summary":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "due_followups": number,"lost_leads": number,"open_leads": number,"pipeline_paisa": number,"weighted_paisa": number,"won_leads": number
             }[]
                            },
 "decide_leave":
