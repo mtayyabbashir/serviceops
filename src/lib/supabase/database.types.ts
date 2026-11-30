@@ -21,7 +21,125 @@ export type Database = {
           CompositeTypes: {
             [_ in never]: never
           }
-        },"public": {
+        },"integration_deliveries": {
+                  Row: {
+                    "attempts": number,"audit_id": number,"created_at": string,"error_code": string | null,"finished_at": string | null,"hook_id": string,"hook_version": number,"http_status": number | null,"id": string,"lease_id": string | null,"lease_until": string | null,"next_at": string,"payload": Json,"status": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"audit_id": number,"created_at"?: string,"error_code"?: string | null,"finished_at"?: string | null,"hook_id": string,"hook_version": number,"http_status"?: number | null,"id"?: string,"lease_id"?: string | null,"lease_until"?: string | null,"next_at"?: string,"payload": Json,"status"?: string,"tenant_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"audit_id"?: number,"created_at"?: string,"error_code"?: string | null,"finished_at"?: string | null,"hook_id"?: string,"hook_version"?: number,"http_status"?: number | null,"id"?: string,"lease_id"?: string | null,"lease_until"?: string | null,"next_at"?: string,"payload"?: Json,"status"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_deliveries_audit_id_fkey"
+      columns: ["audit_id"]
+isOneToOne: false
+      referencedRelation: "audit_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "integration_deliveries_tenant_id_hook_id_fkey"
+      columns: ["tenant_id","hook_id"]
+isOneToOne: false
+      referencedRelation: "integration_hooks"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"integration_hooks": {
+                  Row: {
+                    "branch_id": string | null,"created_at": string,"destination": string,"enabled": boolean,"events": (string)[],"id": string,"name": string,"owner_id": string,"signing_version": number,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id"?: string | null,"created_at"?: string,"destination": string,"enabled"?: boolean,"events": (string)[],"id"?: string,"name": string,"owner_id": string,"signing_version"?: number,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "branch_id"?: string | null,"created_at"?: string,"destination"?: string,"enabled"?: boolean,"events"?: (string)[],"id"?: string,"name"?: string,"owner_id"?: string,"signing_version"?: number,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_hooks_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "integration_hooks_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"integration_keys": {
+                  Row: {
+                    "branch_id": string | null,"created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"name": string,"owner_id": string,"prefix": string,"revoked_at": string | null,"scopes": (string)[],"secret_hash": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id"?: string | null,"created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"name": string,"owner_id": string,"prefix": string,"revoked_at"?: string | null,"scopes": (string)[],"secret_hash": string,"tenant_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"name"?: string,"owner_id"?: string,"prefix"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"secret_hash"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_keys_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "integration_keys_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"integration_requests": {
+                  Row: {
+                    "actor_id": string,"fingerprint": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"fingerprint": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"fingerprint"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"integration_usage": {
+                  Row: {
+                    "day": string,"denied_count": number,"endpoint": string,"key_id": string,"success_count": number,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"denied_count"?: number,"endpoint": string,"key_id": string,"success_count"?: number,"tenant_id": string
+                  }
+                  Update: {
+                    "day"?: string,"denied_count"?: number,"endpoint"?: string,"key_id"?: string,"success_count"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_usage_tenant_id_key_id_fkey"
+      columns: ["tenant_id","key_id"]
+isOneToOne: false
+      referencedRelation: "integration_keys"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"public": {
           Tables: {
             "appointment_resources": {
                   Row: {
@@ -885,6 +1003,21 @@ isOneToOne: false
                            },
 "export_customers":
 { Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
+                           },
+"integration_claim":
+{ Args: { "p_limit"?: number }; Returns: Json
+                           },
+"integration_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
+                           },
+"integration_finish":
+{ Args: { "p_error": string,"p_http_status": number,"p_id": string,"p_lease": string,"p_retry": boolean }; Returns: boolean
+                           },
+"integration_key_list":
+{ Args: { "p_tenant_id": string }; Returns: Json
+                           },
+"integration_read":
+{ Args: { "p_after"?: string,"p_hash": string,"p_limit"?: number,"p_prefix": string,"p_scope": string }; Returns: Json
                            },
 "invitable_roles":
 { Args: { "p_tenant_id": string }; Returns: {
