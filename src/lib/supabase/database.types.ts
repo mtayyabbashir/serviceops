@@ -805,11 +805,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"check_rate_limit":
-{ Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
-                           },
 "change_member_status":
 { Args: { "p_expected_version": number,"p_membership_id": string,"p_reason": string,"p_status": string,"p_tenant_id": string }; Returns: string
+                           },
+"check_rate_limit":
+{ Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
 "create_appointment":
 { Args: { "p_branch_id": string,"p_customer_id": string,"p_notes"?: string,"p_service_id": string,"p_source"?: string,"p_staff_id": string,"p_starts_at": string,"p_tenant_id": string }; Returns: string
