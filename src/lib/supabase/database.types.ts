@@ -409,7 +409,171 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"portal_accounts": { Row: { "created_at": string,"customer_id": string,"tenant_id": string,"user_id": string,"verified_email": string }; ComputedFields: never; Insert: { "created_at"?: string,"customer_id": string,"tenant_id": string,"user_id": string,"verified_email": string }; Update: { "created_at"?: string,"customer_id"?: string,"tenant_id"?: string,"user_id"?: string,"verified_email"?: string }; Relationships: [{ foreignKeyName: "portal_accounts_tenant_id_customer_id_fkey", columns: ["tenant_id","customer_id"], isOneToOne: true, referencedRelation: "customers", referencedColumns: ["tenant_id","id"] },{ foreignKeyName: "portal_accounts_tenant_id_fkey", columns: ["tenant_id"], isOneToOne: false, referencedRelation: "tenants", referencedColumns: ["id"] }] },"portal_link_requests": { Row: { "created_at": string,"email": string,"id": string,"name": string,"phone": string,"status": string,"tenant_id": string,"user_id": string }; ComputedFields: never; Insert: { "created_at"?: string,"email": string,"id"?: string,"name": string,"phone": string,"status"?: string,"tenant_id": string,"user_id": string }; Update: { "created_at"?: string,"email"?: string,"id"?: string,"name"?: string,"phone"?: string,"status"?: string,"tenant_id"?: string,"user_id"?: string }; Relationships: [{ foreignKeyName: "portal_link_requests_tenant_id_fkey", columns: ["tenant_id"], isOneToOne: false, referencedRelation: "tenants", referencedColumns: ["id"] }] },"portal_requests": { Row: { "payload": Json,"request_id": string,"result": string,"tenant_id": string,"user_id": string }; ComputedFields: never; Insert: { "payload": Json,"request_id": string,"result": string,"tenant_id": string,"user_id": string }; Update: { "payload"?: Json,"request_id"?: string,"result"?: string,"tenant_id"?: string,"user_id"?: string }; Relationships: [{ foreignKeyName: "portal_requests_tenant_id_fkey", columns: ["tenant_id"], isOneToOne: false, referencedRelation: "tenants", referencedColumns: ["id"] }] },"portal_settings": { Row: { "enabled": boolean,"tenant_id": string,"updated_at": string }; ComputedFields: never; Insert: { "enabled"?: boolean,"tenant_id": string,"updated_at"?: string }; Update: { "enabled"?: boolean,"tenant_id"?: string,"updated_at"?: string }; Relationships: [{ foreignKeyName: "portal_settings_tenant_id_fkey", columns: ["tenant_id"], isOneToOne: true, referencedRelation: "tenants", referencedColumns: ["id"] }] },"profiles": {
+                },"portal_accounts": {
+                  Row: {
+                    "created_at": string,"customer_id": string,"tenant_id": string,"user_id": string,"verified_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"customer_id": string,"tenant_id": string,"user_id": string,"verified_email": string
+                  }
+                  Update: {
+                    "created_at"?: string,"customer_id"?: string,"tenant_id"?: string,"user_id"?: string,"verified_email"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_accounts_tenant_id_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: true
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "portal_accounts_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"portal_checkout_requests": {
+                  Row: {
+                    "amount_paisa": number,"branch_id": string,"created_at": string,"customer_id": string,"customer_reference": string,"id": string,"kind": string,"method": string,"request_id": string,"result_id": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"target_id": string,"target_version": number,"tenant_id": string,"user_id": string,"verified_reference": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"branch_id": string,"created_at"?: string,"customer_id": string,"customer_reference": string,"id"?: string,"kind": string,"method": string,"request_id": string,"result_id"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"target_id": string,"target_version": number,"tenant_id": string,"user_id": string,"verified_reference"?: string | null
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"branch_id"?: string,"created_at"?: string,"customer_id"?: string,"customer_reference"?: string,"id"?: string,"kind"?: string,"method"?: string,"request_id"?: string,"result_id"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"target_id"?: string,"target_version"?: number,"tenant_id"?: string,"user_id"?: string,"verified_reference"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_checkout_requests_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "portal_checkout_requests_tenant_id_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "portal_checkout_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"portal_enrollments": {
+                  Row: {
+                    "created_at": string,"email": string,"tenant_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"tenant_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"tenant_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_enrollments_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"portal_link_requests": {
+                  Row: {
+                    "created_at": string,"email": string,"id": string,"name": string,"phone": string,"status": string,"tenant_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"id"?: string,"name": string,"phone": string,"status"?: string,"tenant_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"id"?: string,"name"?: string,"phone"?: string,"status"?: string,"tenant_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_link_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"portal_phone_verifications": {
+                  Row: {
+                    "customer_id": string,"expires_at": string,"phone": string,"tenant_id": string,"user_id": string,"verification_sid": string,"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "customer_id": string,"expires_at": string,"phone": string,"tenant_id": string,"user_id": string,"verification_sid": string,"verified_at"?: string | null
+                  }
+                  Update: {
+                    "customer_id"?: string,"expires_at"?: string,"phone"?: string,"tenant_id"?: string,"user_id"?: string,"verification_sid"?: string,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_phone_verifications_tenant_id_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "portal_phone_verifications_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"portal_requests": {
+                  Row: {
+                    "payload": Json,"request_id": string,"result": string,"tenant_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "payload": Json,"request_id": string,"result": string,"tenant_id": string,"user_id": string
+                  }
+                  Update: {
+                    "payload"?: Json,"request_id"?: string,"result"?: string,"tenant_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"portal_settings": {
+                  Row: {
+                    "enabled": boolean,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "enabled"?: boolean,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_settings_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: true
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "avatar_path": string | null,"created_at": string,"first_name": string | null,"id": string,"last_name": string | null,"last_seen_at": string | null,"phone": string | null,"updated_at": string
                   }
@@ -971,21 +1135,57 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "portal_admin":
-{ Args: { "p_payload": Json,"p_tenant_id": string }; Returns: string },
+{ Args: { "p_payload": Json,"p_tenant_id": string }; Returns: string
+                           },
 "portal_auth_eligible":
-{ Args: { "p_email": string,"p_operation": string,"p_slug": string }; Returns: boolean },
+{ Args: { "p_email": string,"p_operation": string,"p_slug": string }; Returns: boolean
+                           },
 "portal_business":
-{ Args: { "p_slug": string }; Returns: { "name": string,"tenant_id": string }[] },
+{ Args: { "p_slug": string }; Returns: {
+              "name": string,"tenant_id": string
+            }[]
+                           },
 "portal_catalog":
-{ Args: { "p_slug": string }; Returns: Json },
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"portal_checkout_cancel":
+{ Args: { "p_id": string,"p_slug": string }; Returns: boolean
+                           },
+"portal_checkout_catalog":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"portal_checkout_review":
+{ Args: { "p_id": string,"p_payload": Json,"p_tenant_id": string }; Returns: string
+                           },
+"portal_checkout_submit":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_slug": string }; Returns: string
+                           },
 "portal_command":
-{ Args: { "p_payload": Json,"p_request_id": string,"p_slug": string }; Returns: string },
+{ Args: { "p_payload": Json,"p_request_id": string,"p_slug": string }; Returns: string
+                           },
 "portal_dashboard":
-{ Args: { "p_slug": string }; Returns: Json },
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"portal_enroll":
+{ Args: { "p_email": string,"p_slug": string,"p_user_id": string }; Returns: boolean
+                           },
+"portal_phone_challenge":
+{ Args: { "p_slug": string,"p_user_id": string }; Returns: string
+                           },
+"portal_phone_record":
+{ Args: { "p_approved": boolean,"p_phone": string,"p_sid": string,"p_slug": string,"p_user_id": string }; Returns: boolean
+                           },
+"portal_phone_status":
+{ Args: { "p_slug": string }; Returns: boolean
+                           },
 "portal_register":
-{ Args: { "p_name": string,"p_phone": string,"p_slug": string }; Returns: string },
+{ Args: { "p_name": string,"p_phone": string,"p_slug": string }; Returns: string
+                           },
 "portal_slots":
-{ Args: { "p_branch_id": string,"p_day": string,"p_service_id": string,"p_slug": string,"p_staff_id": string }; Returns: { "starts_at": string }[] },
+{ Args: { "p_branch_id": string,"p_day": string,"p_service_id": string,"p_slug": string,"p_staff_id": string }; Returns: {
+              "starts_at": string
+            }[]
+                           },
 "rate_limit_count":
 { Args: { "p_key": string,"p_window_seconds": number }; Returns: number
                            },
