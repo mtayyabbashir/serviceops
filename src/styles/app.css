@@ -259,3 +259,15 @@ button.role-trigger {
     max-height: calc(100dvh - 18px);
   }
 }
+
+/* Mobile browsers may zoom focused small controls and displace click coordinates. */
+@media (max-width: 700px) {
+  .modal .input,
+  .modal .select,
+  .modal .textarea {
+    font-size: 16px;
+  }
+  .modal .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
