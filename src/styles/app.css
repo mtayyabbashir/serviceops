@@ -238,3 +238,44 @@ button.role-trigger {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.finance-invoice {
+  max-width: 800px;
+  margin: 0 auto;
+}
+.finance-invoice table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.finance-invoice th,
+.finance-invoice td {
+  padding: 10px;
+  border-bottom: 1px solid #dfe7e7;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+  body:has(.finance-invoice) .sidebar,
+  body:has(.finance-invoice) .topbar,
+  body:has(.finance-invoice) .no-print,
+  body:has(.finance-invoice) .skip-link {
+    display: none !important;
+  }
+  body:has(.finance-invoice) .main-area,
+  body:has(.finance-invoice) .content {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+  .finance-invoice {
+    box-shadow: none;
+    border: 0;
+    max-width: none;
+  }
+  .finance-invoice tr {
+    break-inside: avoid;
+  }
+}
