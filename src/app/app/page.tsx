@@ -1,3 +1,5 @@
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { accessSchema } from '@/modules/support/schema';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { hasPlatformGrant } from '@/modules/platform/context';
@@ -9,6 +11,11 @@ export default async function AppLanding() {
   const accessible = (await getMyWorkspaces()).filter((w) => w.canAccess);
   const platform = await hasPlatformGrant();
   // FR-008-02: platform admins without a business land in the console; with one, they choose.
+  if (accessible.length === 0 && !platform) {
+    const db = await createSupabaseServerClient();
+    const support = accessSchema.safeParse((await db.rpc('support_access')).data);
+    if (support.success && support.data.agent) redirect('/support-desk');
+  }
   if (accessible.length === 0) redirect(platform ? '/platform' : '/account/unavailable');
   if (platform) redirect('/select-organization');
   const last = (await cookies()).get('so_last_ws')?.value;
