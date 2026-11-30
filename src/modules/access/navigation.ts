@@ -168,6 +168,14 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         wave: 3,
       },
       {
+        id: 'portal',
+        label: 'Customer portal',
+        title: 'Customer portal settings',
+        icon: 'users',
+        anyOf: ['customer.update'],
+        wave: 4,
+      },
+      {
         id: 'workflows',
         label: 'Workflow automation',
         title: 'Workflow automation',
