@@ -7,7 +7,7 @@ import { z } from 'zod';
  * instead of producing a broken email. Each template has an HTML and a plain-text version.
  */
 
-export const TEMPLATE_KEYS = ['system_notice', 'invitation'] as const;
+export const TEMPLATE_KEYS = ['system_notice', 'invitation', 'marketing_campaign'] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 
 export interface RenderedEmail {
@@ -56,6 +56,12 @@ export const templateSchemas = {
     heading: line(120),
     message: paragraph(2000),
     businessName: name(120).optional(),
+  }),
+  marketing_campaign: z.object({
+    heading: line(120),
+    message: paragraph(1800),
+    businessName: name(120),
+    unsubscribeToken: z.uuid(),
   }),
   invitation: z.object({
     businessName: name(120),
@@ -219,7 +225,7 @@ ${message}<p style="margin:0;font-size:12px;line-height:1.6;color:#72808d">If yo
 }
 
 /** Current version of each template; stored on the outbox row (`template_version`). */
-export const TEMPLATE_VERSIONS: Record<TemplateKey, number> = { system_notice: 1, invitation: 1 };
+export const TEMPLATE_VERSIONS: Record<TemplateKey, number> = { system_notice: 1, invitation: 1, marketing_campaign: 1 };
 
 export function isTemplateKey(value: string): value is TemplateKey {
   return (TEMPLATE_KEYS as readonly string[]).includes(value);
@@ -238,6 +244,23 @@ export function renderTemplate(
     const parsed = templateSchemas.system_notice.safeParse(variables);
     if (!parsed.success) throw new TemplateRenderError('invalid_variables');
     return renderSystemNotice(parsed.data, ctx);
+  }
+  if (type === 'marketing_campaign') {
+    const parsed = templateSchemas.marketing_campaign.safeParse(variables);
+    if (!parsed.success) throw new TemplateRenderError('invalid_variables');
+    const v = parsed.data;
+    const unsubscribe = new URL('/api/campaigns/unsubscribe?token=' + v.unsubscribeToken, ctx.appUrl).href;
+    return {
+      subject: subjectLine(v.heading),
+      html: layout({
+        preheader: 'Marketing message from ' + v.businessName,
+        heading: v.heading,
+        bodyHtml: '<p style="' + P + '">' + escapeHtml(v.businessName) + ' · Marketing message</p><p style="' + P + '">' + escapeMultiline(v.message) + '</p><p><a href="' + escapeHtml(unsubscribe) + '">Unsubscribe from marketing emails</a></p>',
+        footerName: v.businessName,
+        ctx,
+      }),
+      text: [v.heading, v.businessName + ' · Marketing message', '', v.message, '', 'Unsubscribe: ' + unsubscribe, textFooter(ctx, v.businessName)].join('\n'),
+    };
   }
   const parsed = templateSchemas.invitation.safeParse(variables);
   if (!parsed.success) throw new TemplateRenderError('invalid_variables');
