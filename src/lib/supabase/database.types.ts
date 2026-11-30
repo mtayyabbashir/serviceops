@@ -541,6 +541,112 @@ isOneToOne: false
       referencedColumns: ["tenant_id","id"]
     }
                   ]
+                },"saas_invoices": {
+                  Row: {
+                    "amount_paisa": number,"cycle": string,"due_at": string,"id": string,"issued_at": string,"paid_at": string | null,"plan_code": string,"snapshot": Json,"status": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"cycle": string,"due_at": string,"id"?: string,"issued_at"?: string,"paid_at"?: string | null,"plan_code": string,"snapshot": Json,"status"?: string,"tenant_id": string
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"cycle"?: string,"due_at"?: string,"id"?: string,"issued_at"?: string,"paid_at"?: string | null,"plan_code"?: string,"snapshot"?: Json,"status"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saas_invoices_plan_code_fkey"
+      columns: ["plan_code"]
+isOneToOne: false
+      referencedRelation: "saas_plans"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "saas_invoices_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "saas_subscriptions"
+      referencedColumns: ["tenant_id"]
+    }
+                  ]
+                },"saas_payments": {
+                  Row: {
+                    "amount_paisa": number,"id": string,"invoice_id": string,"method": string,"recorded_at": string,"recorded_by": string,"reference": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"id"?: string,"invoice_id": string,"method": string,"recorded_at"?: string,"recorded_by": string,"reference": string,"tenant_id": string
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"id"?: string,"invoice_id"?: string,"method"?: string,"recorded_at"?: string,"recorded_by"?: string,"reference"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saas_payments_tenant_id_invoice_id_fkey"
+      columns: ["tenant_id","invoice_id"]
+isOneToOne: false
+      referencedRelation: "saas_invoices"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"saas_plans": {
+                  Row: {
+                    "active": boolean,"annual_paisa": number,"branch_limit": number,"code": string,"features": (string)[],"member_limit": number,"monthly_booking_limit": number,"monthly_paisa": number,"name": string,"staff_limit": number,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"annual_paisa": number,"branch_limit": number,"code": string,"features"?: (string)[],"member_limit": number,"monthly_booking_limit": number,"monthly_paisa": number,"name": string,"staff_limit": number,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"annual_paisa"?: number,"branch_limit"?: number,"code"?: string,"features"?: (string)[],"member_limit"?: number,"monthly_booking_limit"?: number,"monthly_paisa"?: number,"name"?: string,"staff_limit"?: number,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"saas_requests": {
+                  Row: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"saas_subscriptions": {
+                  Row: {
+                    "billing_suspended": boolean,"cancel_at_end": boolean,"cycle": string,"grace_until": string,"period_end": string,"period_start": string,"plan_code": string,"requested_cycle": string | null,"requested_plan": string | null,"snapshot": Json,"state": string,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_suspended"?: boolean,"cancel_at_end"?: boolean,"cycle": string,"grace_until": string,"period_end": string,"period_start": string,"plan_code": string,"requested_cycle"?: string | null,"requested_plan"?: string | null,"snapshot": Json,"state": string,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "billing_suspended"?: boolean,"cancel_at_end"?: boolean,"cycle"?: string,"grace_until"?: string,"period_end"?: string,"period_start"?: string,"plan_code"?: string,"requested_cycle"?: string | null,"requested_plan"?: string | null,"snapshot"?: Json,"state"?: string,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saas_subscriptions_plan_code_fkey"
+      columns: ["plan_code"]
+isOneToOne: false
+      referencedRelation: "saas_plans"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "saas_subscriptions_requested_plan_fkey"
+      columns: ["requested_plan"]
+isOneToOne: false
+      referencedRelation: "saas_plans"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "saas_subscriptions_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: true
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"service_branches": {
                   Row: {
                     "branch_id": string,"created_at": string,"service_id": string,"tenant_id": string
@@ -1024,6 +1130,21 @@ isOneToOne: false
 { Args: { "p_tenant_id": string }; Returns: {
               "assigned": number,"role_id": string
             }[]
+                           },
+"saas_admin_command":
+{ Args: { "p_payload": Json,"p_request_id": string }; Returns: string
+                           },
+"saas_owner_view":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"saas_platform_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"saas_request_change":
+{ Args: { "p_cycle": string,"p_plan": string,"p_slug": string,"p_version": number }; Returns: boolean
+                           },
+"saas_tick":
+{ Args: { "p_limit"?: number }; Returns: number
                            },
 "save_branch":
 { Args: { "p_address": string,"p_branch_id": string,"p_city": string,"p_closes_at": string,"p_expected_version": number,"p_name": string,"p_opens_at": string,"p_phone": string,"p_status": string,"p_tenant_id": string }; Returns: string
