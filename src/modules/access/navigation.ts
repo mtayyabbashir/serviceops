@@ -228,6 +228,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['settings.manage'],
         wave: 4,
       },
+      { id: 'support', label: 'Help & support', title: 'Help & support', icon: 'help', anyOf: [], wave: 4 },
       {
         id: 'audit',
         label: 'Activity & audit',
