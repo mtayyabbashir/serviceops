@@ -8,6 +8,7 @@ create table public.inventory_items (
   name text not null check (length(name) between 1 and 120),
   unit text not null check (length(unit) between 1 and 30),
   reorder_level integer not null default 0 check (reorder_level >= 0),
+  version integer not null default 1,
   on_hand integer not null default 0 check (on_hand >= 0),
   active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -22,6 +23,7 @@ create table public.inventory_suppliers (
   name text not null check (length(name) between 1 and 120),
   contact text not null default '' check (length(contact) <= 250),
   active boolean not null default true,
+  version integer not null default 1,
   created_at timestamptz not null default now(),
   foreign key (tenant_id,branch_id) references public.branches(tenant_id,id),
   unique (tenant_id,branch_id,id)
@@ -119,6 +121,34 @@ begin
   elsif v_op='supplier' then
     insert into public.inventory_suppliers(tenant_id,branch_id,name,contact)
     values(p_tenant_id,p_branch_id,btrim(p_payload->>'name'),coalesce(btrim(p_payload->>'contact'),'')) returning id into v_id;
+  elsif v_op='edit_item' then
+    update public.inventory_items set name=btrim(p_payload->>'name'),
+      reorder_level=(p_payload->>'reorder')::int,version=version+1
+    where tenant_id=p_tenant_id and branch_id=p_branch_id and id=(p_payload->>'itemId')::uuid
+      and version=(p_payload->>'version')::int returning id into v_id;
+    if not found then raise exception 'stale_item'; end if;
+  elsif v_op='archive_item' then
+    if exists(select 1 from public.inventory_orders where tenant_id=p_tenant_id and branch_id=p_branch_id
+      and item_id=(p_payload->>'itemId')::uuid and status in ('draft','ordered','partial')) then
+      raise exception 'open_orders'; end if;
+    update public.inventory_items set active=false,version=version+1
+    where tenant_id=p_tenant_id and branch_id=p_branch_id and id=(p_payload->>'itemId')::uuid
+      and version=(p_payload->>'version')::int and on_hand=0 and active returning id into v_id;
+    if not found then raise exception 'item_not_archivable'; end if;
+  elsif v_op='edit_supplier' then
+    update public.inventory_suppliers set name=btrim(p_payload->>'name'),
+      contact=coalesce(btrim(p_payload->>'contact'),''),version=version+1
+    where tenant_id=p_tenant_id and branch_id=p_branch_id and id=(p_payload->>'supplierId')::uuid
+      and version=(p_payload->>'version')::int returning id into v_id;
+    if not found then raise exception 'stale_supplier'; end if;
+  elsif v_op='archive_supplier' then
+    if exists(select 1 from public.inventory_orders where tenant_id=p_tenant_id and branch_id=p_branch_id
+      and supplier_id=(p_payload->>'supplierId')::uuid and status in ('draft','ordered','partial')) then
+      raise exception 'open_orders'; end if;
+    update public.inventory_suppliers set active=false,version=version+1
+    where tenant_id=p_tenant_id and branch_id=p_branch_id and id=(p_payload->>'supplierId')::uuid
+      and version=(p_payload->>'version')::int and active returning id into v_id;
+    if not found then raise exception 'supplier_not_archivable'; end if;
   elsif v_op='order' then
     if not exists(select 1 from public.inventory_items where tenant_id=p_tenant_id and branch_id=p_branch_id and id=(p_payload->>'itemId')::uuid and active)
       or not exists(select 1 from public.inventory_suppliers where tenant_id=p_tenant_id and branch_id=p_branch_id and id=(p_payload->>'supplierId')::uuid and active) then raise exception 'invalid_order'; end if;
