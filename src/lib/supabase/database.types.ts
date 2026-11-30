@@ -736,6 +736,11 @@ isOneToOne: false
               "membership_id": string,"result": string,"tenant_slug": string
             }[]
                            },
+"analytics_report":
+{ Args: { "p_branch_id"?: string,"p_from": string,"p_tenant_id": string,"p_to": string }; Returns: {
+              "group_name": string,"metric": string,"section": string,"unit": string,"value": number
+            }[]
+                           },
 "anonymise_customer":
 { Args: { "p_customer_id": string,"p_expected_version": number }; Returns: Json
                            },
