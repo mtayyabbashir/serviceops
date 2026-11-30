@@ -16,7 +16,13 @@ export default async function InventoryPage({ params, searchParams }: {
   if (!workspace.permissions.has('inventory.manage')) return <PageHead title="No access" subtitle="Inventory & procurement" />;
   const db = await createSupabaseServerClient();
   const id = workspace.tenant.id;
-  const { data: branches, error } = await db.from('branches').select('id,name').eq('tenant_id', id).eq('status','active').order('name');
+  const scope = await db.rpc('my_branch_scope', { p_tenant_id: id, p_permission: 'inventory.manage' });
+  if (scope.error) throw new Error('Unable to load inventory permissions');
+  const allowed = scope.data?.[0];
+  if (!allowed || (!allowed.organization_wide && !allowed.branch_ids.length)) return <PageHead title="No access" subtitle="No inventory-managed branches." />;
+  let branchQuery = db.from('branches').select('id,name').eq('tenant_id', id).eq('status','active');
+  if (!allowed.organization_wide) branchQuery = branchQuery.in('id', allowed.branch_ids);
+  const { data: branches, error } = await branchQuery.order('name');
   if (error) throw new Error('Unable to load branches');
   const selected = z.uuid().safeParse(query.branch).success ? branches?.find((b) => b.id === query.branch) : branches?.[0];
   if (!selected) return <PageHead title="Inventory & procurement" subtitle="Select an active branch to manage inventory." />;
@@ -80,7 +86,7 @@ export default async function InventoryPage({ params, searchParams }: {
       </Card>
       <div className="section-gap" />
       <Card title="Purchase orders" subtitle="Draft, order, receive partially or fully, or cancel an unreceived order.">
-        {active.length && vendors.some((v) => v.active) ? <InventoryCommandForm {...common} op="order" label="Create draft purchase order">
+        {active.length > 0 && vendors.some((v) => v.active) ? <InventoryCommandForm {...common} op="order" label="Create draft purchase order">
           <div className="form-grid">
             <label>Item<select className="input" name="itemId" required>{active.map((i) => <option key={i.id} value={i.id}>{i.sku} — {i.name}</option>)}</select></label>
             <label>Supplier<select className="input" name="supplierId" required>{vendors.filter((v) => v.active).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
