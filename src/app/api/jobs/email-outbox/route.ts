@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthorizedCronRequest } from '@/modules/email/signatures';
 import { createEmailService, createOutboxRepository } from '@/modules/email/server';
 import type { DrainSummary } from '@/modules/email/service';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { expireInvitations } from '@/modules/invitations/server';
 
 /**
@@ -36,6 +37,14 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 
+  let reportsQueued: number | null = null;
+  try {
+    const result = await createSupabaseAdminClient().rpc('report_dispatch_due', { p_limit: 25 });
+    if (result.error) throw new Error('report_dispatch_failed');
+    reportsQueued = result.data;
+  } catch (error) {
+    logError('report.dispatch.error', error);
+  }
   let summary: DrainSummary | null = null;
   let drainFailed = false;
   try {
@@ -67,7 +76,7 @@ async function handle(request: NextRequest) {
 
   if (drainFailed)
     return NextResponse.json({ error: 'internal_error', purged }, { status: 500, headers: NO_STORE });
-  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired }, { headers: NO_STORE });
+  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired, reportsQueued }, { headers: NO_STORE });
 }
 
 export const GET = handle;
