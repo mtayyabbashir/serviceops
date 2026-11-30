@@ -15,5 +15,5 @@ export const commandSchema = z.discriminatedUnion('op',[
 ]);
 export const keyList = z.array(z.object({id,name:z.string(),prefix:z.string(),scopes:z.array(z.enum(scopes)),branch_id:id.nullable(),expires_at:z.string(),revoked_at:z.string().nullable(),created_at:z.string(),last_used_at:z.string().nullable()}));
 export const readResponse = z.object({status:z.number().int(),data:z.array(z.record(z.string(),z.unknown())).optional(),next_cursor:id.nullish()});
-export const deliveryList=z.array(z.object({id,lease:id,hook_id:id,signing_version:z.number().int().positive(),destination:z.string(),payload:z.record(z.string(),z.unknown())}));
+export const deliveryList=z.array(z.object({id,tenant_id:id,lease:id,hook_id:id,signing_version:z.number().int().positive(),destination:z.string(),payload:z.record(z.string(),z.unknown())}));
 export const slugSchema=z.string().regex(/^[a-z0-9-]{2,63}$/);
