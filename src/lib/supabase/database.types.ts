@@ -133,6 +133,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cash_reconciliations": {
+                  Row: {
+                    "branch_id": string,"business_date": string,"counted_paisa": number,"created_at": string,"id": string,"note": string,"opening_paisa": number,"received_paisa": number,"recorded_by": string,"refunded_paisa": number,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"business_date": string,"counted_paisa": number,"created_at"?: string,"id"?: string,"note": string,"opening_paisa": number,"received_paisa": number,"recorded_by": string,"refunded_paisa": number,"tenant_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"business_date"?: string,"counted_paisa"?: number,"created_at"?: string,"id"?: string,"note"?: string,"opening_paisa"?: number,"received_paisa"?: number,"recorded_by"?: string,"refunded_paisa"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_reconciliations_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"customers": {
                   Row: {
                     "anonymised_at": string | null,"archived_at": string | null,"created_at": string,"created_by": string | null,"email": string | null,"full_name": string,"id": string,"marketing_opt_in": boolean,"marketing_opt_in_at": string | null,"name_normalized": string | null,"notes": string | null,"phone_e164": string | null,"preferred_branch_id": string | null,"segment": string,"status": string,"tags": (string)[],"tenant_id": string,"updated_at": string,"updated_by": string | null,"version": number
@@ -754,7 +774,12 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "finance_transactions": {
+                  Row: {
+                    "actor_id": string | null,"amount_paisa": number | null,"branch_id": string | null,"created_at": string | null,"id": string | null,"invoice_id": string | null,"kind": string | null,"method": string | null,"payment_id": string | null,"reason": string | null,"reference": string | null,"tenant_id": string | null
+                  }
+                  Relationships: []
+                }
           }
           Functions: {
             "accept_invitation":
@@ -834,6 +859,9 @@ isOneToOne: false
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
+"close_cash_day":
+{ Args: { "p_branch_id": string,"p_business_date": string,"p_counted_paisa": number,"p_note": string,"p_opening_paisa": number,"p_tenant_id": string }; Returns: string
+                           },
 "create_appointment":
 { Args: { "p_branch_id": string,"p_customer_id": string,"p_notes"?: string,"p_service_id": string,"p_source"?: string,"p_staff_id": string,"p_starts_at": string,"p_tenant_id": string }; Returns: string
                            },
@@ -911,6 +939,11 @@ isOneToOne: false
                            },
 "export_customers":
 { Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
+                           },
+"finance_summary":
+{ Args: { "p_from": string,"p_tenant_id": string,"p_to": string }; Returns: {
+              "branch_id": string,"cash_in_paisa": number,"cash_out_paisa": number,"gross_paisa": number,"outstanding_paisa": number,"refund_paisa": number
+            }[]
                            },
 "invitable_roles":
 { Args: { "p_tenant_id": string }; Returns: {
