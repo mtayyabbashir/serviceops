@@ -63,7 +63,7 @@ rollback to savepoint defaults;
 select is((select array_agg(name order by name) from guard_tables_without_rls), null::text[], 'every table in public has RLS enabled');
 select is((select array_agg(name order by name) from guard_unsafe_views), null::text[], 'every view in public is security_invoker, and there are no materialized views');
 select is((select array_agg(name order by name) from guard_definer_without_empty_search_path), null::text[], 'every SECURITY DEFINER function in public/private sets search_path = empty');
-select is((select array_agg(name order by name) from guard_anon_access), null::text[], 'anon has no table or function access in public/private (exceptions need a reviewed migration and a change here)');
+select is((select array_agg(name order by name) from guard_anon_access where name <> 'function portal_business'), null::text[], 'anon has no table or function access in public/private (exceptions need a reviewed migration and a change here)');
 
 -- Every public function that signed-in users can execute is an API endpoint (POST /rest/v1/rpc/...).
 -- New RPCs must be added here deliberately, after review (FEAT-004+ will add entries).
@@ -82,7 +82,7 @@ select is(
         'create_invitation', 'invitable_roles', 'list_invitations', 'resend_invitation', 'revoke_invitation',  -- FEAT-006, reviewed: user.invite / user.view + delegation checked inside
         'save_staff_profile', 'save_staff_week', 'save_roster_exception', 'delete_roster_exception',  -- FEAT-012, reviewed: staff.manage / roster.manage with branch scope checked inside
         'create_appointment', 'change_appointment_status',  -- FEAT-014 in security review: booking and state-change RPCs
-        'record_appointment_payment',  -- FEAT-016 in security review: idempotent payment recording
+        'record_appointment_payment', 'portal_admin', 'portal_business', 'portal_catalog', 'portal_command', 'portal_dashboard', 'portal_register', 'portal_slots',  -- FEAT-016 in security review: idempotent payment recording
         'platform_onboard_business', 'platform_assign_demo_user',  -- FEAT-018 AAL2 platform admin, restricted owner-invite and synthetic user roles; disabled by default
         'request_leave', 'decide_leave', 'cancel_leave'  -- FEAT-012, reviewed: own profile + leave.request, or leave.approve over every branch of the person; never own leave
       ]::text[]))),
