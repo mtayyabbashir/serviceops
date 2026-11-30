@@ -1016,6 +1016,9 @@ isOneToOne: false
 "integration_key_list":
 { Args: { "p_tenant_id": string }; Returns: Json
                            },
+"integration_send_allowed":
+{ Args: { "p_id": string,"p_lease": string }; Returns: boolean
+                           },
 "integration_read":
 { Args: { "p_after"?: string,"p_hash": string,"p_limit"?: number,"p_prefix": string,"p_scope": string }; Returns: Json
                            },
