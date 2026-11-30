@@ -168,6 +168,14 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         wave: 3,
       },
       {
+        id: 'campaigns',
+        label: 'Email campaigns',
+        title: 'Messaging & campaigns',
+        icon: 'message',
+        anyOf: ['messaging.manage'],
+        wave: 3,
+      },
+      {
         id: 'workflows',
         label: 'Workflow automation',
         title: 'Workflow automation',
