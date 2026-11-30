@@ -41,7 +41,9 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
     canViewUsers
       ? supabase
           .from('memberships')
-          .select('id, user_id, status, version, activated_at, membership_roles(roles(name, key), branches(name))')
+          .select(
+            'id, user_id, status, version, activated_at, membership_roles(roles(name, key), branches(name))',
+          )
           .eq('tenant_id', tenantId)
       : Promise.resolve({ data: [], error: null }),
     canViewUsers || canInvite
