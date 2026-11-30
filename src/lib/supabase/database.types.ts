@@ -725,6 +725,96 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"workflow_requests": {
+                  Row: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"payload_hash": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"payload_hash"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workflow_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workflow_rules": {
+                  Row: {
+                    "action_kind": string,"archived": boolean,"assignee_id": string,"body": string,"branch_id": string | null,"created_at": string,"created_by": string,"delay_minutes": number,"due_hours": number,"enabled": boolean,"event_value": string,"id": string,"name": string,"priority": string,"requires_approval": boolean,"task_requires_approval": boolean,"tenant_id": string,"title": string,"trigger_event": string,"updated_at": string,"updated_by": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action_kind": string,"archived"?: boolean,"assignee_id": string,"body"?: string,"branch_id"?: string | null,"created_at"?: string,"created_by": string,"delay_minutes"?: number,"due_hours"?: number,"enabled"?: boolean,"event_value"?: string,"id"?: string,"name": string,"priority": string,"requires_approval"?: boolean,"task_requires_approval"?: boolean,"tenant_id": string,"title": string,"trigger_event": string,"updated_at"?: string,"updated_by": string,"version"?: number
+                  }
+                  Update: {
+                    "action_kind"?: string,"archived"?: boolean,"assignee_id"?: string,"body"?: string,"branch_id"?: string | null,"created_at"?: string,"created_by"?: string,"delay_minutes"?: number,"due_hours"?: number,"enabled"?: boolean,"event_value"?: string,"id"?: string,"name"?: string,"priority"?: string,"requires_approval"?: boolean,"task_requires_approval"?: boolean,"tenant_id"?: string,"title"?: string,"trigger_event"?: string,"updated_at"?: string,"updated_by"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workflow_rules_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "workflow_rules_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "workflow_rules_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workflow_runs": {
+                  Row: {
+                    "approved_by": string | null,"attempts": number,"audit_id": number,"branch_id": string | null,"created_at": string,"decision_note": string | null,"error_code": string | null,"event_value": string,"finished_at": string | null,"id": string,"resource_id": string,"result_id": string | null,"rule_id": string,"rule_snapshot": Json,"rule_version": number,"scheduled_at": string,"status": string,"tenant_id": string,"trigger_event": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_by"?: string | null,"attempts"?: number,"audit_id": number,"branch_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"error_code"?: string | null,"event_value": string,"finished_at"?: string | null,"id"?: string,"resource_id": string,"result_id"?: string | null,"rule_id": string,"rule_snapshot": Json,"rule_version": number,"scheduled_at": string,"status": string,"tenant_id": string,"trigger_event": string
+                  }
+                  Update: {
+                    "approved_by"?: string | null,"attempts"?: number,"audit_id"?: number,"branch_id"?: string | null,"created_at"?: string,"decision_note"?: string | null,"error_code"?: string | null,"event_value"?: string,"finished_at"?: string | null,"id"?: string,"resource_id"?: string,"result_id"?: string | null,"rule_id"?: string,"rule_snapshot"?: Json,"rule_version"?: number,"scheduled_at"?: string,"status"?: string,"tenant_id"?: string,"trigger_event"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workflow_runs_audit_id_fkey"
+      columns: ["audit_id"]
+isOneToOne: false
+      referencedRelation: "audit_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "workflow_runs_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "workflow_runs_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "workflow_runs_tenant_id_rule_id_fkey"
+      columns: ["tenant_id","rule_id"]
+isOneToOne: false
+      referencedRelation: "workflow_rules"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -1176,6 +1266,20 @@ isOneToOne: false
                            },
 "update_customer":
 { Args: { "p_confirm_shared_phone"?: boolean,"p_customer_id": string,"p_email": string,"p_expected_version": number,"p_full_name": string,"p_marketing_opt_in": boolean,"p_notes": string,"p_phone": string,"p_preferred_branch_id": string,"p_segment": string,"p_tags": (string)[] }; Returns: Json
+                           },
+"workflow_assignees":
+{ Args: { "p_branch_id": string,"p_tenant_id": string }; Returns: {
+              "display_name": string,"user_id": string
+            }[]
+                           },
+"workflow_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
+                           },
+"workflow_process":
+{ Args: { "p_limit"?: number,"p_tenant_id"?: string }; Returns: number
+                           },
+"workflow_process_tenant":
+{ Args: { "p_tenant_id": string }; Returns: number
                            }
           }
           Enums: {
