@@ -32,6 +32,18 @@ begin
     execute 'insert into public.payment_refunds(tenant_id,invoice_id,payment_id,amount_paisa,reason,idempotency_key,authorized_by) values($1,$2,$3,50000,''test refund'',gen_random_uuid(),$4)' using t,inv,pay,u;
     update public.invoices set paid_paisa=250000 where id=inv;
   end if;
+  if to_regclass('public.package_purchases') is not null then
+    execute 'with plan as (insert into public.package_plans(tenant_id,name,kind,service_ids,sessions,validity_days,price_paisa) values($1,''Test plan'',''package'',array[$3],2,30,900000) returning id) insert into public.package_purchases(tenant_id,branch_id,customer_id,plan_id,plan_name,kind,service_ids,sessions_total,sessions_remaining,starts_on,expires_on,price_paisa,method,reference,sold_by) select $1,$2,$4,id,''Test plan'',''package'',array[$3],2,2,$5,$5+29,900000,''cash'','''',$6 from plan' using t,b,s,c,d,u;
+  end if;
+  if to_regclass('public.inventory_items') is not null then
+    execute 'insert into public.inventory_items(tenant_id,branch_id,sku,name,unit,reorder_level,on_hand) values($1,$2,''TEST'',''Test SKU'',''each'',5,2)' using t,b;
+  end if;
+  if to_regclass('public.crm_leads') is not null then
+    execute 'with stage as (insert into public.crm_stages(tenant_id,name,position) values($1,''Test stage'',10) returning id) insert into public.crm_leads(tenant_id,stage_id,branch_id,name,source,value_paisa,probability,created_by) select $1,id,$2,''Test lead'',''website'',1000000,40,$3 from stage' using t,b,u;
+  end if;
+  if to_regclass('public.work_tasks') is not null then
+    execute 'insert into public.work_tasks(tenant_id,branch_id,title,assignee_id,priority,due_at,created_by) values($1,$2,''Test overdue'',$3,''high'',now()-interval ''1 day'',$3)' using t,b,u;
+  end if;
   perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal2')::text,true);
   execute 'set local role authenticated';
   select value into n from public.analytics_report(t,d,d,null) where section='appointments' and metric='scheduled';
@@ -45,6 +57,22 @@ begin
   if to_regclass('public.payment_refunds') is not null then
     select value into n from public.analytics_report(t,d,d,null) where section='finance' and group_name='Appointment payments' and metric='refunds';
     if n is distinct from 50000 then raise exception 'refund totals incorrect: %',n; end if;
+  end if;
+  if to_regclass('public.package_purchases') is not null then
+    select value into n from public.analytics_report(t,d,d,null) where section='finance' and group_name='Package payments' and metric='gross collections';
+    if n is distinct from 900000 then raise exception 'package collections incorrect: %',n; end if;
+  end if;
+  if to_regclass('public.inventory_items') is not null then
+    select value into n from public.analytics_report(t,d,d,null) where section='inventory' and metric='low-stock SKUs';
+    if n is distinct from 1 then raise exception 'low-stock count incorrect: %',n; end if;
+  end if;
+  if to_regclass('public.crm_leads') is not null then
+    select value into n from public.analytics_report(t,d,d,null) where section='crm' and metric='weighted pipeline';
+    if n is distinct from 400000 then raise exception 'weighted pipeline incorrect: %',n; end if;
+  end if;
+  if to_regclass('public.work_tasks') is not null then
+    select value into n from public.analytics_report(t,d,d,null) where section='tasks' and metric='overdue';
+    if n is distinct from 1 then raise exception 'overdue count incorrect: %',n; end if;
   end if;
   select value into n from public.analytics_report(t,d-1,d-1,null) where section='appointments' and metric='scheduled';
   if n is distinct from 0 then raise exception 'date filter incorrect: %',n; end if;
