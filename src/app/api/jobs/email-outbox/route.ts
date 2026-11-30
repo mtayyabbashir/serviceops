@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthorizedCronRequest } from '@/modules/email/signatures';
 import { createEmailService, createOutboxRepository } from '@/modules/email/server';
 import type { DrainSummary } from '@/modules/email/service';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { expireInvitations } from '@/modules/invitations/server';
 
 /**
@@ -65,9 +66,18 @@ async function handle(request: NextRequest) {
     logError('invitations.expiry_error', error);
   }
 
+  let workflowsProcessed: number | null = null;
+  try {
+    const result = await createSupabaseAdminClient().rpc('workflow_process', { p_limit: 25 });
+    if (result.error) throw new Error('workflow_process_failed');
+    workflowsProcessed = result.data;
+  } catch (error) {
+    logError('workflow.worker.error', error);
+  }
+
   if (drainFailed)
     return NextResponse.json({ error: 'internal_error', purged }, { status: 500, headers: NO_STORE });
-  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired }, { headers: NO_STORE });
+  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired, workflowsProcessed }, { headers: NO_STORE });
 }
 
 export const GET = handle;
