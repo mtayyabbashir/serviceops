@@ -788,6 +788,11 @@ isOneToOne: false
 "campaign_dispatch":
 { Args: { "p_limit"?: number }; Returns: number
                            },
+"campaign_page_stats":
+{ Args: { "p_campaign_ids": (string)[],"p_tenant_id": string }; Returns: {
+              "campaign_id": string,"status": string,"total": number
+            }[]
+                           },
 "campaign_preview":
 { Args: { "p_branch_id"?: string,"p_segment": string,"p_tenant_id": string }; Returns: number
                            },
