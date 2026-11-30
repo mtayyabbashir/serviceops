@@ -1,0 +1,5 @@
+# FEAT-022 — Tasks and approvals
+
+Implemented branch-scoped task assignment/editing, own queue, priority and due dates, optional independent completion review, rejection with reason, cancellation/reopen, comments, append-only task events, overdue and status counts, and version/idempotency checks. Approval covers task completion only; it does not authorize financial transactions or replace leave/other domain workflows. No push/email notifications or recurring tasks.
+
+Staging migration 20261130214431_tasks_approvals applied. Authenticated synthetic behavioral test passed against staging: eligible assignees, retry protection, cross-branch assignment refusal, self-approval refusal, own-task visibility, employee start/comment/submit, cross-branch refusal, manager rejection and approval, stale approval refusal, summary, reopen/cancel, audit history and outsider denial. Fixtures rolled back. RLS and access grants checked. Unit and browser test files committed; latest CI and independent review remain unverified. No Vercel deployment.
