@@ -972,6 +972,8 @@ isOneToOne: false
       } },
 "portal_admin":
 { Args: { "p_payload": Json,"p_tenant_id": string }; Returns: string },
+"portal_auth_eligible":
+{ Args: { "p_email": string,"p_operation": string,"p_slug": string }; Returns: boolean },
 "portal_business":
 { Args: { "p_slug": string }; Returns: { "name": string,"tenant_id": string }[] },
 "portal_catalog":
