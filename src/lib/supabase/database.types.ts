@@ -711,6 +711,134 @@ isOneToOne: false
       referencedColumns: ["tenant_id","staff_id","branch_id"]
     }
                   ]
+                },"support_agents": {
+                  Row: {
+                    "active": boolean,"display_name": string,"granted_by": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"display_name": string,"granted_by": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"display_name"?: string,"granted_by"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_articles": {
+                  Row: {
+                    "body": string,"category": string,"id": string,"status": string,"title": string,"updated_at": string,"updated_by": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"category": string,"id"?: string,"status"?: string,"title": string,"updated_at"?: string,"updated_by": string,"version"?: number
+                  }
+                  Update: {
+                    "body"?: string,"category"?: string,"id"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_events": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"details": Json,"id": string,"internal": boolean,"tenant_id": string,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"details"?: Json,"id"?: string,"internal"?: boolean,"tenant_id": string,"ticket_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"details"?: Json,"id"?: string,"internal"?: boolean,"tenant_id"?: string,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_events_tenant_id_ticket_id_fkey"
+      columns: ["tenant_id","ticket_id"]
+isOneToOne: false
+      referencedRelation: "support_tickets"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"support_messages": {
+                  Row: {
+                    "author_id": string,"author_type": string,"body": string,"created_at": string,"id": string,"internal": boolean,"tenant_id": string,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"author_type": string,"body": string,"created_at"?: string,"id"?: string,"internal"?: boolean,"tenant_id": string,"ticket_id": string
+                  }
+                  Update: {
+                    "author_id"?: string,"author_type"?: string,"body"?: string,"created_at"?: string,"id"?: string,"internal"?: boolean,"tenant_id"?: string,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_messages_tenant_id_ticket_id_fkey"
+      columns: ["tenant_id","ticket_id"]
+isOneToOne: false
+      referencedRelation: "support_tickets"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"support_requests": {
+                  Row: {
+                    "actor_id": string,"fingerprint": string,"request_id": string,"result": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"fingerprint": string,"request_id": string,"result": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"fingerprint"?: string,"request_id"?: string,"result"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_sla": {
+                  Row: {
+                    "priority": string,"resolution_minutes": number,"response_minutes": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "priority": string,"resolution_minutes": number,"response_minutes": number,"version"?: number
+                  }
+                  Update: {
+                    "priority"?: string,"resolution_minutes"?: number,"response_minutes"?: number,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_tickets": {
+                  Row: {
+                    "assignee_id": string | null,"category": string,"closed_at": string | null,"created_at": string,"escalated_at": string | null,"first_response_at": string | null,"id": string,"priority": string,"rated_at": string | null,"rating": number | null,"rating_comment": string | null,"requester_id": string,"resolution_breached_at": string | null,"resolution_due_at": string,"resolution_minutes": number,"resolved_at": string | null,"response_breached_at": string | null,"response_due_at": string,"response_minutes": number,"status": string,"subject": string,"tenant_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id"?: string | null,"category": string,"closed_at"?: string | null,"created_at"?: string,"escalated_at"?: string | null,"first_response_at"?: string | null,"id"?: string,"priority": string,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"requester_id": string,"resolution_breached_at"?: string | null,"resolution_due_at": string,"resolution_minutes": number,"resolved_at"?: string | null,"response_breached_at"?: string | null,"response_due_at": string,"response_minutes": number,"status"?: string,"subject": string,"tenant_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "assignee_id"?: string | null,"category"?: string,"closed_at"?: string | null,"created_at"?: string,"escalated_at"?: string | null,"first_response_at"?: string | null,"id"?: string,"priority"?: string,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"requester_id"?: string,"resolution_breached_at"?: string | null,"resolution_due_at"?: string,"resolution_minutes"?: number,"resolved_at"?: string | null,"response_breached_at"?: string | null,"response_due_at"?: string,"response_minutes"?: number,"status"?: string,"subject"?: string,"tenant_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_tickets_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "support_agents"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "support_tickets_priority_fkey"
+      columns: ["priority"]
+isOneToOne: false
+      referencedRelation: "support_sla"
+      referencedColumns: ["priority"]
+    },{
+      foreignKeyName: "support_tickets_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tenants": {
                   Row: {
                     "address": string | null,"contact_email": string | null,"contact_phone": string | null,"created_at": string,"created_by": string | null,"currency": string,"id": string,"industry": string,"name": string,"name_normalized": string | null,"plan": string,"settings": NonNullable<Json>,"settings_version": number,"slug": string,"status": string,"time_zone": string,"updated_at": string
@@ -1170,6 +1298,23 @@ isOneToOne: false
       } },
 "set_customer_status":
 { Args: { "p_customer_id": string,"p_expected_version": number,"p_status": string }; Returns: Json
+                           },
+"support_access":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"support_business":
+{ Args: { "p_slug": string }; Returns: {
+              "name": string,"tenant_id": string
+            }[]
+                           },
+"support_command":
+{ Args: { "p_payload": Json,"p_request_id": string }; Returns: string
+                           },
+"support_summary":
+{ Args: { "p_tenant_id"?: string }; Returns: Json
+                           },
+"support_tick":
+{ Args: { "p_limit"?: number }; Returns: number
                            },
 "update_business_settings":
 { Args: { "p_address": string,"p_contact_email": string,"p_contact_phone": string,"p_expected_version": number,"p_name": string,"p_settings": Json,"p_tenant_id": string }; Returns: number
