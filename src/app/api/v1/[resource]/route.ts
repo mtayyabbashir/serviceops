@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { consumeAttempt } from '@/modules/identity/security-events';
+import { clientIp } from '@/modules/identity/request-context';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { parseToken } from '@/modules/integrations/credentials';
 import { readResponse } from '@/modules/integrations/schema';
@@ -18,6 +20,7 @@ export async function GET(request:Request,{params}:{params:Promise<{resource:str
  const parsed=z.object({after:z.uuid().optional(),limit:z.coerce.number().int().min(1).max(100).default(50)}).safeParse({after:q.get('after')??undefined,limit:q.get('limit')??undefined});
  if(!parsed.success)return Response.json({error:'invalid_query'},{status:400,headers});
  try{
+   if(!(await consumeAttempt('integration.http.ip:'+await clientIp(),300,60)))return Response.json({error:'rate_limited'},{status:429,headers:{...headers,'Retry-After':'60'}});
    const {data,error}=await createSupabaseAdminClient().rpc('integration_read',{p_prefix:key.prefix,p_hash:key.hash,p_scope:resources[resource as keyof typeof resources],p_limit:parsed.data.limit,...(parsed.data.after?{p_after:parsed.data.after}:{})});
    if(error)throw new Error('rpc_failed');
    const r=readResponse.parse(data);
