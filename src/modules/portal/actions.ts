@@ -35,6 +35,8 @@ export async function registerEmail(slug: string, _state: State, form: FormData)
       type: 'signup', email, password: randomUUID() + randomUUID(),
     });
     if (!auth.error && auth.data.properties.email_otp && auth.data.user) {
+      const enrolled = await admin.rpc('portal_enroll', { p_slug: slug, p_user_id: auth.data.user.id, p_email: email });
+      if (enrolled.error || !enrolled.data) return neutral;
       await sender.enqueue({ type: 'system_notice', to: email, variables: { heading: 'Verify your ServiceOps customer account', message: 'Your registration verification code is ' + auth.data.properties.email_otp + '. Enter it only on the customer registration screen. If you did not request this, ignore this message.' }, idempotencyKey: 'portal-signup:' + randomUUID(), tenantId: business.data[0]!.tenant_id, recipientUserId: auth.data.user.id });
       deliverOutboxAfterResponse();
     }
@@ -54,6 +56,8 @@ export async function verifyRegistration(slug: string, _state: State, form: Form
     if (eligible.error || !eligible.data) return { message: 'Verification code is invalid or expired.' };
     const auth = await db.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.code, type: 'signup' });
     if (auth.error || !auth.data.user) return { message: 'Verification code is invalid or expired.' };
+    const setup = await createSupabaseAdminClient().rpc('portal_auth_eligible', { p_slug: slug, p_email: parsed.data.email, p_operation: 'setup' });
+    if (setup.error || !setup.data) { await db.auth.signOut({ scope: 'local' }); return { message: 'Registration could not be completed. Use the regular sign-in process.' }; }
     const update = await db.auth.updateUser({ password: parsed.data.password });
     if (update.error) { await db.auth.signOut({ scope: 'local' }); return { message: 'Password setup failed. Use password recovery to complete your account.' }; }
   } catch { return { message: 'Registration unavailable. Try again.' }; }
