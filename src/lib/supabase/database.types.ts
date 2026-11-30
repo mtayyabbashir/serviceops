@@ -251,6 +251,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"inventory_items": {
+                  Row: {
+                    "active": boolean,"branch_id": string,"created_at": string,"id": string,"name": string,"on_hand": number,"reorder_level": number,"sku": string,"tenant_id": string,"unit": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"branch_id": string,"created_at"?: string,"id"?: string,"name": string,"on_hand"?: number,"reorder_level"?: number,"sku": string,"tenant_id": string,"unit": string
+                  }
+                  Update: {
+                    "active"?: boolean,"branch_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"on_hand"?: number,"reorder_level"?: number,"sku"?: string,"tenant_id"?: string,"unit"?: string
+                  }
+                  Relationships: []
+                },"inventory_movements": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"delta": number,"id": string,"item_id": string,"kind": string,"order_id": string | null,"reason": string,"recorded_by": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"delta": number,"id"?: string,"item_id": string,"kind": string,"order_id"?: string | null,"reason": string,"recorded_by": string,"tenant_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"delta"?: number,"id"?: string,"item_id"?: string,"kind"?: string,"order_id"?: string | null,"reason"?: string,"recorded_by"?: string,"tenant_id"?: string
+                  }
+                  Relationships: []
+                },"inventory_orders": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"created_by": string,"id": string,"item_id": string,"ordered_qty": number,"received_qty": number,"status": string,"supplier_id": string,"tenant_id": string,"unit_cost_paisa": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"created_by": string,"id"?: string,"item_id": string,"ordered_qty": number,"received_qty"?: number,"status"?: string,"supplier_id": string,"tenant_id": string,"unit_cost_paisa": number
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"item_id"?: string,"ordered_qty"?: number,"received_qty"?: number,"status"?: string,"supplier_id"?: string,"tenant_id"?: string,"unit_cost_paisa"?: number
+                  }
+                  Relationships: []
+                },"inventory_requests": {
+                  Row: {
+                    "actor_id": string,"branch_id": string,"payload": Json,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"branch_id": string,"payload": Json,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"branch_id"?: string,"payload"?: Json,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: []
+                },"inventory_suppliers": {
+                  Row: {
+                    "active": boolean,"branch_id": string,"contact": string,"created_at": string,"id": string,"name": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"branch_id": string,"contact"?: string,"created_at"?: string,"id"?: string,"name": string,"tenant_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"branch_id"?: string,"contact"?: string,"created_at"?: string,"id"?: string,"name"?: string,"tenant_id"?: string
+                  }
+                  Relationships: []
                 },"invoices": {
                   Row: {
                     "appointment_id": string,"branch_id": string,"created_at": string,"customer_id": string,"id": string,"paid_paisa": number,"status": string,"tenant_id": string,"total_paisa": number,"updated_at": string,"version": number
@@ -885,6 +945,9 @@ isOneToOne: false
                            },
 "export_customers":
 { Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
+                           },
+"inventory_command":
+{ Args: { "p_branch_id": string,"p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
                            },
 "invitable_roles":
 { Args: { "p_tenant_id": string }; Returns: {
