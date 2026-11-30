@@ -28,6 +28,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - name: Show CRM formatting patch on failure
+        if: failure()
+        run: |
+          pnpm exec prettier --write 'src/app/app/[tenant]/leads/page.tsx' src/components/crm/CrmForm.tsx src/modules/crm/actions.ts src/modules/crm/schema.ts tests/unit/crm.test.ts tests/e2e/crm.spec.ts
+          git diff --no-ext-diff -- 'src/app/app/[tenant]/leads/page.tsx' src/components/crm/CrmForm.tsx src/modules/crm/actions.ts src/modules/crm/schema.ts tests/unit/crm.test.ts tests/e2e/crm.spec.ts
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
