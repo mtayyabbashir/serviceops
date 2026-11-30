@@ -778,7 +778,10 @@ isOneToOne: false
                   Row: {
                     "actor_id": string | null,"amount_paisa": number | null,"branch_id": string | null,"created_at": string | null,"id": string | null,"invoice_id": string | null,"kind": string | null,"method": string | null,"payment_id": string | null,"reason": string | null,"reference": string | null,"tenant_id": string | null
                   }
-                  Relationships: []
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Functions: {
