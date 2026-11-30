@@ -48,15 +48,14 @@ export default async function CampaignsPage({ params, searchParams }: {
   const search = (q.customer ?? '').trim().slice(0,100).replace(/[%,_\\]/g,'');
   let customerQuery = db.from('customers').select('id,full_name,email,marketing_opt_in').eq('tenant_id',id).eq('status','active').not('email','is',null);
   if (search) customerQuery = customerQuery.ilike('full_name','%' + search + '%');
-  const [templates, branches, campaigns, stats, customers, consents] = await Promise.all([
+  const [templates, branches, campaigns, customers, consents] = await Promise.all([
     db.from('campaign_templates').select('*',{count:'exact'}).eq('tenant_id',id).order('created_at',{ascending:false}).limit(100),
     db.from('branches').select('id,name').eq('tenant_id',id).eq('status','active').order('name'),
     list.order('created_at',{ascending:false}).order('id').range((page-1)*30,page*30-1),
-    db.rpc('campaign_stats',{p_tenant_id:id}),
     w.permissions.has('customer.view') && w.permissions.has('customer.update') ? customerQuery.order('full_name').limit(100) : null,
     db.from('campaign_consents').select('customer_id,opted_in,updated_at,source').eq('tenant_id',id).order('updated_at',{ascending:false}).limit(100),
   ]);
-  if ([templates,branches,campaigns,stats,customers,consents].some((r)=>r?.error)) throw new Error('Unable to load campaigns');
+  if ([templates,branches,campaigns,customers,consents].some((r)=>r?.error)) throw new Error('Unable to load campaigns');
   const active = (templates.data ?? []).filter((t)=>t.active);
   const rows = campaigns.data ?? [];
   const selected = rows.find((c)=>c.id===q.campaign);
@@ -66,6 +65,8 @@ export default async function CampaignsPage({ params, searchParams }: {
   }) : null;
   if (preview?.error) throw new Error('Unable to preview audience');
   const count = Number(preview?.data ?? 0);
+  const stats = await db.rpc('campaign_page_stats',{p_tenant_id:id,p_campaign_ids:rows.map((c)=>c.id)});
+  if (stats.error) throw new Error('Unable to load campaign statistics');
   const counts = stats.data ?? [];
   const total = (campaignId:string, state?:string) => counts.filter((r)=>r.campaign_id===campaignId && (!state || r.status===state)).reduce((sum,r)=>sum+Number(r.total),0);
   const url = (p:number,campaign?:string)=>'?page='+p+'&status='+status+(campaign?'&campaign='+campaign:'');
@@ -107,7 +108,7 @@ export default async function CampaignsPage({ params, searchParams }: {
         <CampaignForm key={selected.id+':'+selected.version} tenant={tenant} op="edit" label="Save campaign" fixed={{campaignId:selected.id,version:selected.version}}><CampaignFields campaign={selected} templates={active} branches={branches.data??[]}/></CampaignForm>
         <h3>Audience and message preview</h3><p><strong>{count}</strong> distinct eligible email addresses. Only explicitly opted-in, active customers with matching current addresses are included.</p>
         {selectedTemplate?.active?<><p><strong>Subject:</strong> {selectedTemplate.subject}</p><p style={{whiteSpace:'pre-wrap'}}>{selectedTemplate.body}</p></>:<p>Template unavailable. Select an active template.</p>}
-        {count>0&&count<=500&&selectedTemplate?.active?<CampaignForm tenant={tenant} op="schedule" label="Confirm and schedule" fixed={{campaignId:selected.id,version:selected.version,expectedCount:count}}><label>Delivery date and time (Pakistan time)<input className="input" type="datetime-local" name="scheduledAt" required/></label><label><input type="checkbox" name="confirmed" required/> Confirm this message and audience of {count} addresses.</label></CampaignForm>:<p>Select an active template and an audience between 1 and 500.</p>}
+        {count>0&&count<=500&&selectedTemplate?.active?<CampaignForm tenant={tenant} op="schedule" label="Confirm and schedule" fixed={{campaignId:selected.id,version:selected.version,expectedCount:count,templateVersion:selectedTemplate.version}}><label>Delivery date and time (Pakistan time)<input className="input" type="datetime-local" name="scheduledAt" required/></label><label><input type="checkbox" name="confirmed" required/> Confirm this message and audience of {count} addresses.</label></CampaignForm>:<p>Select an active template and an audience between 1 and 500.</p>}
       </>:<><p><strong>Scheduled subject:</strong> {selected.subject??'—'}</p><p style={{whiteSpace:'pre-wrap'}}>{selected.body??''}</p><h3>Delivery outcomes</h3><DataTable columns={['Status','Recipients']} rowCount={counts.filter((r)=>r.campaign_id===selected.id).length}>{counts.filter((r)=>r.campaign_id===selected.id).map((r)=><tr key={r.status}><td><Badge status={r.status}/></td><td>{Number(r.total)}</td></tr>)}</DataTable></>}
       {selected.status!=='cancelled'?<CampaignForm tenant={tenant} op="cancel" label="Cancel campaign and unsent messages" fixed={{campaignId:selected.id,version:selected.version}}/>:null}
     </Card></>:null}
