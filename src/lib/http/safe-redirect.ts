@@ -8,7 +8,7 @@
 const ALLOWED_PREFIXES = ['/app', '/platform'];
 const ALLOWED_EXACT = ['/reset-password', '/onboarding/password'];
 /** Invitation acceptance page (FEAT-006): sign in first, then come back to accept. Exact token shape only. */
-const ALLOWED_PATTERNS = [/^\/invite\/[A-Za-z0-9_-]{43}$/];
+const ALLOWED_PATTERNS = [/^\/portal\/[a-z0-9-]{2,63}$/, /^\/invite\/[A-Za-z0-9_-]{43}$/];
 
 export function safeNextPath(raw: unknown, fallback = '/app'): string {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 512) return fallback;
