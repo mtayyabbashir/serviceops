@@ -18,6 +18,7 @@ export async function GET(request: Request) {
 
 const schema = z.object({ entry: z.array(z.object({ changes: z.array(z.object({ value: z.object({
   metadata: z.object({ phone_number_id: z.string() }).optional(),
+  messages: z.array(z.object({ from: z.string(), type: z.string(), text: z.object({ body: z.string() }).optional() })).optional(),
   statuses: z.array(z.object({ id: z.string().min(1).max(300), status: z.string(), biz_opaque_callback_data: z.string().optional() })).optional(),
 }) })) })) });
 
@@ -34,6 +35,12 @@ export async function POST(request: Request) {
     const db = createSupabaseAdminClient();
     for (const entry of parsed.data.entry) for (const change of entry.changes) {
       if (change.value.metadata?.phone_number_id !== c.WHATSAPP_PHONE_NUMBER_ID) continue;
+      for (const incoming of change.value.messages ?? []) {
+        if (incoming.type === 'text' && /^(stop|unsubscribe|cancel|opt out)$/i.test(incoming.text?.body.trim() ?? '') && /^[1-9][0-9]{7,14}$/.test(incoming.from)) {
+          const result = await db.rpc('whatsapp_opt_out', { p_tenant_id: c.WHATSAPP_TENANT_ID, p_phone: '+' + incoming.from });
+          if (result.error) throw new Error('opt_out_failed');
+        }
+      }
       for (const event of change.value.statuses ?? []) {
         const status = event.status === 'sent' ? 'accepted' : event.status;
         if (!['accepted', 'delivered', 'read', 'failed'].includes(status)) continue;
