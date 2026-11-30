@@ -45,6 +45,12 @@ begin
   perform public.whatsapp_command(t,gen_random_uuid(),jsonb_build_object('op','consent','customerId',c,'optedIn',false,'source','withdrawal','confirmed',false));
   if exists(select 1 from public.whatsapp_messages where appointment_id=a2 and status='queued') then raise exception 'withdrawal failed'; end if;
   execute 'reset role';
+  -- Re-grant, then verify signed-webhook worker path revokes the consent idempotently.
+  execute 'set local role authenticated';
+  perform public.whatsapp_command(t,gen_random_uuid(),jsonb_build_object('op','consent','customerId',c,'optedIn',true,'source','written','confirmed',true));
+  execute 'reset role';
+  if public.whatsapp_opt_out(t,'+923001234567')<>1 then raise exception 'inbound opt out failed'; end if;
+  if public.whatsapp_opt_out(t,'+923001234567')<>0 then raise exception 'duplicate inbound opt out'; end if;
   insert into public.appointments(id,tenant_id,branch_id,customer_id,service_id,staff_id,starts_at,ends_at,occupied_from,occupied_until,price_paisa,status,source)
   values(a3,t,b,c,s,staff,next_time+interval '2 hours',next_time+interval '150 minutes',next_time+interval '2 hours',next_time+interval '150 minutes',500000,'confirmed','reception');
   if exists(select 1 from public.whatsapp_messages where appointment_id=a3) then raise exception 'withdrawn consent queued'; end if;
