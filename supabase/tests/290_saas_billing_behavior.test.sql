@@ -3,9 +3,10 @@ create extension if not exists pgtap with schema extensions;
 select plan(1);
 select lives_ok($verify$
 do $test$
+<<fixture>>
 declare
  admin_id uuid:=gen_random_uuid(); owner_id uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); t uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); m uuid:=gen_random_uuid();
- slug text:='billing-test-'||left(t::text,8); k uuid:=gen_random_uuid(); payload jsonb; invoice_id uuid; payment_id uuid; state text; n int; ver int; plan_ver int;
+ slug text:='billing-test-'||left(t::text,8); k uuid:=gen_random_uuid(); payload jsonb; invoice_id uuid; payment_id uuid; n int; ver int; plan_ver int;
 begin
  begin
  insert into auth.users(id,email,aud,role) select x,x::text||'@saas-test.invalid','authenticated','authenticated' from unnest(array[admin_id,owner_id,outsider]) x;
@@ -32,11 +33,11 @@ begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin_id,'role','authenticated','aal','aal2')::text,true);
  execute 'set local role authenticated';
  invoice_id:=public.saas_admin_command(gen_random_uuid(),jsonb_build_object('op','issue','tenantId',t,'version',1));
- if (select amount_paisa from public.saas_invoices where id=invoice_id)<>490000 then raise exception 'invoice price incorrect'; end if;
+ if (select amount_paisa from public.saas_invoices where id=fixture.invoice_id)<>490000 then raise exception 'invoice price incorrect'; end if;
  k:=gen_random_uuid();payload:=jsonb_build_object('op','settle','tenantId',t,'version',1,'invoiceId',invoice_id,'amountPaisa',490000,'method','bank_transfer','reference','synthetic-'||t::text,'confirmed',true);
  payment_id:=public.saas_admin_command(k,payload);
  if public.saas_admin_command(k,payload)<>payment_id then raise exception 'idempotent settlement failed'; end if;
- if (select state from public.saas_subscriptions where tenant_id=t)<>'active' or (select status from public.saas_invoices where id=invoice_id)<>'paid' then raise exception 'activation failed'; end if;
+ if (select state from public.saas_subscriptions where tenant_id=t)<>'active' or (select status from public.saas_invoices where id=fixture.invoice_id)<>'paid' then raise exception 'activation failed'; end if;
  execute 'reset role';
  update public.saas_subscriptions set period_start=now()-interval '40 days',period_end=now()-interval '1 day',grace_until=now()+interval '6 days' where tenant_id=t;
  perform public.saas_tick(25);
