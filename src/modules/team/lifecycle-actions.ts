@@ -36,7 +36,10 @@ export async function changeMemberStatus(input: unknown): Promise<{ ok: boolean;
       error: 'Change denied or unavailable. Verify your access and two-step verification.',
     };
   if (data !== 'updated')
-    return { ok: false, error: 'Membership has changed or the transition is invalid. Refresh and try again.' };
+    return {
+      ok: false,
+      error: 'Membership has changed or the transition is invalid. Refresh and try again.',
+    };
   revalidatePath(path);
   return { ok: true };
 }
