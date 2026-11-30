@@ -56,6 +56,7 @@ export const templateSchemas = {
     heading: line(120),
     message: paragraph(2000),
     businessName: name(120).optional(),
+    reportPath: z.string().max(300).regex(/^\/app\/[a-z0-9-]+\/analytics\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}(?:&branch=[0-9a-f-]{36})?$/).optional(),
   }),
   invitation: z.object({
     businessName: name(120),
@@ -157,16 +158,17 @@ function renderSystemNotice(
   v: z.output<(typeof templateSchemas)['system_notice']>,
   ctx: RenderContext,
 ): RenderedEmail {
+  const reportUrl = v.reportPath ? new URL(v.reportPath, ctx.appUrl).href : null;
   return {
     subject: subjectLine(v.heading),
     html: layout({
       preheader: v.heading,
       heading: v.heading,
-      bodyHtml: `<p style="${P}">${escapeMultiline(v.message)}</p>`,
+      bodyHtml: `<p style="${P}">${escapeMultiline(v.message)}</p>${reportUrl ? `<p style="${P}"><a href="${escapeHtml(reportUrl)}">Open secure report</a></p>` : ""}`,
       footerName: v.businessName,
       ctx,
     }),
-    text: [v.heading, '', v.message, textFooter(ctx, v.businessName)].join('\n'),
+    text: [v.heading, '', v.message, ...(reportUrl ? ['Open secure report: ' + reportUrl] : []), textFooter(ctx, v.businessName)].join('\n'),
   };
 }
 
