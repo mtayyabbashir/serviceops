@@ -113,6 +113,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   // Platform (FEAT-002, FEAT-008)
   'system.seeded': 'Local data seeded',
   'platform.admin.bootstrapped': 'Platform administrator set up',
+  'platform.billing.changed': 'Changed SaaS billing or recorded a verified payment',
+  'platform.billing.requested': 'Requested a subscription change',
   'platform.tenant.updated': 'Business updated by the platform team',
   'platform.tenant.created': 'New business onboarded',
   'platform.demo_user.created': 'Staging test user provisioned',
