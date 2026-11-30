@@ -16,6 +16,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'email', label: 'Email delivery', prefixes: ['email.'] },
   { id: 'workforce', label: 'Staff, rosters & leave', prefixes: ['staff.', 'roster.', 'leave.'] },
   { id: 'platform', label: 'Platform', prefixes: ['platform.', 'system.'] },
+  { id: 'support', label: 'Helpdesk', prefixes: ['support.'] },
   { id: 'audit', label: 'Audit log', prefixes: ['audit.'] },
 ] as const;
 
@@ -92,6 +93,21 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   // Appointment and payment events (FEAT-014, FEAT-016)
   'appointment.created': 'Created an appointment',
   'appointment.status_changed': 'Changed appointment status',
+  'support.created': 'Created support ticket',
+  'support.reply': 'Replied to support ticket',
+  'support.internal_note': 'Added private support note',
+  'support.assigned': 'Assigned support ticket',
+  'support.priority_changed': 'Changed support priority',
+  'support.status_changed': 'Changed support status',
+  'support.reopened': 'Reopened support ticket',
+  'support.rated': 'Rated support service',
+  'support.escalated': 'Escalated support ticket',
+  'support.response_sla_breached': 'First response SLA breached',
+  'support.resolution_sla_breached': 'Resolution SLA breached',
+  'support.agent_save': 'Changed support agent grant',
+  'support.sla_save': 'Updated support SLA',
+  'support.article_save': 'Saved knowledge article',
+  'support.article_status': 'Changed knowledge article status',
   'payment.recorded': 'Recorded an appointment payment',
   // Business settings & branches (FEAT-010)
   'settings.updated': 'Updated business settings',
