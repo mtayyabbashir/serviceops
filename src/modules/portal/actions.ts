@@ -27,8 +27,11 @@ export async function registerEmail(slug: string, _state: State, form: FormData)
     const business = await db.rpc('portal_business', { p_slug: slug });
     if (!business.data?.length || process.env.PORTAL_SIGNUP_ENABLED !== 'true') return { message: 'Customer registration is currently unavailable.' };
     if (!(await consumeAttempt('portal.signup.ip:' + await clientIp(), 10, 3600)) || !(await consumeAttempt('portal.signup.email:' + emailFingerprint(email), 3, 3600))) return neutral;
+    const admin = createSupabaseAdminClient();
+    const eligible = await admin.rpc('portal_auth_eligible', { p_slug: slug, p_email: email, p_operation: 'signup' });
+    if (eligible.error || !eligible.data) return neutral;
     const sender = createEmailService();
-    const auth = await createSupabaseAdminClient().auth.admin.generateLink({
+    const auth = await admin.auth.admin.generateLink({
       type: 'signup', email, password: randomUUID() + randomUUID(),
     });
     if (!auth.error && auth.data.properties.email_otp && auth.data.user) {
@@ -47,6 +50,8 @@ export async function verifyRegistration(slug: string, _state: State, form: Form
     const db = await createSupabaseServerClient();
     const business = await db.rpc('portal_business', { p_slug: slug });
     if (!business.data?.length || !(await consumeAttempt('portal.verify.ip:' + await clientIp(), 15, 900)) || !(await consumeAttempt('portal.verify.email:' + emailFingerprint(parsed.data.email), 5, 900))) return { message: 'Verification unavailable. Try again later.' };
+    const eligible = await createSupabaseAdminClient().rpc('portal_auth_eligible', { p_slug: slug, p_email: parsed.data.email, p_operation: 'signup' });
+    if (eligible.error || !eligible.data) return { message: 'Verification code is invalid or expired.' };
     const auth = await db.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.code, type: 'signup' });
     if (auth.error || !auth.data.user) return { message: 'Verification code is invalid or expired.' };
     const update = await db.auth.updateUser({ password: parsed.data.password });
@@ -111,4 +116,44 @@ export async function portalAdmin(slug: string, _state: State, form: FormData): 
   if (error) return { message: 'Operation refused. Check permissions, MFA and matching identity.' };
   revalidatePath('/app/' + slug + '/portal');
   return { ok: true, message: 'Saved.' };
+}
+
+export async function requestPortalReset(slug: string, _state: State, form: FormData): Promise<State> {
+  const started = Date.now();
+  const email = emailSchema.safeParse(form.get('email'));
+  const neutral = { ok: true, message: 'If an eligible customer account exists, a recovery code will be sent. Staff and MFA-enabled accounts should use the regular password recovery process.' };
+  if (!slugSchema.safeParse(slug).success || !email.success) return { message: 'Enter a valid email address.' };
+  try {
+    if (!(await consumeAttempt('portal.recover.ip:' + await clientIp(), 10, 3600)) || !(await consumeAttempt('portal.recover.email:' + emailFingerprint(email.data), 3, 3600))) return neutral;
+    const admin = createSupabaseAdminClient();
+    const eligible = await admin.rpc('portal_auth_eligible', { p_slug: slug, p_email: email.data, p_operation: 'recovery' });
+    if (eligible.error || !eligible.data) return neutral;
+    const sender = createEmailService();
+    const auth = await admin.auth.admin.generateLink({ type: 'recovery', email: email.data });
+    if (!auth.error && auth.data.properties.email_otp) {
+      await sender.enqueue({ type: 'system_notice', to: email.data, variables: { heading: 'Customer password recovery', message: 'Your password recovery code is ' + auth.data.properties.email_otp + '. Enter it only on the customer password recovery screen. If you did not request this, ignore this message.' }, idempotencyKey: 'portal-recovery:' + randomUUID(), recipientUserId: auth.data.user.id });
+      deliverOutboxAfterResponse();
+    }
+  } catch { /* neutral response */ }
+  finally { await padTo(started, 700); }
+  return neutral;
+}
+
+export async function confirmPortalReset(slug: string, _state: State, form: FormData): Promise<State> {
+  const p = z.object({ email: emailSchema, code: z.string().regex(/^\d{6,10}$/), password: passwordSchema }).safeParse({ email: form.get('email'), code: form.get('code'), password: form.get('password') });
+  if (!slugSchema.safeParse(slug).success || !p.success) return { message: 'Check email, code and new password.' };
+  try {
+    if (!(await consumeAttempt('portal.reset.ip:' + await clientIp(), 15, 900)) || !(await consumeAttempt('portal.reset.email:' + emailFingerprint(p.data.email), 5, 900))) return { message: 'Try again later.' };
+    const eligible = await createSupabaseAdminClient().rpc('portal_auth_eligible', { p_slug: slug, p_email: p.data.email, p_operation: 'recovery' });
+    if (eligible.error || !eligible.data) return { message: 'Invalid or expired code.' };
+    const db = await createSupabaseServerClient();
+    const auth = await db.auth.verifyOtp({ email: p.data.email, token: p.data.code, type: 'recovery' });
+    if (auth.error || !auth.data.user) return { message: 'Invalid or expired code.' };
+    const again = await createSupabaseAdminClient().rpc('portal_auth_eligible', { p_slug: slug, p_email: p.data.email, p_operation: 'recovery' });
+    if (again.error || !again.data) { await db.auth.signOut({scope:'local'}); return { message: 'Use the regular password recovery process.' }; }
+    const update = await db.auth.updateUser({ password: p.data.password });
+    if (update.error) { await db.auth.signOut({scope:'local'}); return { message: 'Unable to reset password. Request a new code.' }; }
+    await db.auth.signOut({ scope: 'global' });
+  } catch { return { message: 'Password recovery unavailable.' }; }
+  redirect(base(slug) + '/login');
 }
