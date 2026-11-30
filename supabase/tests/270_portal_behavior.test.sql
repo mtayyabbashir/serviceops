@@ -5,7 +5,7 @@ select lives_ok($verify$
 do $test$
 declare
  u uuid:=gen_random_uuid(); owner_id uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); t uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); m uuid:=gen_random_uuid();
- cat uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid(); cust uuid; ap uuid; replacement uuid; k uuid:=gen_random_uuid();
+ cat uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid(); cust uuid; existing uuid:=gen_random_uuid(); ap uuid; replacement uuid; k uuid:=gen_random_uuid();
  slug text:='portal-test-'||left(t::text,8); d date:=(now() at time zone 'Asia/Karachi')::date+3;
  dt timestamptz; dt2 timestamptz; p jsonb; dash jsonb; rid uuid;
 begin
@@ -44,10 +44,24 @@ begin
  if exists(select 1 from jsonb_array_elements(dash->'invoices') i where i->>'status'<>'void') then raise exception 'void invoices failed'; end if;
  perform public.portal_command(slug,gen_random_uuid(),'{"op":"profile","name":"Updated customer"}');
  if public.portal_dashboard(slug)->'profile'->>'name'<>'Updated customer' then raise exception 'profile failed'; end if;
+ execute 'reset role';
+ if not public.portal_auth_eligible(slug,u::text||'@portal-test.invalid','recovery') then raise exception 'customer recovery eligibility failed'; end if;
+ if public.portal_auth_eligible(slug,owner_id::text||'@portal-test.invalid','recovery') or public.portal_auth_eligible(slug,owner_id::text||'@portal-test.invalid','signup') then raise exception 'staff identity accepted'; end if;
+ execute 'set local role authenticated';
  perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','aal','aal1')::text,true);
  if public.portal_register(slug,'Other customer','+923001234567')<>'review_required' then raise exception 'existing identity claimed'; end if;
  if public.portal_dashboard(slug)->>'registered'<>'false' then raise exception 'history leaked'; end if;
  begin perform public.portal_command(slug,gen_random_uuid(),jsonb_build_object('op','cancel','appointmentId',ap,'version',2)); raise exception 'other customer access accepted'; exception when insufficient_privilege then null; end;
+ execute 'reset role';
+ -- An existing customer cannot gain history before an independent staff identity review.
+ insert into public.customers(id,tenant_id,full_name,phone_e164,email) values(existing,t,'Existing customer','+923001234568',other::text||'@portal-test.invalid');
+ update public.portal_link_requests set phone='+923001234568' where tenant_id=t and user_id=other;
+ select id into rid from public.portal_link_requests where tenant_id=t and user_id=other;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',owner_id,'role','authenticated','aal','aal2')::text,true);
+ execute 'set local role authenticated';
+ perform public.portal_admin(t,jsonb_build_object('op','approve','requestId',rid,'customerId',existing,'verified',true));
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','aal','aal1')::text,true);
+ if public.portal_dashboard(slug)->'profile'->>'name'<>'Existing customer' or jsonb_array_length(public.portal_dashboard(slug)->'appointments')<>0 then raise exception 'approved identity or record scope failed'; end if;
  execute 'reset role';
  if exists(select 1 from public.memberships where tenant_id=t and user_id=u) then raise exception 'customer gained staff membership'; end if;
  select customer_id into cust from public.portal_accounts where tenant_id=t and user_id=u;
