@@ -33,12 +33,16 @@ begin
   camp:=public.campaign_command(t,k,p);
   if public.campaign_command(t,k,p)<>camp then raise exception 'retry failed'; end if;
   begin
-   perform public.campaign_command(t,gen_random_uuid(),jsonb_build_object('op','schedule','campaignId',camp,'version',1,'scheduledAt',now(),'expectedCount',1,'confirmed',true));
+   perform public.campaign_command(t,gen_random_uuid(),jsonb_build_object('op','schedule','campaignId',camp,'version',1,'scheduledAt',now(),'templateVersion',1,'expectedCount',1,'confirmed',true));
    raise exception 'incorrect audience accepted';
   exception when sqlstate 'P0001' then if sqlerrm<>'audience_changed_or_limit' then raise; end if; end;
-  perform public.campaign_command(t,gen_random_uuid(),jsonb_build_object('op','schedule','campaignId',camp,'version',1,'scheduledAt',now(),'expectedCount',2,'confirmed',true));
+  begin
+   perform public.campaign_command(t,gen_random_uuid(),jsonb_build_object('op','schedule','campaignId',camp,'version',1,'scheduledAt',now(),'templateVersion',999,'expectedCount',2,'confirmed',true));
+   raise exception 'stale preview accepted';
+  exception when sqlstate 'P0001' then if sqlerrm<>'stale_template' then raise; end if; end;
+  perform public.campaign_command(t,gen_random_uuid(),jsonb_build_object('op','schedule','campaignId',camp,'version',1,'scheduledAt',now(),'templateVersion',1,'expectedCount',2,'confirmed',true));
   perform public.campaign_command(t,gen_random_uuid(),jsonb_build_object('op','consent','customerId',c2,'optedIn',false,'source','withdrawal','confirmed',false));
-  if (select sum(total) from public.campaign_stats(t) where campaign_id=camp and status='pending')<>2 then raise exception 'snapshot failed'; end if;
+  if (select sum(total) from public.campaign_page_stats(t,array[camp]) where campaign_id=camp and status='pending')<>2 then raise exception 'snapshot failed'; end if;
   begin perform public.campaign_dispatch(1); raise exception 'user can dispatch'; exception when insufficient_privilege then null; end;
   execute 'reset role';
   if exists(select 1 from public.campaigns where tenant_id<>t and status in ('scheduled','dispatching') and scheduled_at<=now()) then raise exception 'fixture test blocked by other due campaigns'; end if;
