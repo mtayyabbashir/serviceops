@@ -361,6 +361,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification_preferences": {
+                  Row: {
+                    "category": string,"enabled": boolean,"tenant_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"enabled"?: boolean,"tenant_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "category"?: string,"enabled"?: boolean,"tenant_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_preferences_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "archived_at": string | null,"body": string,"branch_id": string | null,"category": string,"created_at": string,"event_key": string,"id": string,"permission_code": string,"priority": string,"read_at": string | null,"recipient_id": string,"resource_id": string,"target_module": string,"tenant_id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"body": string,"branch_id"?: string | null,"category": string,"created_at"?: string,"event_key": string,"id"?: string,"permission_code": string,"priority": string,"read_at"?: string | null,"recipient_id": string,"resource_id": string,"target_module": string,"tenant_id": string,"title": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"body"?: string,"branch_id"?: string | null,"category"?: string,"created_at"?: string,"event_key"?: string,"id"?: string,"permission_code"?: string,"priority"?: string,"read_at"?: string | null,"recipient_id"?: string,"resource_id"?: string,"target_module"?: string,"tenant_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_permission_code_fkey"
+      columns: ["permission_code"]
+isOneToOne: false
+      referencedRelation: "permissions"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "notifications_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "notifications_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"payment_records": {
                   Row: {
                     "amount_paisa": number,"created_at": string,"id": string,"idempotency_key": string,"invoice_id": string,"method": string,"recorded_by": string,"reference": string | null,"tenant_id": string
@@ -932,6 +984,15 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "can_access": boolean,"industry": string,"membership_status": string,"name": string,"plan": string,"slug": string,"tenant_id": string,"tenant_status": string
             }[]
+                           },
+"notification_command":
+{ Args: { "p_payload": Json,"p_tenant_id": string }; Returns: number
+                           },
+"notification_refresh":
+{ Args: { "p_tenant_id": string }; Returns: number
+                           },
+"notification_unread":
+{ Args: { "p_tenant_id": string }; Returns: number
                            },
 "platform_assign_demo_user":
 { Args: { "p_branch_name"?: string,"p_role_key": string,"p_tenant_slug": string,"p_user_id": string }; Returns: string
