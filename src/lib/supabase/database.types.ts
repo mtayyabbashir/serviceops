@@ -1310,6 +1310,11 @@ isOneToOne: false
 "support_command":
 { Args: { "p_payload": Json,"p_request_id": string }; Returns: string
                            },
+"support_ticket_labels":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "agent_name": string,"business_name": string,"ticket_id": string
+            }[]
+                           },
 "support_summary":
 { Args: { "p_tenant_id"?: string }; Returns: Json
                            },
