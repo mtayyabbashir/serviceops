@@ -28,7 +28,7 @@ const managedOwner=z.object({
  plans:z.array(planSchema),
  invoices:z.array(z.object({id:z.string(),plan_code:z.string(),cycle:z.string(),amount_paisa:z.number(),status:z.string(),issued_at:z.string(),due_at:z.string(),paid_at:z.string().nullable()}))
 });
-export const ownerSchema=z.discriminatedUnion('managed',[managedOwner,z.object({managed:z.literal(false),business:z.string(),subscription:z.null().optional()}).transform(d=>({...d,usage:{branches:0,members:0,staff:0,bookings:0},plans:[],invoices:[]}))]);
+export const ownerSchema=z.discriminatedUnion('managed',[managedOwner,z.object({managed:z.literal(false),business:z.string(),subscription:z.unknown().optional().transform(()=>null),usage:z.object({branches:z.number(),members:z.number(),staff:z.number(),bookings:z.number()}),plans:z.array(planSchema),invoices:z.array(z.object({id:z.string(),plan_code:z.string(),cycle:z.string(),amount_paisa:z.number(),status:z.string(),issued_at:z.string(),due_at:z.string(),paid_at:z.string().nullable()}))})]);
 export const summarySchema=z.object({managed:z.number(),trials:z.number(),past_due:z.number(),mrr_paisa:z.number(),outstanding_paisa:z.number(),collected_paisa:z.number()});
 export const money=(n:number)=>new Intl.NumberFormat('en-PK',{style:'currency',currency:'PKR'}).format(n/100);
 export const local=(s:string)=>new Date(s).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});
