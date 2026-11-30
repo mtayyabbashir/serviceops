@@ -39,6 +39,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'auth.mfa.remove': 'Removed two-step verification',
   'auth.invitation.account_created': 'Account created from an invitation',
   'auth.onboarding.password_set': 'Set a password after accepting an invitation',
+  'access.membership_status.changed': 'Changed team member access status',
   // Refused attempts (FEAT-004, FEAT-008, FEAT-009, FEAT-010)
   'access.role_change.denied': 'Role change refused',
   'access.role_status.denied': 'Role archive/restore refused',
