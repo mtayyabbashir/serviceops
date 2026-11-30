@@ -132,7 +132,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ tenan
         subtitle={`${workspace.tenant.name} · ${workspace.user.roleLabel} · Live business data`}
       />
       {metrics.length ? (
-        <div className="grid four" aria-label="Business statistics">
+        <section className="grid four" aria-label="Business statistics">
           {metrics.map((metric) => (
             <Stat
               key={metric.label}
@@ -143,7 +143,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ tenan
               theme={metric.theme}
             />
           ))}
-        </div>
+        </section>
       ) : (
         <Card title="Your workspace" subtitle="Your access is limited to your assigned tasks">
           <EmptyState
