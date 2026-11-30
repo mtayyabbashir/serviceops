@@ -28,6 +28,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
     label: 'WORKSPACE',
     items: [
       { id: '', label: 'Overview', title: 'Overview', icon: 'dashboard', anyOf: [], wave: 2 },
+      { id: 'notifications', label: 'Notification Centre', title: 'Notification Centre', icon: 'bell', anyOf: [], wave: 3 },
       {
         id: 'calendar',
         label: 'Calendar',
