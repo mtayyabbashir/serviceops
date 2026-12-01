@@ -21,7 +21,125 @@ export type Database = {
           CompositeTypes: {
             [_ in never]: never
           }
-        },"public": {
+        },"industry_appointment_checks": {
+                  Row: {
+                    "appointment_id": string,"branch_id": string,"check_code": string,"completed_at": string | null,"completed_by": string | null,"pack_code": string,"rule_version": number,"tenant_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"branch_id": string,"check_code": string,"completed_at"?: string | null,"completed_by"?: string | null,"pack_code": string,"rule_version": number,"tenant_id": string,"version"?: number
+                  }
+                  Update: {
+                    "appointment_id"?: string,"branch_id"?: string,"check_code"?: string,"completed_at"?: string | null,"completed_by"?: string | null,"pack_code"?: string,"rule_version"?: number,"tenant_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "industry_appointment_checks_pack_code_fkey"
+      columns: ["pack_code"]
+isOneToOne: false
+      referencedRelation: "industry_packs"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "industry_appointment_checks_tenant_id_appointment_id_fkey"
+      columns: ["tenant_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "industry_appointment_checks_tenant_id_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"industry_packs": {
+                  Row: {
+                    "checklist_codes": (string)[],"code": string,"customer_label": string,"name": string,"provider_label": string,"suggested_resources": (string)[],"suggested_services": (string)[],"visit_label": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checklist_codes": (string)[],"code": string,"customer_label": string,"name": string,"provider_label": string,"suggested_resources": (string)[],"suggested_services": (string)[],"visit_label": string
+                  }
+                  Update: {
+                    "checklist_codes"?: (string)[],"code"?: string,"customer_label"?: string,"name"?: string,"provider_label"?: string,"suggested_resources"?: (string)[],"suggested_services"?: (string)[],"visit_label"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"industry_requests": {
+                  Row: {
+                    "actor_id": string,"fingerprint": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"fingerprint": string,"request_id": string,"result": string,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"fingerprint"?: string,"request_id"?: string,"result"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "industry_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"industry_service_rules": {
+                  Row: {
+                    "checklist_codes": (string)[],"enabled": boolean,"minimum_notice_minutes": number,"online_allowed": boolean,"service_id": string,"tenant_id": string,"updated_at": string,"updated_by": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checklist_codes"?: (string)[],"enabled"?: boolean,"minimum_notice_minutes"?: number,"online_allowed"?: boolean,"service_id": string,"tenant_id": string,"updated_at"?: string,"updated_by": string,"version"?: number
+                  }
+                  Update: {
+                    "checklist_codes"?: (string)[],"enabled"?: boolean,"minimum_notice_minutes"?: number,"online_allowed"?: boolean,"service_id"?: string,"tenant_id"?: string,"updated_at"?: string,"updated_by"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "industry_service_rules_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "industry_service_rules_tenant_id_service_id_fkey"
+      columns: ["tenant_id","service_id"]
+isOneToOne: true
+      referencedRelation: "services"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"industry_settings": {
+                  Row: {
+                    "customer_label": string,"enabled": boolean,"pack_code": string,"provider_label": string,"tenant_id": string,"updated_at": string,"updated_by": string,"version": number,"visit_label": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "customer_label": string,"enabled"?: boolean,"pack_code": string,"provider_label": string,"tenant_id": string,"updated_at"?: string,"updated_by": string,"version"?: number,"visit_label": string
+                  }
+                  Update: {
+                    "customer_label"?: string,"enabled"?: boolean,"pack_code"?: string,"provider_label"?: string,"tenant_id"?: string,"updated_at"?: string,"updated_by"?: string,"version"?: number,"visit_label"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "industry_settings_pack_code_fkey"
+      columns: ["pack_code"]
+isOneToOne: false
+      referencedRelation: "industry_packs"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "industry_settings_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: true
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public": {
           Tables: {
             "appointment_resources": {
                   Row: {
@@ -885,6 +1003,9 @@ isOneToOne: false
                            },
 "export_customers":
 { Args: { "p_include_archived"?: boolean,"p_tenant_id": string }; Returns: Json
+                           },
+"industry_command":
+{ Args: { "p_payload": Json,"p_request_id": string,"p_tenant_id": string }; Returns: string
                            },
 "invitable_roles":
 { Args: { "p_tenant_id": string }; Returns: {
