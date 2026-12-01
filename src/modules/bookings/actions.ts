@@ -17,6 +17,10 @@ const ERRORS: Record<string, string> = {
   invalid_start: 'Choose a valid future appointment date and time.',
   version_conflict: 'The booking changed while you were viewing it. Refresh and try again.',
   invalid_transition: 'This appointment cannot move to that status.',
+  industry_minimum_notice: 'This service requires a longer booking notice period.',
+  industry_online_disabled: 'This service must be booked by staff.',
+  industry_checklist_incomplete: 'Complete the appointment preparation checklist before starting service.',
+  industry_rebooking_required: 'Cancel and rebook to reset the preparation checklist.',
   rate_limited: 'Too many attempts. Try again later.',
 };
 function errorFor(message: string) {
