@@ -92,6 +92,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   // Appointment and payment events (FEAT-014, FEAT-016)
   'appointment.created': 'Created an appointment',
   'appointment.status_changed': 'Changed appointment status',
+  'data.imported': 'Imported customer batch',
+  'data.retention_configured': 'Configured retention review policy',
   'payment.recorded': 'Recorded an appointment payment',
   // Business settings & branches (FEAT-010)
   'settings.updated': 'Updated business settings',
