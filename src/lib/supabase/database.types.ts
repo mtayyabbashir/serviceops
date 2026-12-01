@@ -21,7 +21,47 @@ export type Database = {
           CompositeTypes: {
             [_ in never]: never
           }
-        },"public": {
+        },"data_import_runs": {
+                  Row: {
+                    "actor_id": string,"created_at": string,"fingerprint": string,"id": string,"request_id": string,"row_count": number,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"created_at"?: string,"fingerprint": string,"id"?: string,"request_id": string,"row_count": number,"tenant_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"created_at"?: string,"fingerprint"?: string,"id"?: string,"request_id"?: string,"row_count"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "data_import_runs_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"data_retention_policies": {
+                  Row: {
+                    "inactive_days": number,"tenant_id": string,"updated_at": string,"updated_by": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "inactive_days": number,"tenant_id": string,"updated_at"?: string,"updated_by": string,"version"?: number
+                  }
+                  Update: {
+                    "inactive_days"?: number,"tenant_id"?: string,"updated_at"?: string,"updated_by"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "data_retention_policies_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: true
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public": {
           Tables: {
             "appointment_resources": {
                   Row: {
@@ -818,6 +858,21 @@ isOneToOne: false
 { Args: { "p_branch_id": string,"p_email": string,"p_first_name": string,"p_last_name": string,"p_message": string,"p_role_id": string,"p_tenant_id": string }; Returns: {
               "invitation_id": string,"result": string
             }[]
+                           },
+"data_import_commit":
+{ Args: { "p_request_id": string,"p_rows": Json,"p_tenant_id": string }; Returns: string
+                           },
+"data_import_preview":
+{ Args: { "p_rows": Json,"p_tenant_id": string }; Returns: Json
+                           },
+"data_platform_metrics":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
+"data_retention_preview":
+{ Args: { "p_tenant_id": string }; Returns: Json
+                           },
+"data_retention_save":
+{ Args: { "p_days": number,"p_tenant_id": string,"p_version": number }; Returns: boolean
                            },
 "decide_leave":
 { Args: { "p_decision": string,"p_expected_version": number,"p_leave_id": string,"p_note": string }; Returns: {
