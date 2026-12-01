@@ -365,7 +365,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
           </div>
           <div className="section-gap" />
           <Card
-            title={mode === 'frontdesk' ? 'Live appointment board' : 'Appointment directory'}
+            title={mode === 'frontdesk' ? 'Live appointment board' : (data.terminology?.visit ?? 'Appointment') + ' directory'}
             subtitle="Real, tenant-isolated bookings from Supabase"
             extra={
               <select
@@ -424,7 +424,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                        {data.canChangeStatus && data.terminology ? <a className="btn soft xs" href={'/app/'+tenant+'/appointment-checklist?appointment='+a.id}>Preparation checklist</a> : null}
+                        {data.canChangeStatus ? <a className="btn soft xs" href={'/app/'+tenant+'/appointment-checklist?appointment='+a.id}>Preparation checklist</a> : null}
                         {data.canChangeStatus
                           ? transitions[a.status]?.map((action) => (
                               <Button
