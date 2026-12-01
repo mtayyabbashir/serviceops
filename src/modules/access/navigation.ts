@@ -44,6 +44,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['appointment.view', 'appointment.view_own'],
         wave: 2,
       },
+      { id: 'appointment-checklist', label: 'Appointment checklists', title: 'Appointment checklists', icon: 'clipboard', anyOf: ['appointment.status.update','appointment.view'], wave: 4 },
       {
         id: 'frontdesk',
         label: 'Front desk',
