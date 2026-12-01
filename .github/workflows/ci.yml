@@ -33,7 +33,10 @@ jobs:
         if: failure() && github.head_ref == 'release/enterprise-integration'
         run: |
           pnpm exec prettier --write .
-          git diff --binary > /tmp/integration-format.patch
+          git diff --binary --full-index > /tmp/integration-format.patch
+          echo 'BEGIN_INTEGRATION_FORMAT_PATCH'
+          cat /tmp/integration-format.patch
+          echo 'END_INTEGRATION_FORMAT_PATCH'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && github.head_ref == 'release/enterprise-integration'
         with:
