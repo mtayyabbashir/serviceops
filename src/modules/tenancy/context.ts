@@ -153,6 +153,7 @@ export async function requireWorkspace(
     if (base.hasVerifiedFactor && base.aal !== 'aal2')
       redirect(`/login/mfa?next=${encodeURIComponent(path)}`);
     const mine = (await getMyWorkspaces()).find((w) => w.slug === slug);
+    if (mine && !mine.canAccess && mine.membershipStatus === 'active' && mine.tenantStatus === 'suspended') redirect('/billing/' + slug);
     if (mine && !mine.canAccess) redirect('/account/unavailable');
     notFound();
   }

@@ -238,3 +238,99 @@ button.role-trigger {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Keep dialog actions above the scrollable form on short mobile viewports. */
+.modal {
+  max-height: calc(100dvh - 44px);
+  min-height: 0;
+}
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.modal-foot {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+}
+@media (max-width: 700px) {
+  .modal {
+    max-height: calc(100dvh - 18px);
+  }
+}
+
+/* Mobile browsers may zoom focused small controls and displace click coordinates. */
+@media (max-width: 700px) {
+  .modal .input,
+  .modal .select,
+  .modal .textarea {
+    font-size: 16px;
+  }
+  .modal .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Use a single document-like scrolling surface on phones instead of nested modal scrolling. */
+@media (max-width: 700px) {
+  .modal-backdrop {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .modal {
+    display: block;
+    width: 100%;
+    max-height: none;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  .modal-body {
+    overflow: visible;
+  }
+  .modal-foot {
+    position: static;
+  }
+}
+
+.finance-invoice {
+  max-width: 800px;
+  margin: 0 auto;
+}
+.finance-invoice table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.finance-invoice th,
+.finance-invoice td {
+  padding: 10px;
+  border-bottom: 1px solid #dfe7e7;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+  body:has(.finance-invoice) .sidebar,
+  body:has(.finance-invoice) .topbar,
+  body:has(.finance-invoice) .no-print,
+  body:has(.finance-invoice) .skip-link {
+    display: none !important;
+  }
+  body:has(.finance-invoice) .main-area,
+  body:has(.finance-invoice) .content {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+  .finance-invoice {
+    box-shadow: none;
+    border: 0;
+    max-width: none;
+  }
+  .finance-invoice tr {
+    break-inside: avoid;
+  }
+}

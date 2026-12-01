@@ -28,6 +28,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
     label: 'WORKSPACE',
     items: [
       { id: '', label: 'Overview', title: 'Overview', icon: 'dashboard', anyOf: [], wave: 2 },
+      { id: 'notifications', label: 'Notification Centre', title: 'Notification Centre', icon: 'bell', anyOf: [], wave: 3 },
       {
         id: 'calendar',
         label: 'Calendar',
@@ -44,6 +45,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['appointment.view', 'appointment.view_own'],
         wave: 2,
       },
+      { id: 'appointment-checklist', label: 'Appointment checklists', title: 'Appointment checklists', icon: 'clipboard', anyOf: ['appointment.status.update','appointment.view'], wave: 4 },
       {
         id: 'frontdesk',
         label: 'Front desk',
@@ -167,6 +169,8 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['messaging.manage'],
         wave: 3,
       },
+      { id: 'campaigns', label: 'Email campaigns', title: 'Email campaigns', icon: 'message', anyOf: ['messaging.manage'], wave: 3 },
+      { id: 'portal', label: 'Customer portal', title: 'Customer portal', icon: 'users', anyOf: ['customer.update'], wave: 4 },
       {
         id: 'workflows',
         label: 'Workflow automation',
@@ -196,6 +200,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['settings.manage'],
         wave: 2,
       },
+      { id: 'data-management', label: 'Data management', title: 'Data management', icon: 'layers', anyOf: ['settings.manage'], wave: 4 },
       {
         id: 'verticals',
         label: 'Industry extensions',
@@ -228,6 +233,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['settings.manage'],
         wave: 4,
       },
+      { id: 'support', label: 'Help & support', title: 'Help & support', icon: 'help', anyOf: [], wave: 4 },
       {
         id: 'audit',
         label: 'Activity & audit',
