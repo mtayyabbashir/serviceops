@@ -1,0 +1,17 @@
+# ServiceOps External API v1
+
+All endpoints require HTTPS and the Authorization: Bearer <API_KEY> header. Never place credentials in URLs, logs, public repositories, or browser bundles. Keys are displayed once at creation/rotation; store in a secret manager. Rotation immediately revokes the old credential. Expiry 1–365 days in UI, maximum 10 active keys per business. Organization administrator and verified MFA required to manage integrations. Keys stop working if the issuing user's relevant organization grant, verified factor, tenant access or selected branch is no longer active.
+
+## Read endpoints
+
+GET /api/v1/branches — branches.read — active branches, ID/name/city/time zone/open-close times.
+GET /api/v1/services — services.read — active service ID/name/duration/price in paisa/currency/online bookable.
+GET /api/v1/appointments — appointments.read — appointment ID, branch ID, service ID, start/end, status and version; from 90 days ago through 366 days ahead. No patient identity, phone, notes, clinical information or payment details. All endpoints enforce tenant and optional branch scope; no tenant parameter. Query limit defaults to 50, range 1–100; after is the UUID next_cursor returned by the previous page. Sort by UUID, not creation time. Response JSON contains data and next_cursor. 401 invalid/revoked/expired credential; 403 scope/access denied; 429 rate limit; 503 disabled/unavailable. Per-key 60/minute and 5,000/UTC day (fixed windows); HTTP 300/minute per trusted IP for syntactically valid bearer requests. Daily usage counts successful and scope/access-denied calls.
+
+## Webhooks
+
+Supported events: appointment.created, appointment.status_changed. Payload event, occurred_at, data (appointment_id, branch_id, service_id, status, version), delivery_id. No customer identifiers. Platform must approve exact tenant-specific HTTPS destination. No URL userinfo, query strings, custom ports or redirects. Resolve IPv4, reject non-public addresses and pin the connection to the resolved IP with TLS hostname verification. HMAC-SHA256 signature uses the one-time displayed signing secret as UTF-8 text over delivery_id + "." + timestamp + "." + exact raw body. Headers X-ServiceOps-Delivery, X-ServiceOps-Timestamp (Unix seconds), X-ServiceOps-Signature (v1=<hex>). Receiver must verify with constant-time comparison, check timestamp within 5 minutes, and deduplicate delivery IDs atomically. At-least-once delivery, 2xx successful, retry transient network/408/429/5xx failures, up to five attempts with exponential backoff. Other status codes fail. Disabling/rotating invalidates older queued jobs. In-flight requests cannot be recalled.
+
+## Activation (not enabled by default)
+
+Set INTEGRATION_API_ENABLED=true after review. For webhooks, set server-only INTEGRATION_WEBHOOK_MASTER_KEY to a securely generated 32-byte hex secret; INTEGRATION_WEBHOOK_ALLOWLIST to JSON mapping tenant UUIDs to arrays of exact approved canonical HTTPS URLs; INTEGRATION_WEBHOOK_ENABLED=true only after provider testing. Existing CRON_SECRET protects /api/jobs/integrations (GET or POST). Vercel daily fallback configured in vercel.json; production timely delivery needs an approved minute-capable scheduler calling that route, not a plan change in this PR. Rotating the platform master key invalidates all existing signing secrets; coordinated per-hook rotation required. No third-party credentials or real network calls in tests.

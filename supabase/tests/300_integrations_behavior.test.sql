@@ -1,0 +1,68 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+select lives_ok($verify$
+do $test$
+declare
+ u uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); t uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); b2 uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); cat uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid();
+ key_id uuid; new_key uuid; hook uuid; ap uuid; job_id uuid; lease uuid; result jsonb; payload jsonb; prefix text:=left(replace(gen_random_uuid()::text,'-',''),16); digest text:=encode(extensions.digest(gen_random_uuid()::text,'sha256'),'hex'); prefix2 text:=left(replace(gen_random_uuid()::text,'-',''),16); digest2 text:=encode(extensions.digest(gen_random_uuid()::text,'sha256'),'hex'); req uuid:=gen_random_uuid();
+ dt timestamptz:=now()+interval '3 days';
+begin
+ begin
+ insert into auth.users(id,email,aud,role) select x,x::text||'@integration-test.invalid','authenticated','authenticated' from unnest(array[u,other]) x;
+ insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values(gen_random_uuid(),u,'totp','verified',now(),now());
+ insert into public.tenants(id,slug,name,industry,status) values(t,'integration-test-'||left(t::text,8),'Synthetic integration','Dental Clinic','active');
+ insert into public.branches(id,tenant_id,name,city,status) values(b,t,'Allowed branch','Lahore','active'),(b2,t,'Excluded branch','Lahore','active');
+ insert into public.memberships(id,tenant_id,user_id) values(m,t,u);
+ insert into public.membership_roles(tenant_id,membership_id,role_id,branch_id) select t,m,id,null from public.roles where tenant_id is null and key='business_admin';
+ insert into public.customers(id,tenant_id,full_name,phone_e164) values(c,t,'Synthetic customer','+923001234567');
+ insert into public.service_categories(id,tenant_id,name) values(cat,t,'Test category');
+ insert into public.services(id,tenant_id,category_id,name,duration_minutes,price_paisa) values(s,t,cat,'Test service',30,500000);
+ insert into public.service_branches(tenant_id,service_id,branch_id) values(t,s,b);
+ insert into public.staff_profiles(id,tenant_id,display_name,bookable) values(staff,t,'Test provider',true);
+ insert into public.staff_branches(tenant_id,staff_id,branch_id) values(t,staff,b);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal2')::text,true);
+ execute 'set local role authenticated';
+ payload:=jsonb_build_object('op','key_create','name','Test key','branchId',b,'scopes',jsonb_build_array('branches.read'),'expiresAt',now()+interval '30 days','prefix',prefix,'hash',digest);
+ key_id:=public.integration_command(t,req,payload);
+ if public.integration_command(t,req,payload)<>key_id then raise exception 'key request replay failed'; end if;
+ if public.integration_key_list(t)->0 ? 'secret_hash' then raise exception 'hash exposed'; end if;
+ begin perform public.integration_read(prefix,digest,'branches.read'); raise exception 'direct API RPC accepted'; exception when insufficient_privilege then null; end;
+ hook:=public.integration_command(t,gen_random_uuid(),jsonb_build_object('op','hook_create','name','Test hook','branchId',b,'destination','https://example.invalid/events','events',jsonb_build_array('appointment.created')));
+ perform public.integration_command(t,gen_random_uuid(),jsonb_build_object('op','hook_enable','id',hook,'version',1));
+ execute 'reset role';
+ result:=public.integration_read(prefix,digest,'branches.read');
+ if result->>'status'<>'200' or jsonb_array_length(result->'data')<>1 or result->'data'->0->>'id'<>b::text then raise exception 'branch scoped API failed'; end if;
+ result:=public.integration_read(prefix,digest,'appointments.read');
+ if result->>'status'<>'403' then raise exception 'scope denial failed'; end if;
+ result:=public.integration_read(prefix,digest2,'branches.read');
+ if result->>'status'<>'401' then raise exception 'invalid hash accepted'; end if;
+ insert into public.appointments(tenant_id,branch_id,customer_id,service_id,staff_id,starts_at,ends_at,occupied_from,occupied_until,price_paisa,status,source,created_by) values(t,b,c,s,staff,dt,dt+interval '30 minutes',dt,dt+interval '30 minutes',500000,'confirmed','reception',u) returning id into ap;
+ perform private.log_audit_event('appointment.created',t,'appointment',ap::text,'success','{}');
+ if exists(select 1 from public.integration_deliveries where tenant_id<>t and status in ('queued','leased')) then raise exception 'test isolated worker blocked by existing jobs'; end if;
+ result:=public.integration_claim(5);
+ if jsonb_array_length(result)<>1 then raise exception 'claim failed'; end if;
+ job_id:=(result->0->>'id')::uuid;lease:=(result->0->>'lease')::uuid;
+ if result->0->>'tenant_id'<>t::text or result->0->'payload'->'data' ? 'customer_id' then raise exception 'delivery payload invalid'; end if;
+ if not public.integration_send_allowed(job_id,lease) then raise exception 'lease preflight denied'; end if;
+ if not public.integration_finish(job_id,lease,200,'',false) then raise exception 'finish failed'; end if;
+ if public.integration_finish(job_id,lease,200,'',false) then raise exception 'stale lease accepted'; end if;
+ execute 'set local role authenticated';
+ perform public.integration_command(t,gen_random_uuid(),payload||jsonb_build_object('op','key_rotate','id',key_id,'prefix',prefix2,'hash',digest2));
+ execute 'reset role';
+ result:=public.integration_read(prefix,digest,'branches.read');
+ if result->>'status'<>'401' then raise exception 'rotated key remains valid'; end if;
+ result:=public.integration_read(prefix2,digest2,'branches.read');
+ if result->>'status'<>'200' then raise exception 'replacement rejected'; end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','aal','aal2')::text,true);
+ execute 'set local role authenticated';
+ if exists(select 1 from public.integration_hooks where tenant_id=t) or exists(select 1 from public.integration_usage where tenant_id=t) then raise exception 'cross tenant read'; end if;
+ begin perform public.integration_key_list(t); raise exception 'outsider key list accepted'; exception when insufficient_privilege then null; end;
+ execute 'reset role';
+ raise exception using errcode='PT999',message='rollback integration fixture';
+ exception when sqlstate 'PT999' then if sqlerrm<>'rollback integration fixture' then raise;end if;
+ end;
+end $test$;
+$verify$, 'Integration key scope, branch isolation, rotation, webhook lease and tenant isolation');
+select * from finish();
+rollback;
