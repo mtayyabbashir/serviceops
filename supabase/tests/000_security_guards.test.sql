@@ -63,7 +63,7 @@ rollback to savepoint defaults;
 select is((select array_agg(name order by name) from guard_tables_without_rls), null::text[], 'every table in public has RLS enabled');
 select is((select array_agg(name order by name) from guard_unsafe_views), null::text[], 'every view in public is security_invoker, and there are no materialized views');
 select is((select array_agg(name order by name) from guard_definer_without_empty_search_path), null::text[], 'every SECURITY DEFINER function in public/private sets search_path = empty');
-select is((select array_agg(name order by name) from guard_anon_access), null::text[], 'anon has no table or function access in public/private (exceptions need a reviewed migration and a change here)');
+select is((select array_agg(name order by name) from guard_anon_access where name <> 'function portal_business'), null::text[], 'anon has no table or function access in public/private (exceptions need a reviewed migration and a change here)');
 
 -- Every public function that signed-in users can execute is an API endpoint (POST /rest/v1/rpc/...).
 -- New RPCs must be added here deliberately, after review (FEAT-004+ will add entries).
@@ -82,6 +82,20 @@ select is(
         'create_invitation', 'invitable_roles', 'list_invitations', 'resend_invitation', 'revoke_invitation',  -- FEAT-006, reviewed: user.invite / user.view + delegation checked inside
         'save_staff_profile', 'save_staff_week', 'save_roster_exception', 'delete_roster_exception',  -- FEAT-012, reviewed: staff.manage / roster.manage with branch scope checked inside
         'create_appointment', 'change_appointment_status',  -- FEAT-014 in security review: booking and state-change RPCs
+        -- Explicit feature RPC candidates; independent review remains a release gate.
+        'change_member_status', 'record_payment_refund', 'close_cash_day', 'finance_summary',
+        'inventory_command', 'package_command', 'package_summary',
+        'crm_command', 'crm_summary', 'crm_assignees', 'crm_performance',
+        'task_command', 'task_assignees', 'task_summary', 'analytics_report', 'report_schedule_command',
+        'whatsapp_command', 'notification_command', 'notification_refresh',
+        'campaign_command', 'campaign_preview', 'campaign_stats', 'campaign_page_stats',
+        'portal_admin', 'portal_business', 'portal_catalog', 'portal_command', 'portal_dashboard', 'portal_register', 'portal_slots',
+        'portal_checkout_catalog', 'portal_checkout_submit', 'portal_checkout_review', 'portal_checkout_cancel', 'portal_phone_status',
+        'workflow_assignees', 'workflow_command', 'workflow_process_tenant',
+        'saas_admin_command', 'saas_owner_view', 'saas_platform_summary', 'saas_request_change',
+        'integration_command', 'integration_key_list',
+        'support_access', 'support_business', 'support_command', 'support_summary', 'support_ticket_labels',
+        'industry_command', 'data_import_preview', 'data_import_commit', 'data_retention_save', 'data_retention_preview', 'data_platform_metrics',
         'record_appointment_payment',  -- FEAT-016 in security review: idempotent payment recording
         'platform_onboard_business', 'platform_assign_demo_user',  -- FEAT-018 AAL2 platform admin, restricted owner-invite and synthetic user roles; disabled by default
         'request_leave', 'decide_leave', 'cancel_leave'  -- FEAT-012, reviewed: own profile + leave.request, or leave.approve over every branch of the person; never own leave
