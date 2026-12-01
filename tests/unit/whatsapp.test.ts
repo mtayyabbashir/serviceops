@@ -24,13 +24,31 @@ describe('WhatsApp Business', () => {
     expect(validSignature(body + ' ', sig, config.WHATSAPP_APP_SECRET)).toBe(false);
   });
   it('uses a template and no clinical or customer name details', () => {
-    const payload = templatePayload(config, { id, kind: 'reminder', phone: '+923001234567', appointment_start: '2026-12-01T09:00:00Z' });
+    const payload = templatePayload(config, {
+      id,
+      kind: 'reminder',
+      phone: '+923001234567',
+      appointment_start: '2026-12-01T09:00:00Z',
+    });
     expect(payload.to).toBe('923001234567');
     expect(payload.template.name).toBe('appointment_reminder');
     expect(payload.biz_opaque_callback_data).toBe(id);
     expect(payload.template.components[0]?.parameters[0]?.text).toContain('PKT');
   });
   it('rejects invalid reminder windows', () => {
-    expect(whatsappInput.safeParse({ tenant: 'elmwood-dental', key: id, payload: { op: 'settings', enabled: true, confirmations: true, reminders: true, reminderHours: 169, version: 1 } }).success).toBe(false);
+    expect(
+      whatsappInput.safeParse({
+        tenant: 'elmwood-dental',
+        key: id,
+        payload: {
+          op: 'settings',
+          enabled: true,
+          confirmations: true,
+          reminders: true,
+          reminderHours: 169,
+          version: 1,
+        },
+      }).success,
+    ).toBe(false);
   });
 });

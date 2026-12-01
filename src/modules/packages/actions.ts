@@ -29,8 +29,12 @@ export async function packageCommand(input: unknown): Promise<{ ok: boolean; err
       invalid_package_transition: 'This status change is unavailable.',
       invalid_renewal: 'This membership cannot be renewed.',
     };
-    return { ok: false, error: messages[error.message] ?? 'Operation refused. Check details and permissions.' };
+    return {
+      ok: false,
+      error: messages[error.message] ?? 'Operation refused. Check details and permissions.',
+    };
   }
-  for (const page of ['packages', 'appointments', 'frontdesk', 'payments']) revalidatePath(`/app/${tenant}/${page}`);
+  for (const page of ['packages', 'appointments', 'frontdesk', 'payments'])
+    revalidatePath(`/app/${tenant}/${page}`);
   return { ok: true };
 }

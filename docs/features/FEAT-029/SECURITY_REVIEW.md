@@ -1,2 +1,3 @@
 # Security review
+
 No anonymous grants; no direct authenticated table writes. Internal worker and helpers revoked from authenticated users except owner policy predicate; empty search paths on all definer functions. Separate commercial data from operational customer invoices. No external charging. Remaining risks: independent review of quota concurrency, permission helper integration with every module and privileged background workers; renewal failure reconciliation; manual and legacy status interaction; billing recovery routing; existing active business migration. Do not release until addressed and CI passes.

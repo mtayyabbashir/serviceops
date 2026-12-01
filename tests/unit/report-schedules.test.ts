@@ -18,9 +18,16 @@ const base = {
 describe('report scheduling', () => {
   it('requires the appropriate recurrence fields', () => {
     expect(scheduleInput.safeParse(base).success).toBe(true);
-    expect(scheduleInput.safeParse({ ...base, payload: { ...base.payload, frequency: 'weekly' } }).success).toBe(false);
-    expect(scheduleInput.safeParse({ ...base, payload: { ...base.payload, frequency: 'weekly', dayOfWeek: 2 } }).success).toBe(true);
-    expect(scheduleInput.safeParse({ ...base, payload: { ...base.payload, localTime: '24:00' } }).success).toBe(false);
+    expect(
+      scheduleInput.safeParse({ ...base, payload: { ...base.payload, frequency: 'weekly' } }).success,
+    ).toBe(false);
+    expect(
+      scheduleInput.safeParse({ ...base, payload: { ...base.payload, frequency: 'weekly', dayOfWeek: 2 } })
+        .success,
+    ).toBe(true);
+    expect(
+      scheduleInput.safeParse({ ...base, payload: { ...base.payload, localTime: '24:00' } }).success,
+    ).toBe(false);
   });
 
   it('renders a secure application link and rejects external destinations', () => {
@@ -33,6 +40,8 @@ describe('report scheduling', () => {
     const rendered = renderTemplate('system_notice', 1, vars, ctx);
     expect(rendered.text).toContain(ctx.appUrl + vars.reportPath);
     expect(rendered.html).toContain('Open secure report');
-    expect(() => renderTemplate('system_notice', 1, { ...vars, reportPath: 'https://untrusted.example' }, ctx)).toThrow();
+    expect(() =>
+      renderTemplate('system_notice', 1, { ...vars, reportPath: 'https://untrusted.example' }, ctx),
+    ).toThrow();
   });
 });

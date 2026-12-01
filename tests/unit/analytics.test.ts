@@ -15,6 +15,11 @@ describe('analytics reporting', () => {
   });
   it('distinguishes missing coverage from a measured count', () => {
     expect(coverage([], 'finance')).toBe(0);
-    expect(coverage([{ section: 'coverage', group_name: 'finance', metric: 'branches', value: 2, unit: 'count' }], 'finance')).toBe(2);
+    expect(
+      coverage(
+        [{ section: 'coverage', group_name: 'finance', metric: 'branches', value: 2, unit: 'count' }],
+        'finance',
+      ),
+    ).toBe(2);
   });
 });

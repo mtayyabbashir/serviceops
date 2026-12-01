@@ -31,7 +31,14 @@ export async function closeCashDay(value: unknown): Promise<{ ok: boolean; error
     p_counted_paisa: rupeesToPaisa(v.counted),
     p_note: v.note,
   });
-  if (error) return { ok: false, error: error.code === '23505' ? 'This day is already closed.' : 'Cash count refused. Check date, permissions and variance reason.' };
+  if (error)
+    return {
+      ok: false,
+      error:
+        error.code === '23505'
+          ? 'This day is already closed.'
+          : 'Cash count refused. Check date, permissions and variance reason.',
+    };
   revalidatePath(`/app/${v.tenant}/payments`);
   return { ok: true };
 }

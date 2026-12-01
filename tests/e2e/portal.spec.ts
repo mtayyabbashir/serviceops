@@ -16,11 +16,15 @@ test('customer can register, sign in and recover a password using local Mailpit'
   await page.goto(portal);
   await expect(page.getByRole('heading', { name: 'Customer sign in' })).toBeVisible();
   await page.getByRole('link', { name: 'Create an account' }).click();
-  const request = page.locator('form').filter({ has: page.getByRole('button', { name: 'Send verification code' }) });
+  const request = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Send verification code' }) });
   await request.getByLabel('Email').fill(email);
   await request.getByRole('button', { name: 'Send verification code' }).click();
   const verification = await waitForEmail(email, /Verify your ServiceOps customer account/);
-  const confirm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Verify and register' }) });
+  const confirm = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Verify and register' }) });
   await confirm.getByLabel('Email').fill(email);
   await confirm.getByLabel('Verification code').fill(sixDigitCode(verification.Text));
   await confirm.getByLabel('Password (12 characters minimum)').fill(password);
@@ -31,7 +35,12 @@ test('customer can register, sign in and recover a password using local Mailpit'
   await page.getByLabel('Pakistan mobile number (+92)').fill(phone);
   await page.getByRole('button', { name: 'Register profile' }).click();
   await expect(page.getByRole('heading', { name: 'My appointments' })).toBeVisible();
-  expect(await queryLocal('select 1 from public.memberships m join auth.users u on u.id=m.user_id where u.email=$1', [email])).toHaveLength(0);
+  expect(
+    await queryLocal(
+      'select 1 from public.memberships m join auth.users u on u.id=m.user_id where u.email=$1',
+      [email],
+    ),
+  ).toHaveLength(0);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
@@ -39,11 +48,15 @@ test('customer can register, sign in and recover a password using local Mailpit'
   await expect(page.getByRole('heading', { name: 'My appointments' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
-  const recovery = page.locator('form').filter({ has: page.getByRole('button', { name: 'Send recovery code' }) });
+  const recovery = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Send recovery code' }) });
   await recovery.getByLabel('Email').fill(email);
   await recovery.getByRole('button', { name: 'Send recovery code' }).click();
   const recoveryMail = await waitForEmail(email, /Customer password recovery/);
-  const reset = page.locator('form').filter({ has: page.getByRole('button', { name: 'Reset password', exact: true }) });
+  const reset = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Reset password', exact: true }) });
   await reset.getByLabel('Email').fill(email);
   await reset.getByLabel('Recovery code').fill(sixDigitCode(recoveryMail.Text));
   await reset.getByLabel('New password').fill(nextPassword);

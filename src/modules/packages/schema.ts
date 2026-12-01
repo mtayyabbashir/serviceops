@@ -30,7 +30,12 @@ export const packagePayload = z.discriminatedUnion('op', [
   z.object({ op: z.literal('suspend'), purchaseId: id }),
   z.object({ op: z.literal('resume'), purchaseId: id }),
   z.object({ op: z.literal('cancel'), purchaseId: id }),
-  z.object({ op: z.literal('refund'), purchaseId: id, reason: z.string().trim().min(3).max(250), confirmed: z.literal(true) }),
+  z.object({
+    op: z.literal('refund'),
+    purchaseId: id,
+    reason: z.string().trim().min(3).max(250),
+    confirmed: z.literal(true),
+  }),
 ]);
 
 export const packageInput = z.object({

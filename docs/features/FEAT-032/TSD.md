@@ -1,2 +1,3 @@
 # Technical specification
+
 Five RLS tables industry_packs, industry_settings, industry_service_rules, industry_appointment_checks and industry_requests. industry_command validates org settings/service permission, verified MFA/AAL2 for configuration, branch appointment status permission for checks, idempotency and version. Tenant advisory lock serializes config and booking policy. Trigger enforces notice/online source and snapshots checklists; transition trigger prevents starting or completing service with outstanding checks. Existing booking actions remain responsible for capacity, rostering and resource conflicts. UI routes /app/[tenant]/verticals and /app/[tenant]/appointment-checklist; booking labels and preparation link integrated.

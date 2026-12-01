@@ -17,7 +17,14 @@ export async function inventoryCommand(input: unknown): Promise<{ ok: boolean; e
     p_request_id: key,
     p_payload: payload,
   });
-  if (error) return { ok: false, error: error.code === '23505' ? 'A record with this identifier already exists.' : 'Operation refused. Check stock, permissions and order status.' };
+  if (error)
+    return {
+      ok: false,
+      error:
+        error.code === '23505'
+          ? 'A record with this identifier already exists.'
+          : 'Operation refused. Check stock, permissions and order status.',
+    };
   revalidatePath(`/app/${tenant}/inventory`);
   return { ok: true };
 }

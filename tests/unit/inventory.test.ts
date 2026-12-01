@@ -10,8 +10,19 @@ describe('inventory input', () => {
     }
   });
   it('rejects positive consumption and unexplained adjustments', () => {
-    expect(inventoryPayload.safeParse({ op: 'adjust', itemId: id, delta: 5, kind: 'consumption', reason: 'Used stock' }).success).toBe(false);
-    expect(inventoryPayload.safeParse({ op: 'adjust', itemId: id, delta: -5, kind: 'adjustment', reason: '' }).success).toBe(false);
+    expect(
+      inventoryPayload.safeParse({
+        op: 'adjust',
+        itemId: id,
+        delta: 5,
+        kind: 'consumption',
+        reason: 'Used stock',
+      }).success,
+    ).toBe(false);
+    expect(
+      inventoryPayload.safeParse({ op: 'adjust', itemId: id, delta: -5, kind: 'adjustment', reason: '' })
+        .success,
+    ).toBe(false);
   });
   it('accepts a valid partial receipt', () => {
     expect(inventoryPayload.safeParse({ op: 'receive', orderId: id, qty: 5 }).success).toBe(true);

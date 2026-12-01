@@ -12,15 +12,23 @@ const resultSchema = z.object({
   status: z.string(),
 });
 
-export async function verifyRequest(operation: 'Verifications' | 'VerificationCheck', fields: Record<string, string>) {
+export async function verifyRequest(
+  operation: 'Verifications' | 'VerificationCheck',
+  fields: Record<string, string>,
+) {
   if (process.env.PORTAL_SMS_ENABLED !== 'true') throw new Error('sms_disabled');
   const c = config.parse(process.env);
   const auth = Buffer.from(c.TWILIO_ACCOUNT_SID + ':' + c.TWILIO_AUTH_TOKEN).toString('base64');
-  const response = await fetch('https://verify.twilio.com/v2/Services/' + c.TWILIO_VERIFY_SERVICE_SID + '/' + operation, {
-    method: 'POST',
-    headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(fields), cache: 'no-store', signal: AbortSignal.timeout(8000),
-  });
+  const response = await fetch(
+    'https://verify.twilio.com/v2/Services/' + c.TWILIO_VERIFY_SERVICE_SID + '/' + operation,
+    {
+      method: 'POST',
+      headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
+    },
+  );
   if (!response.ok) throw new Error('verification_provider_refused');
   return resultSchema.parse(await response.json());
 }

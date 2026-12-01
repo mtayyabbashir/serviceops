@@ -12,11 +12,16 @@ export async function campaignCommand(input: unknown): Promise<{ ok: boolean; er
   const workspace = await requireWorkspace(tenant, '/app/' + tenant + '/campaigns');
   if (!workspace.permissions.has('messaging.manage')) return { ok: false, error: 'Access denied.' };
   const db = await createSupabaseServerClient();
-  const { error } = await db.rpc('campaign_command', { p_tenant_id: workspace.tenant.id, p_request_id: key, p_payload: payload });
+  const { error } = await db.rpc('campaign_command', {
+    p_tenant_id: workspace.tenant.id,
+    p_request_id: key,
+    p_payload: payload,
+  });
   if (error) {
     const messages: Record<string, string> = {
       audience_changed_or_limit: 'Audience changed, is empty, or exceeds 500. Refresh the preview.',
-      consent_required: 'Customer must have recorded general marketing opt-in and explicit consent for their current email.',
+      consent_required:
+        'Customer must have recorded general marketing opt-in and explicit consent for their current email.',
       stale_campaign: 'Campaign changed. Refresh and retry.',
       stale_template: 'Template changed. Refresh and retry.',
       invalid_schedule: 'Choose a valid delivery time within 90 days.',

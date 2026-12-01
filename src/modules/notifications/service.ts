@@ -1,4 +1,14 @@
-const modules = ['appointments', 'payments', 'workforce', 'tasks', 'inventory', 'leads', 'packages', 'marketing', 'analytics'] as const;
+const modules = [
+  'appointments',
+  'payments',
+  'workforce',
+  'tasks',
+  'inventory',
+  'leads',
+  'packages',
+  'marketing',
+  'analytics',
+] as const;
 
 export function notificationHref(tenant: string, module: string, resourceId: string) {
   if (!/^[a-z0-9-]{2,63}$/.test(tenant) || !(modules as readonly string[]).includes(module)) return null;

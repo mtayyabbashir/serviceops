@@ -34,7 +34,9 @@ test.describe('FEAT-003 authentication', () => {
     await expect(page.locator('.nameblock strong')).toHaveText('Hassan Malik');
     await expect(page.locator('.nameblock .small')).toHaveText('Business Admin');
     for (const item of ['Team & users', 'Business settings', 'Activity & audit', 'Payments & invoices']) {
-      await expect(page.locator('nav.nav-body').getByRole('link', { name: item, exact: true })).toBeAttached();
+      await expect(
+        page.locator('nav.nav-body').getByRole('link', { name: item, exact: true }),
+      ).toBeAttached();
     }
   });
 

@@ -17,7 +17,14 @@ export default async function AppLanding() {
     const support = accessSchema.safeParse((await db.rpc('support_access')).data);
     if (support.success && support.data.agent) redirect('/support-desk');
   }
-  if (accessible.length === 0) redirect(platform ? '/platform' : workspaces.some((w) => w.membershipStatus === 'active' && w.tenantStatus === 'suspended') ? '/billing' : '/account/unavailable');
+  if (accessible.length === 0)
+    redirect(
+      platform
+        ? '/platform'
+        : workspaces.some((w) => w.membershipStatus === 'active' && w.tenantStatus === 'suspended')
+          ? '/billing'
+          : '/account/unavailable',
+    );
   if (platform) redirect('/select-organization');
   const last = (await cookies()).get('so_last_ws')?.value;
   const remembered = accessible.find((w) => w.slug === last);

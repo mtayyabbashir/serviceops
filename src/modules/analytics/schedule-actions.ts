@@ -25,7 +25,10 @@ export async function saveSchedule(input: unknown): Promise<{ ok: boolean; error
       no_report_scope: 'No reporting access to the selected branch.',
       invalid_schedule: 'Invalid time, frequency or IANA timezone.',
     };
-    return { ok: false, error: messages[error.message] ?? 'Schedule refused. Check permissions and settings.' };
+    return {
+      ok: false,
+      error: messages[error.message] ?? 'Schedule refused. Check permissions and settings.',
+    };
   }
   revalidatePath(`/app/${tenant}/analytics/schedules`);
   return { ok: true };

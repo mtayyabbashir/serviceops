@@ -3,7 +3,16 @@
 import { useRef, useState, useTransition, type ReactNode } from 'react';
 import { taskCommand } from '@/modules/tasks/actions';
 
-type Operation = 'create' | 'edit' | 'start' | 'submit' | 'approve' | 'reject' | 'cancel' | 'reopen' | 'comment';
+type Operation =
+  | 'create'
+  | 'edit'
+  | 'start'
+  | 'submit'
+  | 'approve'
+  | 'reject'
+  | 'cancel'
+  | 'reopen'
+  | 'comment';
 
 export function TaskForm({
   tenant,
@@ -40,7 +49,8 @@ export function TaskForm({
             requiresApproval: data.has('requiresApproval'),
           });
         }
-        if (['approve', 'reject', 'cancel', 'reopen', 'submit'].includes(op) && !window.confirm(label + '?')) return;
+        if (['approve', 'reject', 'cancel', 'reopen', 'submit'].includes(op) && !window.confirm(label + '?'))
+          return;
         const serialized = JSON.stringify(payload);
         const key = retry.current?.payload === serialized ? retry.current.key : crypto.randomUUID();
         retry.current = { key, payload: serialized };
@@ -61,7 +71,9 @@ export function TaskForm({
     >
       <fieldset disabled={pending || done}>
         {children}
-        <button className="btn primary" type="submit">{pending ? 'Saving…' : label}</button>
+        <button className="btn primary" type="submit">
+          {pending ? 'Saving…' : label}
+        </button>
       </fieldset>
       <p role="status">{message}</p>
     </form>

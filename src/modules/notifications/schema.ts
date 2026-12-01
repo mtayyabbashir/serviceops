@@ -1,6 +1,16 @@
 import { z } from 'zod';
 
-export const categories = ['appointments', 'finance', 'workforce', 'tasks', 'inventory', 'crm', 'packages', 'messaging', 'reports'] as const;
+export const categories = [
+  'appointments',
+  'finance',
+  'workforce',
+  'tasks',
+  'inventory',
+  'crm',
+  'packages',
+  'messaging',
+  'reports',
+] as const;
 export const priorities = ['low', 'normal', 'high', 'urgent'] as const;
 export const notificationInput = z.object({
   tenant: z.string().regex(/^[a-z0-9-]{2,63}$/),

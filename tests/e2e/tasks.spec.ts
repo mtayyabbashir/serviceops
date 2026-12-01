@@ -11,9 +11,9 @@ test.describe('FEAT-022 Tasks', () => {
     const title = 'E2E Task ' + info.project.name + ' ' + Date.now();
     await form.getByLabel('Title', { exact: true }).fill(title);
     await form.getByLabel('Assignee', { exact: true }).selectOption({ index: 1 });
-    await form.getByLabel('Due date (Pakistan time)').fill(
-      new Date(Date.now() + 86400000 + 5 * 3600000).toISOString().slice(0, 16),
-    );
+    await form
+      .getByLabel('Due date (Pakistan time)')
+      .fill(new Date(Date.now() + 86400000 + 5 * 3600000).toISOString().slice(0, 16));
     await form.getByRole('button', { name: 'Assign task', exact: true }).click();
     const task = page.getByRole('link', { name: title, exact: true });
     await expect(task).toBeVisible();

@@ -9,7 +9,12 @@ const startsAt = z.iso.datetime({ offset: true });
 export const portalPayload = z.discriminatedUnion('op', [
   z.object({ op: z.literal('book'), branchId: id, serviceId: id, staffId: id, startsAt }),
   z.object({ op: z.literal('cancel'), appointmentId: id, version: z.number().int().positive() }),
-  z.object({ op: z.literal('reschedule'), appointmentId: id, version: z.number().int().positive(), startsAt }),
+  z.object({
+    op: z.literal('reschedule'),
+    appointmentId: id,
+    version: z.number().int().positive(),
+    startsAt,
+  }),
   z.object({ op: z.literal('profile'), name }),
 ]);
 export const adminPayload = z.discriminatedUnion('op', [

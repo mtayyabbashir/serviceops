@@ -13,8 +13,12 @@ export async function changeWorkflow(input: unknown): Promise<{ ok: boolean; mes
   const w = await requireWorkspace(tenant, '/app/' + tenant + '/workflows');
   if (!w.permissions.has('workflow.manage')) return { ok: false, message: 'Access denied.' };
   const db = await createSupabaseServerClient();
-  const { error } = await db.rpc('workflow_command', { p_tenant_id: w.tenant.id, p_request_id: key, p_payload: payload });
-  const messages: Record<string,string> = {
+  const { error } = await db.rpc('workflow_command', {
+    p_tenant_id: w.tenant.id,
+    p_request_id: key,
+    p_payload: payload,
+  });
+  const messages: Record<string, string> = {
     forbidden: 'Organization-level workflow permission and MFA are required.',
     independent_approval_required: 'An independent manager must approve or reject this run.',
     invalid_task_assignee: 'Choose an eligible task assignee in the selected branch.',
@@ -30,7 +34,13 @@ export async function changeWorkflow(input: unknown): Promise<{ ok: boolean; mes
 }
 
 export async function processWorkflows(tenant: string): Promise<{ ok: boolean; message: string }> {
-  if (!z.string().regex(/^[a-z0-9-]{2,63}$/).safeParse(tenant).success) return { ok: false, message: 'Invalid workspace.' };
+  if (
+    !z
+      .string()
+      .regex(/^[a-z0-9-]{2,63}$/)
+      .safeParse(tenant).success
+  )
+    return { ok: false, message: 'Invalid workspace.' };
   const w = await requireWorkspace(tenant, '/app/' + tenant + '/workflows');
   if (!w.permissions.has('workflow.manage')) return { ok: false, message: 'Access denied.' };
   const db = await createSupabaseServerClient();

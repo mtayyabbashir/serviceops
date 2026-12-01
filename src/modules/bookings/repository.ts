@@ -34,7 +34,7 @@ export interface BookingRow {
   invoiceStatus: string;
 }
 export interface BookingData {
-  terminology?: {customer:string;provider:string;visit:string};
+  terminology?: { customer: string; provider: string; visit: string };
   branches: BookingBranch[];
   services: BookingOption[];
   staff: BookingStaff[];
@@ -115,11 +115,23 @@ export async function loadBookingData(workspace: Workspace): Promise<BookingData
       : { data: [], error: null };
   if (invoicesRes.error) throw new Error('Unable to load invoice balances');
   const invoiceByBooking = new Map((invoicesRes.data ?? []).map((i) => [i.appointment_id, i]));
-  const industry = await supabase.from('industry_settings').select('customer_label,provider_label,visit_label,enabled').eq('tenant_id',tenantId).maybeSingle();
+  const industry = await supabase
+    .from('industry_settings')
+    .select('customer_label,provider_label,visit_label,enabled')
+    .eq('tenant_id', tenantId)
+    .maybeSingle();
   if (industry.error) throw new Error('Unable to load industry terminology');
   const labels = industry.data?.enabled ? industry.data : null;
   return {
-    ...(labels ? {terminology:{customer:labels.customer_label,provider:labels.provider_label,visit:labels.visit_label}} : {}),
+    ...(labels
+      ? {
+          terminology: {
+            customer: labels.customer_label,
+            provider: labels.provider_label,
+            visit: labels.visit_label,
+          },
+        }
+      : {}),
     branches: (branchesRes.data ?? []).map((b) => ({
       id: b.id,
       name: b.name,

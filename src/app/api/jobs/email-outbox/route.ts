@@ -43,7 +43,9 @@ async function handle(request: NextRequest) {
       const result = await createSupabaseAdminClient().rpc('campaign_dispatch', { p_limit: 25 });
       if (result.error) throw new Error('campaign_dispatch_failed');
       campaignsQueued = result.data;
-    } catch (error) { logError('campaign.dispatch.error', error); }
+    } catch (error) {
+      logError('campaign.dispatch.error', error);
+    }
   }
   let reportsQueued: number | null = null;
   try {
@@ -93,7 +95,10 @@ async function handle(request: NextRequest) {
 
   if (drainFailed)
     return NextResponse.json({ error: 'internal_error', purged }, { status: 500, headers: NO_STORE });
-  return NextResponse.json({ ok: true, ...summary, purged, invitationsExpired, campaignsQueued, reportsQueued, workflowsProcessed }, { headers: NO_STORE });
+  return NextResponse.json(
+    { ok: true, ...summary, purged, invitationsExpired, campaignsQueued, reportsQueued, workflowsProcessed },
+    { headers: NO_STORE },
+  );
 }
 
 export const GET = handle;

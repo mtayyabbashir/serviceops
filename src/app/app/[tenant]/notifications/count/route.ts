@@ -5,5 +5,8 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
   const { tenant } = await context.params;
   const w = await requireWorkspace(tenant, '/app/' + tenant + '/notifications');
   const count = await unreadCount(w.tenant.id);
-  return Response.json({ count }, { status: count === null ? 503 : 200, headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json(
+    { count },
+    { status: count === null ? 503 : 200, headers: { 'Cache-Control': 'private, no-store' } },
+  );
 }

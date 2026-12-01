@@ -1,2 +1,3 @@
 # Technical specification
+
 Seven RLS-enabled tables, private helper predicates, support_command with per-actor idempotency, row locks and optimistic ticket versions, support_access, support_business, support_summary, support_ticket_labels and service-only support_tick. Separate grant table requires existing user and verified MFA. Support agents read assigned and unassigned tickets, mutate only claimed/assigned tickets. Platform administrators use existing platform MFA gate. Scheduler pg_cron every five minutes, 100 tickets per run, skip locked. No external calls. Routes /platform/support, /app/[tenant]/support, /support-desk and /helpdesk/[slug]. Direct user-scoped Supabase client throughout.

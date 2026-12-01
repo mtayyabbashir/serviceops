@@ -56,7 +56,13 @@ export const templateSchemas = {
     heading: line(120),
     message: paragraph(2000),
     businessName: name(120).optional(),
-    reportPath: z.string().max(300).regex(/^\/app\/[a-z0-9-]+\/analytics\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}(?:&branch=[0-9a-f-]{36})?$/).optional(),
+    reportPath: z
+      .string()
+      .max(300)
+      .regex(
+        /^\/app\/[a-z0-9-]+\/analytics\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}(?:&branch=[0-9a-f-]{36})?$/,
+      )
+      .optional(),
   }),
   marketing_campaign: z.object({
     heading: line(120),
@@ -170,11 +176,17 @@ function renderSystemNotice(
     html: layout({
       preheader: v.heading,
       heading: v.heading,
-      bodyHtml: `<p style="${P}">${escapeMultiline(v.message)}</p>${reportUrl ? `<p style="${P}"><a href="${escapeHtml(reportUrl)}">Open secure report</a></p>` : ""}`,
+      bodyHtml: `<p style="${P}">${escapeMultiline(v.message)}</p>${reportUrl ? `<p style="${P}"><a href="${escapeHtml(reportUrl)}">Open secure report</a></p>` : ''}`,
       footerName: v.businessName,
       ctx,
     }),
-    text: [v.heading, '', v.message, ...(reportUrl ? ['Open secure report: ' + reportUrl] : []), textFooter(ctx, v.businessName)].join('\n'),
+    text: [
+      v.heading,
+      '',
+      v.message,
+      ...(reportUrl ? ['Open secure report: ' + reportUrl] : []),
+      textFooter(ctx, v.businessName),
+    ].join('\n'),
   };
 }
 
@@ -227,7 +239,11 @@ ${message}<p style="margin:0;font-size:12px;line-height:1.6;color:#72808d">If yo
 }
 
 /** Current version of each template; stored on the outbox row (`template_version`). */
-export const TEMPLATE_VERSIONS: Record<TemplateKey, number> = { system_notice: 1, invitation: 1, marketing_campaign: 1 };
+export const TEMPLATE_VERSIONS: Record<TemplateKey, number> = {
+  system_notice: 1,
+  invitation: 1,
+  marketing_campaign: 1,
+};
 
 export function isTemplateKey(value: string): value is TemplateKey {
   return (TEMPLATE_KEYS as readonly string[]).includes(value);
@@ -257,11 +273,30 @@ export function renderTemplate(
       html: layout({
         preheader: 'Marketing message from ' + v.businessName,
         heading: v.heading,
-        bodyHtml: '<p style="' + P + '">' + escapeHtml(v.businessName) + ' · Marketing message</p><p style="' + P + '">' + escapeMultiline(v.message) + '</p><p><a href="' + escapeHtml(unsubscribe) + '">Unsubscribe from marketing emails</a></p>',
+        bodyHtml:
+          '<p style="' +
+          P +
+          '">' +
+          escapeHtml(v.businessName) +
+          ' · Marketing message</p><p style="' +
+          P +
+          '">' +
+          escapeMultiline(v.message) +
+          '</p><p><a href="' +
+          escapeHtml(unsubscribe) +
+          '">Unsubscribe from marketing emails</a></p>',
         footerName: v.businessName,
         ctx,
       }),
-      text: [v.heading, v.businessName + ' · Marketing message', '', v.message, '', 'Unsubscribe: ' + unsubscribe, textFooter(ctx, v.businessName)].join('\n'),
+      text: [
+        v.heading,
+        v.businessName + ' · Marketing message',
+        '',
+        v.message,
+        '',
+        'Unsubscribe: ' + unsubscribe,
+        textFooter(ctx, v.businessName),
+      ].join('\n'),
     };
   }
   const parsed = templateSchemas.invitation.safeParse(variables);

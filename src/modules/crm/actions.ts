@@ -12,7 +12,11 @@ export async function crmCommand(input: unknown): Promise<{ ok: boolean; id?: st
   const workspace = await requireWorkspace(tenant, `/app/${tenant}/leads`);
   if (!workspace.permissions.has('lead.manage')) return { ok: false, error: 'Access denied.' };
   const db = await createSupabaseServerClient();
-  const { data, error } = await db.rpc('crm_command', { p_tenant_id: workspace.tenant.id, p_request_id: key, p_payload: payload });
+  const { data, error } = await db.rpc('crm_command', {
+    p_tenant_id: workspace.tenant.id,
+    p_request_id: key,
+    p_payload: payload,
+  });
   if (error) {
     const messages: Record<string, string> = {
       forbidden: 'You do not have permission for this operation.',
@@ -33,7 +37,10 @@ export async function crmCommand(input: unknown): Promise<{ ok: boolean; id?: st
       invalid_due_date: 'Choose a future date within one year.',
       invalid_lead_transition: 'This operation is not valid for the current lead status.',
     };
-    return { ok: false, error: messages[error.message] ?? 'Operation refused. Check details and permissions.' };
+    return {
+      ok: false,
+      error: messages[error.message] ?? 'Operation refused. Check details and permissions.',
+    };
   }
   for (const page of ['leads', 'customers', 'appointments', 'calendar', 'frontdesk']) {
     revalidatePath(`/app/${tenant}/${page}`);

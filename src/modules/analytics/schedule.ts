@@ -11,15 +11,19 @@ const fields = {
   dayOfMonth: z.number().int().min(1).max(28).optional(),
 };
 
-const payload = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('create'), ...fields }),
-  z.object({ op: z.literal('edit'), scheduleId: uuid, version, ...fields }),
-  z.object({ op: z.literal('pause'), scheduleId: uuid, version }),
-  z.object({ op: z.literal('resume'), scheduleId: uuid, version }),
-]).refine((v) => {
-  if (v.op !== 'create' && v.op !== 'edit') return true;
-  return (v.frequency === 'weekly') === (v.dayOfWeek !== undefined) &&
-    (v.frequency === 'monthly') === (v.dayOfMonth !== undefined);
-});
+const payload = z
+  .discriminatedUnion('op', [
+    z.object({ op: z.literal('create'), ...fields }),
+    z.object({ op: z.literal('edit'), scheduleId: uuid, version, ...fields }),
+    z.object({ op: z.literal('pause'), scheduleId: uuid, version }),
+    z.object({ op: z.literal('resume'), scheduleId: uuid, version }),
+  ])
+  .refine((v) => {
+    if (v.op !== 'create' && v.op !== 'edit') return true;
+    return (
+      (v.frequency === 'weekly') === (v.dayOfWeek !== undefined) &&
+      (v.frequency === 'monthly') === (v.dayOfMonth !== undefined)
+    );
+  });
 
 export const scheduleInput = z.object({ tenant: z.string().min(2).max(100), key: uuid, payload });
