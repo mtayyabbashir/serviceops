@@ -1,3 +1,4 @@
+import { requestTimestamp } from '@/modules/identity/request-context';
 import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
 import { CrmForm } from '@/components/crm/CrmForm';
 import { requireWorkspace } from '@/modules/tenancy/context';
@@ -29,6 +30,8 @@ function LeadFields({ lead, stages, branches, people }: { lead?: Lead; stages: S
 
 export default async function LeadsPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ status?: string; page?: string; lead?: string }> }) {
   const { tenant } = await params;
+  const requestTime = await requestTimestamp();
+
   const query = await searchParams;
   const workspace = await requireWorkspace(tenant, `/app/${tenant}/leads`);
   if (!workspace.permissions.has('lead.manage')) return <PageHead title="No access" subtitle="Sales pipeline" />;
@@ -115,7 +118,7 @@ export default async function LeadsPage({ params, searchParams }: { params: Prom
       </Card></>:null}
       <div className="section-gap"/>
       <Card title="Pending follow-ups" subtitle={`Showing earliest 100 of ${followups.count??0} pending follow-ups.`}>
-        <DataTable columns={['Lead','Title','Due (PKT)','Status','Actions']} rowCount={followups.data?.length??0}>{(followups.data??[]).map((f)=><tr key={f.id}><td>{rows.find((l)=>l.id===f.lead_id)?.name??f.lead_id}</td><td>{f.title}</td><td>{date(f.due_at)}</td><td><Badge status={new Date(f.due_at).getTime()<=Date.now()?'overdue':'pending'}/></td><td><CrmForm tenant={tenant} op="finish_followup" label="Complete" fixed={{followupId:f.id,status:'done'}}/><CrmForm tenant={tenant} op="finish_followup" label="Cancel" fixed={{followupId:f.id,status:'cancelled'}}/></td></tr>)}</DataTable>
+        <DataTable columns={['Lead','Title','Due (PKT)','Status','Actions']} rowCount={followups.data?.length??0}>{(followups.data??[]).map((f)=><tr key={f.id}><td>{rows.find((l)=>l.id===f.lead_id)?.name??f.lead_id}</td><td>{f.title}</td><td>{date(f.due_at)}</td><td><Badge status={new Date(f.due_at).getTime()<=requestTime?'overdue':'pending'}/></td><td><CrmForm tenant={tenant} op="finish_followup" label="Complete" fixed={{followupId:f.id,status:'done'}}/><CrmForm tenant={tenant} op="finish_followup" label="Cancel" fixed={{followupId:f.id,status:'cancelled'}}/></td></tr>)}</DataTable>
       </Card>
       <div className="section-gap"/>
       <Card title="Sales performance" subtitle="Conversion rate = won / (won + lost). Archived and open leads are excluded.">

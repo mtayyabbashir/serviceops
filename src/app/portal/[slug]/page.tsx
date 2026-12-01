@@ -1,3 +1,4 @@
+import { requestTimestamp } from '@/modules/identity/request-context';
 import { CheckoutForm, CancelCheckout } from '@/components/portal/CheckoutForm';
 import { checkoutCatalog } from '@/modules/portal/checkout-schema';
 import { sendPhoneCode, confirmPhoneCode } from '@/modules/portal/sms-actions';
@@ -10,7 +11,9 @@ import { catalogSchema, dashboardSchema, money, localTime } from '@/modules/port
 import { Badge, Card, DataTable, PageHead } from '@/components/ui/primitives';
 
 export default async function CustomerPortal({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{branch?:string;service?:string;staff?:string;day?:string;reschedule?:string}>}) {
- const {slug}=await params;const q=await searchParams;const db=await createSupabaseServerClient();
+ const {slug}=await params;
+  const requestTime = await requestTimestamp();
+const q=await searchParams;const db=await createSupabaseServerClient();
  const {data:business}=await db.rpc('portal_business',{p_slug:slug});if(!business?.length)notFound();
  const {data:auth}=await db.auth.getUser();if(!auth.user)redirect('/portal/'+slug+'/login');
  const assurance=await db.rpc('my_assurance',{});if(assurance.error)throw new Error('Unable to verify session');
@@ -34,7 +37,7 @@ export default async function CustomerPortal({params,searchParams}:{params:Promi
  const validDay=z.iso.date().safeParse(q.day);
  const slots=branch&&service&&provider&&validDay.success?await db.rpc('portal_slots',{p_slug:slug,p_branch_id:branch.id,p_service_id:service.id,p_staff_id:provider.id,p_day:validDay.data}):null;
  const eligibleReschedule=!!reschedule&&branch?.id===reschedule.branch_id&&service?.id===reschedule.service_id&&provider?.id===reschedule.staff_id;
- const canChange=(a:typeof data.appointments[number])=>a.status==='confirmed'&&Date.parse(a.starts_at)>=Date.now()+86400000&&data.invoices.some((i)=>i.appointment_id===a.id&&i.status==='open'&&i.paid_paisa===0);
+ const canChange=(a:typeof data.appointments[number])=>a.status==='confirmed'&&Date.parse(a.starts_at)>=requestTime+86400000&&data.invoices.some((i)=>i.appointment_id===a.id&&i.status==='open'&&i.paid_paisa===0);
  const href='/portal/'+slug;
  return <><PageHead title={business[0]!.name} subtitle={'Welcome, '+data.profile.name} actions={logout}/>
  <Card title={reschedule?'Choose replacement time':'Book an appointment'} subtitle="Available times are checked again when you confirm. Only online-bookable services without required deposits are shown.">

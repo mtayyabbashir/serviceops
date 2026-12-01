@@ -1,3 +1,4 @@
+import { requestTimestamp } from '@/modules/identity/request-context';
 import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
 import { TaskForm } from '@/components/tasks/TaskForm';
 import { requireWorkspace } from '@/modules/tenancy/context';
@@ -40,6 +41,8 @@ export default async function TasksPage({
   searchParams: Promise<{ branch?: string; status?: string; page?: string; task?: string; mine?: string }>;
 }) {
   const { tenant } = await params;
+  const requestTime = await requestTimestamp();
+
   const query = await searchParams;
   const w = await requireWorkspace(tenant, `/app/${tenant}/tasks`);
   if (!w.permissions.has('task.manage') && !w.permissions.has('task.view_own')) {
@@ -111,7 +114,7 @@ export default async function TasksPage({
             <td>{branches.data?.find((b) => b.id === t.branch_id)?.name ?? 'Branch'}</td>
             <td>{t.assignee_id === uid ? 'Me' : names.get(t.assignee_id) ?? 'Team member'}</td>
             <td><Badge status={t.priority} /></td><td>{localTime(t.due_at)}</td>
-            <td><Badge status={t.status} />{!['completed', 'cancelled'].includes(t.status) && new Date(t.due_at).getTime() < Date.now() ? <Badge status="overdue" /> : null}</td>
+            <td><Badge status={t.status} />{!['completed', 'cancelled'].includes(t.status) && new Date(t.due_at).getTime() < requestTime ? <Badge status="overdue" /> : null}</td>
             <td>{t.requires_approval ? 'Required' : 'Not required'}</td>
           </tr>)}
         </DataTable>

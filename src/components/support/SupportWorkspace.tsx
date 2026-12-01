@@ -3,7 +3,6 @@ import { SupportForm } from './SupportForm';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { accessSchema,summarySchema,categories,priorities,statuses,local } from '@/modules/support/schema';
 import { getClaims } from '@/modules/tenancy/context';
-import { z } from 'zod';
 
 export type SupportQuery={status?:string;priority?:string;category?:string;page?:string;ticket?:string;q?:string};
 const options=(items:readonly string[])=>items.map(v=><option key={v} value={v}>{v.replaceAll('_',' ')}</option>);

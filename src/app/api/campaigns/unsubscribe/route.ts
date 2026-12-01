@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const token = z.uuid().safeParse(new URL(request.url).searchParams.get('token'));
   if (!token.success) return page('<p>This link is invalid.</p>', 400);
   // GET has no side effects: automated email link scanners must not withdraw consent.
-  return page('<p>Stop marketing emails from this business.</p><form method="post" action="/api/campaigns/unsubscribe"><input type="hidden" name="token" value="' + token.data + '"><button type="submit">Unsubscribe</button></form>');
+  return page('<p>Stop marketing emails from this business.</p><form method="post" action="/api/campaigns/unsubscribe"><input type="hidden" name="token" value="' + encodeURIComponent(token.data) + '"><button type="submit">Unsubscribe</button></form>');
 }
 
 export async function POST(request: Request) {

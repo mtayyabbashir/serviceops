@@ -21,7 +21,8 @@ export interface NavGroup {
 
 /**
  * Workspace navigation, ported from the prototype's Business Admin menu (NAV.business_admin) with the
- * same groups, order, labels and icons. Visibility is derived from permissions, not role names.
+ * same groups, order, labels and icons, plus documented enterprise modules. Visibility is derived
+ * from permissions, not role names.
  */
 export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
   {
