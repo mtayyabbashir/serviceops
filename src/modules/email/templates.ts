@@ -58,6 +58,12 @@ export const templateSchemas = {
     businessName: name(120).optional(),
     reportPath: z.string().max(300).regex(/^\/app\/[a-z0-9-]+\/analytics\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}(?:&branch=[0-9a-f-]{36})?$/).optional(),
   }),
+  marketing_campaign: z.object({
+    heading: line(120),
+    message: paragraph(1800),
+    businessName: name(120),
+    unsubscribeToken: z.uuid(),
+  }),
   invitation: z.object({
     businessName: name(120),
     inviterName: name(120),
