@@ -1419,13 +1419,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "integration_deliveries_audit_id_fkey"
-            columns: ["audit_id"]
-            isOneToOne: false
-            referencedRelation: "audit_events"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "integration_deliveries_tenant_id_hook_id_fkey"
             columns: ["tenant_id", "hook_id"]
             isOneToOne: false
@@ -4868,13 +4861,6 @@ export type Database = {
           trigger_event?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "workflow_runs_audit_id_fkey"
-            columns: ["audit_id"]
-            isOneToOne: false
-            referencedRelation: "audit_events"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "workflow_runs_tenant_id_branch_id_fkey"
             columns: ["tenant_id", "branch_id"]

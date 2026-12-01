@@ -87,7 +87,7 @@ select is(
         'inventory_command', 'package_command', 'package_summary',
         'crm_command', 'crm_summary', 'crm_assignees', 'crm_performance',
         'task_command', 'task_assignees', 'task_summary', 'analytics_report', 'report_schedule_command',
-        'whatsapp_command', 'notification_command', 'notification_refresh',
+        'whatsapp_command', 'notification_command', 'notification_refresh', 'notification_unread', -- invoker: recipient auth.uid() and RLS
         'campaign_command', 'campaign_preview', 'campaign_stats', 'campaign_page_stats',
         'portal_admin', 'portal_business', 'portal_catalog', 'portal_command', 'portal_dashboard', 'portal_register', 'portal_slots',
         'portal_checkout_catalog', 'portal_checkout_submit', 'portal_checkout_review', 'portal_checkout_cancel', 'portal_phone_status',
