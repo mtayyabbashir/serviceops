@@ -234,7 +234,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
           </select>
         </div>
         <div className="field">
-          <label htmlFor="booking-staff">Service provider</label>
+          <label htmlFor="booking-staff">{data.terminology?.provider ?? "Service provider"}</label>
           <select
             id="booking-staff"
             className="input"
@@ -386,7 +386,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
             {data.canView ? (
               <DataTable
                 columns={[
-                  'Customer',
+                  data.terminology?.customer ?? 'Customer',
                   'Service / provider',
                   'Date and time',
                   'Status',
@@ -424,6 +424,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                        {data.canChangeStatus && data.terminology ? <a className="btn soft xs" href={'/app/'+tenant+'/appointment-checklist?appointment='+a.id}>Preparation checklist</a> : null}
                         {data.canChangeStatus
                           ? transitions[a.status]?.map((action) => (
                               <Button
