@@ -196,6 +196,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['settings.manage'],
         wave: 2,
       },
+      { id: 'data-management', label: 'Data management', title: 'Data management', icon: 'layers', anyOf: ['settings.manage'], wave: 4 },
       {
         id: 'verticals',
         label: 'Industry extensions',
