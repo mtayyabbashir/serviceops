@@ -10,13 +10,13 @@ export default async function ChecklistsPage({params,searchParams}:{params:Promi
  if(!w.permissions.has('appointment.status.update')&&!w.permissions.has('appointment.view'))return <PageHead title="Access denied"/>;
  const db=await createSupabaseServerClient();const q=await searchParams;const page=/^\d{1,5}$/.test(q.page??'')?Math.max(1,Number(q.page)):1;
  const id=z.uuid().safeParse(q.appointment);
- let query=db.from('industry_appointment_checks').select('*',{count:'exact'}).eq('tenant_id',w.tenant.id);
+ let query=db.from('industry_appointment_checks').select('*,appointments!inner(status)',{count:'exact'}).eq('tenant_id',w.tenant.id);
  if(id.success)query=query.eq('appointment_id',id.data);
- else query=query.is('completed_at',null);
+ else query=query.is('completed_at',null).in('appointments.status',['confirmed','checked_in']);
  const result=await query.order('appointment_id').order('check_code').range((page-1)*50,page*50-1);
  if(result.error)throw new Error('Unable to load checklists');
  const checks=result.data??[];const ids=[...new Set(checks.map(c=>c.appointment_id))];
- const ap=ids.length?await db.from('appointments').select('id,status,starts_at,services(name),customers(full_name),branches(name)').eq('tenant_id',w.tenant.id).in('id',ids):null;
+ const ap=ids.length?await db.from('appointments').select('id,status,starts_at,services(name),branches(name)').eq('tenant_id',w.tenant.id).in('id',ids):null;
  if(ap?.error)throw new Error('Unable to load appointment information');
  const rows=ap?.data??[];const url=(n:number)=>'?'+new URLSearchParams({page:String(n),...(id.success?{appointment:id.data}:{})}).toString();
  return <><PageHead title="Appointment checklists" subtitle="Complete required operational checks before starting service." actions={<a className="btn" href={'/app/'+tenant+'/appointments'}>Back to appointments</a>}/>
