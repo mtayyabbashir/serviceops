@@ -28,6 +28,7 @@ export default async function PlatformSecurityPage() {
           required={verified.length === 0}
           requiredMessage="Platform administrators must use two-step verification. Set it up to open the console."
           keepLast
+          continueTo="/platform"
         />
       </Card>
     </>

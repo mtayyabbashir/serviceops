@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useActionState, useState, useTransition } from 'react';
 import { Badge, Button } from '@/components/ui/primitives';
 import {
@@ -21,6 +22,7 @@ export function TwoStepCard({
   required,
   requiredMessage = 'Your role can manage sensitive business settings, so two-step verification is required. Set it up to continue.',
   keepLast = false,
+  continueTo,
 }: {
   factors: FactorView[];
   back: string;
@@ -29,6 +31,8 @@ export function TwoStepCard({
   requiredMessage?: string;
   /** Hide "Remove" on the only authenticator (platform admins, D8-7). */
   keepLast?: boolean;
+  /** Server-validated same-workspace return path after completing the authenticator setup. */
+  continueTo?: string | null;
 }) {
   const [enrollment, setEnrollment] = useState<EnrollStart | null>(null);
   const [starting, startTransition] = useTransition();
@@ -40,8 +44,15 @@ export function TwoStepCard({
   if (confirm.done) {
     return (
       <div className="info-box" role="status">
-        Two-step verification is on. From now on you’ll enter a code from your authenticator app when you sign
-        in.
+        <p>
+          Two-step verification is on. From now on you’ll enter a code from your authenticator app when you
+          sign in.
+        </p>
+        {continueTo ? (
+          <Link className="btn primary" href={continueTo}>
+            Continue to requested page
+          </Link>
+        ) : null}
       </div>
     );
   }
