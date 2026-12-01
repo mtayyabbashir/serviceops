@@ -45,6 +45,13 @@ export class SupabaseOutboxRepository implements OutboxRepository {
     }));
   }
 
+  async campaignSendAllowed(id: string): Promise<boolean> {
+    if (process.env.CAMPAIGN_EMAIL_ENABLED !== 'true') return false;
+    const { data, error } = await this.db.rpc('campaign_send_allowed', { p_message_id: id });
+    if (error) throw new Error('campaign consent check failed');
+    return data === true;
+  }
+
   async markSent(id: string, attempt: number, provider: EmailProviderName, providerMessageId: string) {
     const { data, error } = await this.db.rpc('email_mark_sent', {
       p_id: id,

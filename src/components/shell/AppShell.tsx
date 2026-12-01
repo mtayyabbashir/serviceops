@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Icon } from '@/components/ui/Icon';
 import type { NavGroup } from '@/modules/access/navigation';
 import { initials } from '@/lib/format';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { logout } from '@/modules/identity/actions';
 
 export interface ShellTenant {
@@ -199,15 +200,7 @@ export function AppShell({
                 <Icon name="plus" size={15} /> <span className="btn-label">New booking</span>
               </Link>
             ) : null}
-            <button
-              type="button"
-              className="head-icon"
-              aria-label="Notifications (available in Wave 3)"
-              aria-disabled="true"
-              title="Notifications arrive with the growth modules (Wave 3)"
-            >
-              <Icon name="bell" size={17} />
-            </button>
+            {base.startsWith('/app/') ? <NotificationBell key={base} base={base} /> : null}
             <button
               type="button"
               className="role-trigger"

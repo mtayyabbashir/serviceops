@@ -35,6 +35,7 @@ export default defineConfig({
       LOGIN_MAX_ATTEMPTS_PER_IP: '100000',
       INVITE_ACCEPT_MAX_PER_IP: '100000',
       EMAIL_PROVIDER: 'mailpit',
+      PORTAL_SIGNUP_ENABLED: 'true',
       CRON_SECRET: E2E_CRON_SECRET,
       RESEND_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
     },
