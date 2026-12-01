@@ -125,11 +125,11 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
 
   test('AC-001-06: visual snapshot of the shell', async ({ page }) => {
     await page.goto(HOME);
-    await expect(page).toHaveScreenshot('overview.png', { fullPage: false, animations: 'disabled' });
-    // Fresh render of this build for scripts/compare-baseline.mjs (prototype parity check).
+    // Preserve the candidate render even when the visual assertion fails; do not auto-approve it.
     await page.screenshot({
       path: `${test.info().project.outputDir}/fresh/overview-${test.info().project.name}.png`,
       animations: 'disabled',
     });
+    await expect(page).toHaveScreenshot('overview.png', { fullPage: false, animations: 'disabled' });
   });
 });

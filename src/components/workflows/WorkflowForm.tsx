@@ -45,6 +45,7 @@ export function RuleFields({
         Trigger
         <select
           className="input"
+          aria-label="Trigger"
           name="event"
           value={event}
           onChange={(e) => {
@@ -61,6 +62,7 @@ export function RuleFields({
         Condition
         <select
           className="input"
+          aria-label="Condition"
           name="eventValue"
           value={condition}
           onChange={(e) => setCondition(e.target.value)}

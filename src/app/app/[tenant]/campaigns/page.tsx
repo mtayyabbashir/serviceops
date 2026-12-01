@@ -1,6 +1,6 @@
 import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
 import { CampaignForm } from '@/components/campaigns/CampaignForm';
-import { requireWorkspace } from '@/modules/tenancy/context';
+import { getAssurance, requireWorkspace } from '@/modules/tenancy/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { segments } from '@/modules/campaigns/schema';
 import type { Database } from '@/lib/supabase/database.types';
@@ -56,7 +56,13 @@ function CampaignFields({
       </label>
       <label>
         Template
-        <select className="input" name="templateId" required defaultValue={campaign?.template_id ?? ''}>
+        <select
+          aria-label="Template"
+          className="input"
+          name="templateId"
+          required
+          defaultValue={campaign?.template_id ?? ''}
+        >
           <option value="">Choose a template</option>
           {templates.map((t) => (
             <option key={t.id} value={t.id}>
@@ -171,6 +177,7 @@ export default async function CampaignsPage({
   const url = (p: number, campaign?: string) =>
     '?page=' + p + '&status=' + status + (campaign ? '&campaign=' + campaign : '');
   const names = new Map((customers?.data ?? []).map((c) => [c.id, c.full_name]));
+  const assurance = await getAssurance(w.tenant.id);
   const sendingEnabled = process.env.CAMPAIGN_EMAIL_ENABLED === 'true';
   return (
     <>
@@ -190,6 +197,14 @@ export default async function CampaignsPage({
         <Stat label="Audience cap" value={500} detail="Per campaign" />
       </div>
       <div className="section-gap" />
+      {assurance.aal !== 'aal2' ? (
+        <Card title="Two-step verification required">
+          <p>Campaign changes require a verified two-step sign-in.</p>
+          <a className="btn" href={'/app/' + tenant + '/profile'}>
+            Set up two-step verification in your profile
+          </a>
+        </Card>
+      ) : null}
       {!sendingEnabled ? (
         <Card title="Live sending disabled">
           <p>

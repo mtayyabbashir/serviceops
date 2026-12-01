@@ -35,6 +35,7 @@ export function PackFields({
       <label>
         Industry pack
         <select
+          aria-label="Industry pack"
           name="pack"
           className="input"
           value={code}

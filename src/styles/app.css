@@ -272,25 +272,27 @@ button.role-trigger {
   }
 }
 
-/* Use a single document-like scrolling surface on phones instead of nested modal scrolling. */
+/* Keep a single bounded scroll container inside the mobile dialog; prevent background scrolling. */
+body:has(.modal-backdrop) {
+  overflow: hidden;
+}
 @media (max-width: 700px) {
   .modal-backdrop {
-    display: block;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
   }
   .modal {
-    display: block;
+    display: flex;
     width: 100%;
-    max-height: none;
-    margin: 0 auto;
-    overflow: visible;
+    max-height: calc(100dvh - 18px);
+    overflow: hidden;
   }
   .modal-body {
-    overflow: visible;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
   }
   .modal-foot {
-    position: static;
+    flex-shrink: 0;
   }
 }
 

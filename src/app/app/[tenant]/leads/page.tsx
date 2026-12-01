@@ -50,7 +50,7 @@ function LeadFields({
       </label>
       <label>
         Stage
-        <select name="stageId" className="input" defaultValue={lead?.stage_id ?? ''}>
+        <select aria-label="Stage" name="stageId" className="input" defaultValue={lead?.stage_id ?? ''}>
           <option value="">First stage</option>
           {stages.map((s) => (
             <option key={s.id} value={s.id}>
@@ -325,7 +325,7 @@ export default async function LeadsPage({
                         >
                           <label>
                             Stage
-                            <select name="stageId" className="input" defaultValue={l.stage_id}>
+                            <select aria-label="Stage" name="stageId" className="input" defaultValue={l.stage_id}>
                               {active.map((a) => (
                                 <option key={a.id} value={a.id}>
                                   {a.name}

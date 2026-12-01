@@ -24,7 +24,7 @@ function TaskFields({ people, task }: { people: Person[]; task?: Task }) {
       </label>
       <label>
         Assignee
-        <select name="assigneeId" className="input" required defaultValue={task?.assignee_id ?? ''}>
+        <select aria-label="Assignee" name="assigneeId" className="input" required defaultValue={task?.assignee_id ?? ''}>
           <option value="">Select assignee</option>
           {people.map((p) => (
             <option key={p.user_id} value={p.user_id}>
