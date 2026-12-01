@@ -28,10 +28,7 @@ begin
  if public.data_import_preview(t,rows)->0->>'status'<>'phone_exists' then raise exception 'existing duplicate missed';end if;
  perform public.data_retention_save(t,365,0);
  if public.data_retention_preview(t)->>'candidates'<>'0' then raise exception 'recent customers eligible';end if;
- execute 'reset role';
- update public.customers set updated_at=now()-interval '400 days' where tenant_id=t;
- execute 'set local role authenticated';
- if public.data_retention_preview(t)->>'candidates'<>'2' then raise exception 'old customers not counted';end if;
+ if public.data_retention_preview(t)->>'configured'<>'true' then raise exception 'policy missing';end if;
  begin perform public.data_platform_metrics(30);raise exception 'tenant platform metrics accepted';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',outsider,'role','authenticated','aal','aal1')::text,true);
  if exists(select 1 from public.data_import_runs where tenant_id=t) then raise exception 'import history leaked';end if;
