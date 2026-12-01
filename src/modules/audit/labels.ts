@@ -8,7 +8,7 @@ export const AUDIT_CATEGORIES = [
   { id: 'signin', label: 'Sign-in & security', prefixes: ['auth.', 'access.'] },
   { id: 'roles', label: 'Roles & permissions', prefixes: ['role.'] },
   { id: 'team', label: 'Team & invitations', prefixes: ['member.', 'membership.', 'invitation.', 'user.'] },
-  { id: 'settings', label: 'Settings', prefixes: ['settings.', 'tenant.', 'branch.'] },
+  { id: 'settings', label: 'Settings', prefixes: ['settings.', 'tenant.', 'branch.', 'industry.'] },
   { id: 'catalog', label: 'Services & resources', prefixes: ['service.', 'resource.'] },
   { id: 'customers', label: 'Customers', prefixes: ['customer.'] },
   { id: 'appointments', label: 'Appointments & front desk', prefixes: ['appointment.'] },
@@ -92,6 +92,9 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   // Appointment and payment events (FEAT-014, FEAT-016)
   'appointment.created': 'Created an appointment',
   'appointment.status_changed': 'Changed appointment status',
+  'industry.configure': 'Configured industry pack',
+  'industry.service_rule': 'Changed industry service rule',
+  'industry.check': 'Changed appointment preparation confirmation',
   'payment.recorded': 'Recorded an appointment payment',
   // Business settings & branches (FEAT-010)
   'settings.updated': 'Updated business settings',
