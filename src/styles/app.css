@@ -285,8 +285,10 @@ button.role-trigger {
 }
 
 /* Keep a single bounded scroll container inside the mobile dialog; prevent background scrolling. */
+html:has(.modal-backdrop),
 body:has(.modal-backdrop) {
   overflow: hidden;
+  overscroll-behavior: none;
 }
 @media (max-width: 700px) {
   .modal-backdrop {
@@ -299,7 +301,7 @@ body:has(.modal-backdrop) {
     overflow: hidden;
   }
   .modal-body {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

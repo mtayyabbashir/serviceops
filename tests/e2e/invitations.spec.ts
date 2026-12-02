@@ -42,9 +42,21 @@ async function invite(
   await dialog.getByLabel('Role').selectOption({ label: person.role });
   if (person.branch) await dialog.getByLabel('Branch').selectOption({ label: person.branch });
   if (person.message) await dialog.getByLabel('Personal message (optional)').fill(person.message);
-  await dialog.getByRole('button', { name: 'Send invitation' }).click();
+  await submitInvitation(page);
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('status')).toContainText(`Invitation sent to ${person.email}`);
+}
+
+async function submitInvitation(page: Page) {
+  const submit = page
+    .getByRole('dialog', { name: 'Invite team member' })
+    .getByRole('button', { name: 'Send invitation' });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  if (test.info().project.use.hasTouch) {
+    await submit.tap();
+  } else {
+    await submit.click();
+  }
 }
 
 /** The /invite/<token> path from the invitation email (the link points at this app's origin). */
@@ -252,7 +264,7 @@ test.describe('FEAT-006 invitations', () => {
     await dialog.getByLabel('First name').fill('Esca');
     await dialog.getByLabel('Last name').fill('Lation');
     await dialog.getByLabel('Email').fill(email);
-    await dialog.getByRole('button', { name: 'Send invitation' }).click();
+    await submitInvitation(page);
     await expect(dialog.getByTestId('invite-form-error')).toContainText(
       'You can only invite people with a role whose permissions you hold yourself',
     );
