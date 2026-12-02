@@ -54,7 +54,8 @@ export default async function ConfirmPage({
           or{' '}
           <Link className="auth-link" href="/forgot-password">
             request a new email
-          </Link>.
+          </Link>
+          .
         </p>
       ) : null}
     </form>

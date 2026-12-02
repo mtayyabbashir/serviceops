@@ -104,6 +104,16 @@ export function InviteMemberDialog({
         title="Invite team member"
         subtitle={`They’ll get an email with a link to join this business. The link works for ${validity}.`}
         onClose={() => !pending && setOpen(false)}
+        footer={
+          <>
+            <Button variant="" onClick={() => setOpen(false)} disabled={pending}>
+              Cancel
+            </Button>
+            <Button icon="check" type="submit" form="invite-form" disabled={pending}>
+              {pending ? 'Sending…' : 'Send invitation'}
+            </Button>
+          </>
+        }
       >
         <form
           id="invite-form"
@@ -195,14 +205,6 @@ export function InviteMemberDialog({
               hint={`${draft.message.length}/500 characters, shown in the email as plain text`}
               onChange={(e) => setDraft({ ...draft, message: e.target.value })}
             />
-          </div>
-          <div className="inline-form-actions">
-            <Button variant="" onClick={() => setOpen(false)} disabled={pending}>
-              Cancel
-            </Button>
-            <Button icon="check" type="submit" disabled={pending}>
-              {pending ? 'Sending…' : 'Send invitation'}
-            </Button>
           </div>
         </form>
       </Modal>

@@ -21,3 +21,10 @@
 - Return explicit throttling guidance for both IP and address counters, which are independent of account existence. Keep the existing security limits and asynchronous, non-enumerating email request.
 - Disable the confirmation submit button while pending, explain MFA after email verification, and offer secure continuation or a fresh request on used/expired recovery links.
 - Regression cases added to unit and Playwright suites. CI and live acceptance remain pending.
+
+### Staging UX follow-up
+
+- Match the hosted six-digit OTP configuration in the UI and server schema; reject eight-digit input.
+- Dedicated hourly limit screen hides all code and resend controls, gives an absolute retry countdown and enables retry at the next fixed hour boundary.
+- Normal recovery shows a one-minute countdown with a disabled resend button. Server-side minute-bucket reservation and the existing Supabase rolling send frequency protect delivery; rapid retries do not consume another hourly email slot.
+- Tests cover six-digit validation, countdown formatting, hourly lockout and resend timer. No schema or provider configuration changes.

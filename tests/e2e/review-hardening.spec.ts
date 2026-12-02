@@ -133,7 +133,7 @@ test.describe('FEAT-003 review hardening (replays the independent review’s att
     const page = await (await browser.newContext()).newPage();
     await page.goto('/forgot-password');
     await page.getByLabel('Email address').fill(email);
-    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await page.getByRole('button', { name: 'Send reset email' }).click();
     const mail = await waitForEmail(email, /Reset your ServiceOps password/);
     await page.goto(confirmPath(mail.HTML));
     await page.getByRole('button', { name: 'Continue' }).click();

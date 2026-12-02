@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { PERSONA, openWorkspace, signIn } from './helpers';
-import { activeSessionCount } from './db';
+import { emailFingerprint } from '../../src/modules/identity/hash';
+import { activeSessionCount, queryLocal } from './db';
 import { clearMailbox, confirmPath, countEmails, sixDigitCode, waitForEmail } from './mailpit';
 
 // Dedicated seed accounts per test and project: Supabase sends at most one recovery email per
@@ -21,19 +22,40 @@ test.describe('FEAT-003b password recovery', () => {
     expect(await countEmails('nobody-at-all@elmwood.test')).toBe(0);
   });
 
-  test('rate-limited requests show retry guidance without claiming email delivery', async ({ page }, info) => {
+  test('hourly lockout hides the code form and shows a countdown', async ({ page }, info) => {
     const email = `recovery-limit-${info.project.name}@elmwood.test`;
-    for (let i = 0; i < 4; i++) {
-      await page.goto('/forgot-password');
-      await page.getByLabel('Email address').fill(email);
-      await page.getByRole('button', { name: 'Send reset email' }).click();
-      await expect(page.locator('.info-box[role=status]')).toContainText(
-        i < 3 ? 'a reset email has been requested' : 'No new email was requested',
-      );
-    }
+    // Seed only the synthetic address's local hourly counter. The application still enforces its real limit.
+    await queryLocal('select public.check_rate_limit($1, 3, 3600) from generate_series(1, 3)', [
+      `recovery:email:${emailFingerprint(email)}`,
+    ]);
+    await page.goto('/forgot-password');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByRole('button', { name: 'Send reset email' }).click();
     await expect(page.getByRole('heading', { name: 'Reset request limit reached' })).toBeVisible();
-    await expect(page.getByLabel('Email verification code')).toHaveAttribute('required', '');
-    await expect(page.getByRole('button', { name: 'Request another reset email' })).toBeVisible();
+    await expect(page.locator('.alert-strip[role=status]')).toContainText('No new email was requested');
+    await expect(page.getByRole('timer')).toBeVisible();
+    await expect(page.getByLabel('Email verification code')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Verify code' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Resend email' })).toHaveCount(0);
+    expect(await countEmails(email)).toBe(0);
+  });
+
+  test('resend unlocks after one minute; code requires six digits', async ({ page }, info) => {
+    const email = `recovery-resend-${info.project.name}@elmwood.test`;
+    await page.clock.install();
+    await page.goto('/forgot-password');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByRole('button', { name: 'Send reset email' }).click();
+    const code = page.getByLabel('Email verification code');
+    await expect(code).toHaveAttribute('maxlength', '6');
+    await expect(code).toHaveAttribute('required', '');
+    const resend = page.getByRole('button', { name: 'Resend email' });
+    await expect(resend).toBeDisabled();
+    await expect(page.getByRole('timer')).toBeVisible();
+    await page.clock.fastForward(61_000);
+    await expect(resend).toBeEnabled();
+    await expect(page.getByRole('timer')).toHaveCount(0);
     expect(await countEmails(email)).toBe(0);
   });
 

@@ -287,10 +287,13 @@ body:has(.modal-backdrop) {
     overflow: hidden;
   }
   .modal-body {
+    flex: 1 1 0;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 16px;
   }
+  .modal-head,
   .modal-foot {
     flex-shrink: 0;
   }

@@ -123,7 +123,45 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
     expect(h['x-powered-by']).toBeUndefined();
   });
 
-  test('AC-001-06: visual snapshot of the shell', async ({ page }) => {
+  test('integrated navigation opens linked module routes', async ({ page, isMobile }) => {
+    test.setTimeout(120_000);
+    const modules = [
+      ['Appointment checklists', 'appointment-checklist'],
+      ['Sales pipeline', 'leads'],
+      ['Tasks & approvals', 'tasks'],
+      ['Packages & memberships', 'packages'],
+      ['Inventory & purchasing', 'inventory'],
+      ['Reports & analytics', 'analytics'],
+      ['Help & support', 'support'],
+    ] as const;
+    for (const [label, route] of modules) {
+      if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+      await page.locator('aside.sidebar').getByRole('link', { name: label, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp('/app/elmwood-dental/' + route + '
+    await page.goto(HOME);
+    // Exclude only live numeric values, not labels, layout, navigation or controls.
+    const style = '.stat-value, .top-actions .head-icon > span[aria-hidden="true"] { visibility: hidden; }';
+    await page.screenshot({
+      path: `${test.info().project.outputDir}/fresh/overview-${test.info().project.name}.png`,
+      animations: 'disabled',
+      style,
+    });
+    // A missing golden must fail rather than silently create and approve a new one.
+    await expect(page).toHaveScreenshot('integrated-overview.png', {
+      fullPage: false,
+      animations: 'disabled',
+      style,
+    });
+  });
+});
+));
+      await expect(page.locator('.breadcrumb strong')).not.toHaveText('Workspace');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/Access denied|Page not found/);
+    }
+  });
+
+  test('AC-001-06: visual snapshot of the integrated shell', async ({ page }) => {
     await page.goto(HOME);
     // Preserve the candidate render even when the visual assertion fails; do not auto-approve it.
     await page.screenshot({
