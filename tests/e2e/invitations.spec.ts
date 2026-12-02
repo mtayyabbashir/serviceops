@@ -48,14 +48,46 @@ async function invite(
 }
 
 async function submitInvitation(page: Page) {
-  const submit = page
-    .getByRole('dialog', { name: 'Invite team member' })
-    .getByRole('button', { name: 'Send invitation' });
+  const dialog = page.getByRole('dialog', { name: 'Invite team member' });
+  const submit = dialog.getByRole('button', { name: 'Send invitation' });
   await expect(submit).toBeInViewport({ ratio: 1 });
-  if (test.info().project.use.hasTouch) {
-    await submit.tap();
-  } else {
+  if (!test.info().project.use.hasTouch) {
     await submit.click();
+    return;
+  }
+
+  // Tapping outside a field dismisses the on-screen keyboard before submitting on touch devices.
+  await dialog.getByRole('heading', { name: 'Invite team member' }).tap();
+  const layout = await submit.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    const viewport = window.visualViewport;
+    return {
+      button: rect.toJSON(),
+      hit: hit?.tagName,
+      hitClass: hit?.getAttribute('class'),
+      hitsButton: hit ? button.contains(hit) : false,
+      activeElement: document.activeElement?.tagName,
+      viewport: viewport && {
+        width: viewport.width,
+        height: viewport.height,
+        offsetLeft: viewport.offsetLeft,
+        offsetTop: viewport.offsetTop,
+        scale: viewport.scale,
+      },
+      documentWidth: document.documentElement.scrollWidth,
+      documentScrollX: window.scrollX,
+      documentScrollY: window.scrollY,
+    };
+  });
+  try {
+    await submit.tap();
+  } catch (error) {
+    await test.info().attach('invitation-layout', {
+      body: JSON.stringify(layout),
+      contentType: 'application/json',
+    });
+    throw error;
   }
 }
 

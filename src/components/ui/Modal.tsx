@@ -43,7 +43,14 @@ export function Modal({
           'input,select,textarea,button,a[href],[tabindex]:not([tabindex="-1"])',
         ) ?? [],
       ).filter((el) => !el.hasAttribute('disabled'));
-    (dialog?.querySelector<HTMLElement>('.input, .select, .textarea') ?? focusables()[0])?.focus();
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      // Keep the on-screen keyboard closed until the user selects a field.
+      dialog?.focus({ preventScroll: true });
+    } else {
+      const initialFocus =
+        dialog?.querySelector<HTMLElement>('.input, .select, .textarea') ?? focusables()[0];
+      initialFocus?.focus({ preventScroll: true });
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current();
       if (e.key !== 'Tab') return;
@@ -51,7 +58,7 @@ export function Modal({
       if (!items.length) return;
       const first = items[0]!;
       const last = items[items.length - 1]!;
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -62,7 +69,7 @@ export function Modal({
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      opener?.focus();
+      opener?.focus({ preventScroll: true });
     };
   }, [open]);
 
@@ -75,6 +82,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
       >
         <div className="modal-head">
           <div>
