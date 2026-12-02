@@ -137,7 +137,14 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
     for (const [label, route] of modules) {
       if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
       await page.locator('aside.sidebar').getByRole('link', { name: label, exact: true }).click();
-      await expect(page).toHaveURL(new RegExp('/app/elmwood-dental/' + route + '
+      await expect(page).toHaveURL(HOME + '/' + route);
+      await expect(page.locator('.breadcrumb strong')).not.toHaveText('Workspace');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/Access denied|Page not found/);
+    }
+  });
+
+  test('AC-001-06: visual snapshot of the integrated shell', async ({ page }) => {
     await page.goto(HOME);
     // Exclude only live numeric values, not labels, layout, navigation or controls.
     const style = '.stat-value, .top-actions .head-icon > span[aria-hidden="true"] { visibility: hidden; }';
@@ -152,22 +159,5 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
       animations: 'disabled',
       style,
     });
-  });
-});
-));
-      await expect(page.locator('.breadcrumb strong')).not.toHaveText('Workspace');
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/Access denied|Page not found/);
-    }
-  });
-
-  test('AC-001-06: visual snapshot of the integrated shell', async ({ page }) => {
-    await page.goto(HOME);
-    // Preserve the candidate render even when the visual assertion fails; do not auto-approve it.
-    await page.screenshot({
-      path: `${test.info().project.outputDir}/fresh/overview-${test.info().project.name}.png`,
-      animations: 'disabled',
-    });
-    await expect(page).toHaveScreenshot('overview.png', { fullPage: false, animations: 'disabled' });
   });
 });
