@@ -122,7 +122,12 @@ function RecoveryVerification({
             Enter the six-digit code from your latest reset email.
           </small>
         </div>
-        <button type="submit" className="btn primary" disabled={codePending || pending} aria-busy={codePending}>
+        <button
+          type="submit"
+          className="btn primary"
+          disabled={codePending || pending}
+          aria-busy={codePending}
+        >
           {codePending ? 'Verifying…' : 'Verify code'}
         </button>
       </form>

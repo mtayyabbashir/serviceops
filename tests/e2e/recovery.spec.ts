@@ -25,10 +25,9 @@ test.describe('FEAT-003b password recovery', () => {
   test('hourly lockout hides the code form and shows a countdown', async ({ page }, info) => {
     const email = `recovery-limit-${info.project.name}@elmwood.test`;
     // Seed only the synthetic address's local hourly counter. The application still enforces its real limit.
-    await queryLocal(
-      'select public.check_rate_limit($1, 3, 3600) from generate_series(1, 3)',
-      [`recovery:email:${emailFingerprint(email)}`],
-    );
+    await queryLocal('select public.check_rate_limit($1, 3, 3600) from generate_series(1, 3)', [
+      `recovery:email:${emailFingerprint(email)}`,
+    ]);
     await page.goto('/forgot-password');
     await page.getByLabel('Email address').fill(email);
     await page.getByRole('button', { name: 'Send reset email' }).click();
