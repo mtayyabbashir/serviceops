@@ -4,6 +4,7 @@ import { RECOVERY_MESSAGES } from '@/modules/identity/recovery-schema';
 
 const mocks = vi.hoisted(() => ({
   getClaims: vi.fn(),
+  getSession: vi.fn(),
   rpc: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
@@ -16,7 +17,8 @@ vi.mock('@/lib/supabase/server', () => ({
     auth: {
       getClaims: mocks.getClaims,
       updateUser: mocks.updateUser,
-      signOut: mocks.signOut,
+      getSession: mocks.getSession,
+      admin: { signOut: mocks.signOut },
     },
   }),
 }));
@@ -50,6 +52,7 @@ describe('resetPassword', () => {
     });
     mocks.rpc.mockResolvedValue({ data: [{ has_verified_factor: false, aal: 'aal1' }], error: null });
     mocks.updateUser.mockResolvedValue({ error: null });
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } }, error: null });
     mocks.signOut.mockResolvedValue({ error: null });
   });
 
@@ -75,7 +78,7 @@ describe('resetPassword', () => {
 
   it('redirects to the workspace after saving the password and revoking other sessions', async () => {
     await expect(resetPassword({}, passwordForm())).rejects.toThrow('/app');
-    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'others' });
+    expect(mocks.signOut).toHaveBeenCalledWith('session-token', 'others');
     expect(mocks.recordAuthEvent).toHaveBeenCalledExactlyOnceWith('auth.password.reset', 'success', {
       userId,
     });
@@ -90,6 +93,26 @@ describe('resetPassword', () => {
     expect(mocks.recordAuthEvent).toHaveBeenCalledWith('auth.password.session_revocation', 'failure', {
       userId,
       reason: 'unexpected_failure',
+    });
+  });
+  it('reports an unconfirmed revocation when there is no session token', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
+
+    await expect(resetPassword({}, passwordForm())).resolves.toEqual({ savedWithSessionWarning: true });
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(mocks.recordAuthEvent).toHaveBeenCalledWith('auth.password.session_revocation', 'failure', {
+      userId,
+      reason: 'session_unavailable',
+    });
+  });
+
+  it('reports an unconfirmed revocation when the logout request rejects', async () => {
+    mocks.signOut.mockRejectedValue(new Error('Network unavailable'));
+
+    await expect(resetPassword({}, passwordForm())).resolves.toEqual({ savedWithSessionWarning: true });
+    expect(mocks.recordAuthEvent).toHaveBeenCalledWith('auth.password.session_revocation', 'failure', {
+      userId,
+      reason: 'revocation_failed',
     });
   });
 });

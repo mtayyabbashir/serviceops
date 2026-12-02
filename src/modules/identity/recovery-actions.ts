@@ -182,6 +182,18 @@ export interface ResetState {
   savedWithSessionWarning?: boolean;
 }
 
+async function revokeOtherRecoverySessions(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) return 'session_unavailable';
+    // The user token authorizes the logout. The direct SDK method retains provider errors.
+    const revocation = await supabase.auth.admin.signOut(data.session.access_token, 'others');
+    return revocation.error ? (revocation.error.code ?? 'revocation_failed') : null;
+  } catch {
+    return 'revocation_failed';
+  }
+}
+
 export async function resetPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const supabase = await createSupabaseServerClient();
   const { data: claimsData } = await supabase.auth.getClaims();
@@ -223,10 +235,7 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
   }
   // Record the password change even if Supabase cannot revoke the other sessions.
   await recordAuthEvent('auth.password.reset', 'success', { userId: claims.sub });
-  const revocationFailure = await supabase.auth.signOut({ scope: 'others' }).then(
-    ({ error }) => (error ? (error.code ?? 'revocation_failed') : null),
-    () => 'revocation_failed',
-  );
+  const revocationFailure = await revokeOtherRecoverySessions(supabase);
   if (revocationFailure) {
     await recordAuthEvent('auth.password.session_revocation', 'failure', {
       userId: claims.sub,
