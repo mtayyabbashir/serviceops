@@ -18,9 +18,24 @@ function docker(label, args, input) {
       stdio: ['pipe', 'pipe', 'pipe'],
       timeout: 180_000,
     }).trim();
-  } catch {
-    // Database utilities can include row values or SQL in their errors.
-    throw new Error(label + ' failed. PostgreSQL output was omitted.');
+  } catch (error) {
+    // Never print raw database output, SQL, object names, row values, or connection details.
+    // Fixed categories and numeric archive entry IDs are safe on the disposable stack.
+    const stderr = typeof error.stderr === 'string' ? error.stderr : '';
+    const categories = [
+      [/permission denied|must be (?:owner|superuser)/i, 'permission or ownership'],
+      [/already exists|duplicate key/i, 'duplicate object or row'],
+      [/does not exist|undefined (?:table|function|object)/i, 'missing dependency'],
+      [/can only be (?:created|installed|loaded)|can only schedule jobs/i, 'extension database restriction'],
+      [/extension .* is not available|could not open extension control file/i, 'extension unavailable'],
+      [/violates .* constraint/i, 'constraint violation'],
+      [/could not open|could not read|unexpected end of file/i, 'archive or file input'],
+      [/connection refused|could not connect|authentication failed/i, 'database connection'],
+    ];
+    const category = categories.find(([pattern]) => pattern.test(stderr))?.[1] ?? 'unclassified';
+    const entry = stderr.match(/from TOC entry (\d{1,10});/i)?.[1];
+    const details = entry ? category + '; archive entry ' + entry : category;
+    throw new Error(label + ' failed (' + details + '). PostgreSQL output was omitted.');
   }
 }
 
@@ -161,6 +176,15 @@ function run() {
       )
       .join('\n');
 
+    // Keep the selection list in the private scratch directory. pg_restore opens --use-list
+    // as a file; avoid relying on the Docker exec stdin device being reopenable.
+    const listPath = scratch + '/restore.list';
+    inContainer(
+      'Write the private restore selection list',
+      ['sh', '-ceu', 'umask 077; cat > "$1"', 'serviceops-restore', listPath],
+      restoreList + '\n',
+    );
+
     const restoreBegan = performance.now();
     postgres('Create an empty restore target', 'createdb', [
       '--maintenance-db=' + source,
@@ -171,8 +195,13 @@ function run() {
     postgres(
       'Restore schema and data',
       'pg_restore',
-      ['--exit-on-error', '--single-transaction', '--use-list=/dev/stdin', '--dbname=' + target, archive],
-      restoreList + '\n',
+      [
+        '--exit-on-error',
+        '--single-transaction',
+        '--use-list=' + listPath,
+        '--dbname=' + target,
+        archive,
+      ],
     );
     const restoreMs = performance.now() - restoreBegan;
 
