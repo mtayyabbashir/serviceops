@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       { status: read.status, headers: NO_STORE },
     );
   const body = decodeUtf8(read.bytes);
-  if (body === null) return refuse('invalid_encoding', 400);
+  if (body === null) return refuse('invalid_payload', 400);
 
   const svixId = request.headers.get('svix-id');
   const verification = verifySvixSignature({

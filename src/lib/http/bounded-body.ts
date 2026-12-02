@@ -1,7 +1,5 @@
 /** Read at most maxBytes from a request, even without a Content-Length header. */
-export type BoundedBody =
-  | { ok: true; bytes: Uint8Array }
-  | { ok: false; status: 400 | 413 };
+export type BoundedBody = { ok: true; bytes: Uint8Array } | { ok: false; status: 400 | 413 };
 
 export async function readBoundedBody(request: Request, maxBytes: number): Promise<BoundedBody> {
   const declared = request.headers.get('content-length');
@@ -11,27 +9,21 @@ export async function readBoundedBody(request: Request, maxBytes: number): Promi
   }
   if (!request.body) return { ok: true, bytes: new Uint8Array() };
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
+  const bytes = new Uint8Array(maxBytes);
   let total = 0;
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
+      if (total + value.byteLength > maxBytes) {
         // Stop consuming immediately; never retain an oversized payload.
         void reader.cancel().catch(() => undefined);
         return { ok: false, status: 413 };
       }
-      chunks.push(value);
+      bytes.set(value, total);
+      total += value.byteLength;
     }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return { ok: true, bytes };
+    return { ok: true, bytes: bytes.subarray(0, total) };
   } catch {
     return { ok: false, status: 400 };
   } finally {

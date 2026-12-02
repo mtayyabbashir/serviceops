@@ -20,7 +20,9 @@ export async function GET(request: Request) {
       !constantTimeEqual(token, c.WHATSAPP_VERIFY_TOKEN)
     )
       return new Response('Forbidden', { status: 403, headers: NO_STORE });
-    return new Response(q.get('hub.challenge') ?? '', { headers: { ...NO_STORE, 'Content-Type': 'text/plain' } });
+    return new Response(q.get('hub.challenge') ?? '', {
+      headers: { ...NO_STORE, 'Content-Type': 'text/plain' },
+    });
   } catch {
     return new Response('Unavailable', { status: 503, headers: NO_STORE });
   }

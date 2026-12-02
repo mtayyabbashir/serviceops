@@ -56,6 +56,10 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 
 See [Enterprise integration status](docs/ENTERPRISE_INTEGRATION.md). Draft PR #43 consolidates modules; CI, independent review and deployment gates remain open.
 
+## Release hardening (2026-12-02)
+
+Stacked PR #45 implements security, reliability, concurrency and query-performance hardening without changing hosted staging. See [release hardening](docs/RELEASE_HARDENING.md) for actual evidence and outstanding gates.
+
 ## Outstanding blockers
 
 - Merges to `main` are delegated to the engineering agent (D-13), with green CI and an independent review.

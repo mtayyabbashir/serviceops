@@ -27,15 +27,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Temporary hardening diagnostics: produce exact formatting changes and a CLI-generated migration name.
-      - name: Prepare hardening migration filename
-        if: github.head_ref == 'fix/release-production-hardening'
-        run: |
-          pnpm exec supabase migration new release_query_hardening </dev/null
-          file="$(find supabase/migrations -name '*_release_query_hardening.sql' -print)"
-          echo "HARDENING_MIGRATION_PATH=$file"
-          test -f "$file"
-          rm "$file"
       - run: pnpm format:check
       - name: Print hardening formatter diff
         if: failure() && github.head_ref == 'fix/release-production-hardening'
@@ -87,6 +78,10 @@ jobs:
       # Applies every migration from scratch on a fresh local stack, then runs pgTAP tests.
       - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
       - run: pnpm test:db
+      - name: Verify concurrent transactions and indexed queries
+        run: node scripts/test-release-concurrency.mjs
+        env:
+          SERVICEOPS_DISPOSABLE_DB: '1'
       # Generated types must match the migrations (regenerate with `pnpm db:types` and commit).
       - run: pnpm db:types && git diff --exit-code -- src/lib/supabase/database.types.ts
       - run: pnpm exec supabase stop --no-backup
