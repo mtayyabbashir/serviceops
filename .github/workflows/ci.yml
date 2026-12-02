@@ -27,7 +27,24 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Temporary hardening diagnostics: produce exact formatting changes and a CLI-generated migration name.
+      - name: Prepare hardening migration filename
+        if: github.head_ref == 'fix/release-production-hardening'
+        run: |
+          pnpm exec supabase migration new release_query_hardening </dev/null
+          file="$(find supabase/migrations -name '*_release_query_hardening.sql' -print)"
+          echo "HARDENING_MIGRATION_PATH=$file"
+          test -f "$file"
+          rm "$file"
       - run: pnpm format:check
+      - name: Print hardening formatter diff
+        if: failure() && github.head_ref == 'fix/release-production-hardening'
+        run: |
+          pnpm exec prettier --write .
+          echo BEGIN_HARDENING_FORMAT_PATCH
+          git diff --full-index
+          echo END_HARDENING_FORMAT_PATCH
+          git restore -- .
       # Read-only diagnostic: prepare a formatter patch on the release integration PR only.
       - name: Generate integration formatting patch
         if: failure() && github.head_ref == 'release/enterprise-integration'
