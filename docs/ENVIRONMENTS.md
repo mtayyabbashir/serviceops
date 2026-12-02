@@ -112,7 +112,7 @@ All use the password `ServiceOps-local-1` (local-only; the seed never runs on st
 
 Known staging limitations:
 
-- **Default Supabase email templates.** Free plan + built-in sender = 2 emails/hour. Our token-hash recovery link and code template can't be applied until custom SMTP (Resend, FEAT-007) is configured, so password-reset emails on staging use Supabase's default link and won't complete our reset flow yet. Use "change password" in the profile instead.
+- **Recovery deployment.** The canonical Vercel staging alias serves the recovery hotfix. The handover records custom SMTP and six-digit recovery templates. Passive route checks passed. End-to-end delivery and recovery verification still require an authorized staging mailbox.
 - **Hobby plan.** The Vercel project is on the free Hobby plan: fine for evaluation, but not for commercial use (D-02).
 
 ## 4. Data separation rules
