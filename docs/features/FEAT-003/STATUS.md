@@ -13,3 +13,11 @@
 - High-privilege permissions already require an `aal2` session in the database while admin MFA is required (D-07). New RPCs must use the existing helpers so this applies automatically.
 - MFA recovery is administrator-assisted (reset factors), arriving in FEAT-005.
 - Supabase Auth's own rate limits see the server's IP for all users (R-14). Size them for production in the Supabase dashboard (DEPLOYMENT checklist).
+
+## 2026-12-02 staging recovery usability correction
+
+- Custom SMTP and the recovery template delivered an email on staging; an eight-digit email code exposed a six-digit-only validation defect.
+- Accept complete six- or eight-digit email codes. The authenticator remains six-digit. Email-link and code verification are alternative methods; the code is required when using its form.
+- Return explicit throttling guidance for both IP and address counters, which are independent of account existence. Keep the existing security limits and asynchronous, non-enumerating email request.
+- Disable the confirmation submit button while pending, explain MFA after email verification, and offer secure continuation or a fresh request on used/expired recovery links.
+- Regression cases added to unit and Playwright suites. CI and live acceptance remain pending.

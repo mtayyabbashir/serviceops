@@ -10,7 +10,11 @@ export function MfaChallengeForm({ next }: { next: string }) {
     <>
       <form action={action} noValidate>
         <h1>Two-step verification</h1>
-        <p className="lead">Enter the 6-digit code from your authenticator app.</p>
+        <p className="lead">
+          {next === '/reset-password'
+            ? 'Your email was verified. To protect your account, enter the 6-digit code from your authenticator app before choosing a new password. This is not the code from your email.'
+            : 'Enter the 6-digit code from your authenticator app.'}
+        </p>
         {state.error ? (
           <div className="alert-strip form-alert" role="alert" id="mfa-error">
             <Icon name="alert" size={16} />
