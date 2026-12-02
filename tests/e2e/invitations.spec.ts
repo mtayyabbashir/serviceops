@@ -57,13 +57,17 @@ async function submitInvitation(page: Page) {
   }
 
   // Tapping outside a field dismisses the on-screen keyboard before submitting on touch devices.
-  await dialog.getByRole('heading', { name: 'Invite team member' }).tap();
+  await dialog.getByRole('heading', { name: 'Invite team member' }).tap({ timeout: 5000 });
+  await expect(submit).toBeEnabled();
   const layout = await submit.evaluate((button) => {
     const rect = button.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    const x = Math.floor(rect.x + rect.width / 2);
+    const y = Math.floor(rect.y + rect.height / 2);
+    const hit = document.elementFromPoint(x, y);
     const viewport = window.visualViewport;
     return {
       button: rect.toJSON(),
+      point: { x, y },
       hit: hit?.tagName,
       hitClass: hit?.getAttribute('class'),
       hitsButton: hit ? button.contains(hit) : false,
@@ -81,7 +85,9 @@ async function submitInvitation(page: Page) {
     };
   });
   try {
-    await submit.tap();
+    // Check the browser's hit target before using a real touch at its CSS viewport coordinates.
+    expect(layout.hitsButton, 'the visible submit button must receive the touch').toBe(true);
+    await page.touchscreen.tap(layout.point.x, layout.point.y);
   } catch (error) {
     await test.info().attach('invitation-layout', {
       body: JSON.stringify(layout),
