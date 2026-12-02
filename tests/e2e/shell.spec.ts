@@ -146,15 +146,7 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
 
   test('AC-001-06: visual snapshot of the integrated shell', async ({ page }) => {
     await page.goto(HOME);
-    // Exclude only live numeric values, not labels, layout, navigation or controls.
-    const style = '.stat-value, .top-actions .head-icon > span[aria-hidden="true"] { visibility: hidden; }';
-    await page.screenshot({
-      path: `${test.info().project.outputDir}/fresh/overview-${test.info().project.name}.png`,
-      animations: 'disabled',
-      scale: 'css',
-      style,
-    });
-    // A missing golden must fail rather than silently create and approve a new one.
+    // Suppress only live numeric values while retaining labels, navigation and controls.
     await expect(page).toHaveScreenshot('integrated-overview.png', {
       fullPage: false,
       animations: 'disabled',

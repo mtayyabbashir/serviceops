@@ -28,35 +28,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - name: Print hardening formatter diff
-        if: failure() && github.head_ref == 'fix/release-production-hardening'
-        run: |
-          pnpm exec prettier --write .
-          echo BEGIN_HARDENING_FORMAT_PATCH
-          git diff --full-index
-          echo END_HARDENING_FORMAT_PATCH
-          git restore -- .
-      # Read-only diagnostic: prepare a formatter patch on the release integration PR only.
-      - name: Generate integration formatting patch
-        if: failure() && github.head_ref == 'release/enterprise-integration'
-        run: |
-          pnpm exec prettier --write .
-          git diff --binary --full-index > /tmp/integration-format.patch
-          echo 'BEGIN_INTEGRATION_FORMAT_PATCH'
-          cat /tmp/integration-format.patch
-          echo 'END_INTEGRATION_FORMAT_PATCH'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() && github.head_ref == 'release/enterprise-integration'
-        with:
-          name: integration-format-patch
-          path: /tmp/integration-format.patch
-          retention-days: 7
       - run: pnpm lint
-        if: success() || (failure() && github.head_ref == 'release/enterprise-integration')
       - run: pnpm typecheck
-        if: success() || (failure() && github.head_ref == 'release/enterprise-integration')
       - run: pnpm test
-        if: success() || (failure() && github.head_ref == 'release/enterprise-integration')
       - run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
@@ -109,29 +83,6 @@ jobs:
       - run: pnpm build
       # Playwright runs in the same image as local runs (identical snapshots), on the host network
       # so it reaches the app and the local Supabase stack.
-      # One-off synthetic visual candidate capture. Full suite below remains mandatory.
-      - name: Capture unapproved integrated visual candidates
-        if: github.head_ref == 'release/enterprise-integration'
-        run: |
-          if test -f tests/e2e/__screenshots__/shell.spec.ts/integrated-overview-desktop.png && test -f tests/e2e/__screenshots__/shell.spec.ts/integrated-overview-mobile.png; then exit 0; fi
-          E2E_DOCKER_REUSE_HOST=1 bash scripts/e2e-docker.sh tests/e2e/shell.spec.ts --grep integrated.shell --update-snapshots=none || true
-          for platform in desktop mobile; do
-            file="test-results/fresh/overview-${platform}.png"
-            test -f "$file" || exit 1
-            echo "CANDIDATE_HASH_${platform}:$(git hash-object "$file")"
-            echo "BEGIN_VISUAL_CANDIDATE_${platform}"
-            base64 -w 768 "$file"
-            echo "END_VISUAL_CANDIDATE_${platform}"
-          done
-        env:
-          CI: 'true'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.head_ref == 'release/enterprise-integration'
-        with:
-          name: integrated-visual-candidates
-          path: test-results/fresh/
-          if-no-files-found: ignore
-          retention-days: 7
       - run: bash scripts/e2e-docker.sh
         env:
           E2E_DOCKER_REUSE_HOST: '1'

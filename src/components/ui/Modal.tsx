@@ -85,7 +85,9 @@ export function Modal({
             <Icon name="close" size={18} />
           </button>
         </div>
-        <div className="modal-body">{children}</div>
+        <div className="modal-body" role="region" aria-labelledby={titleId} tabIndex={0}>
+          {children}
+        </div>
         {footer ? <div className="modal-foot">{footer}</div> : null}
       </div>
     </div>,

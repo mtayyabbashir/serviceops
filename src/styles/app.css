@@ -47,6 +47,18 @@
 /* Deviation D-UI-01: the prototype's mobile top bar overflowed and hid the bell and user menu.
    Below 700px the booking button collapses to its icon so the user menu stays reachable. */
 @media (max-width: 700px) {
+  .top-left,
+  .breadcrumb {
+    min-width: 0;
+  }
+  .breadcrumb {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-menu,
+  .top-actions {
+    flex-shrink: 0;
+  }
   .topbar-cta .btn-label {
     display: none;
   }

@@ -25,3 +25,9 @@ Product owner approved the dashboard appearance and new visual reference directi
 ## Phase 2 hardening
 
 See [release hardening](RELEASE_HARDENING.md) on the stacked hardening branch. Keep Phase 1 CI running on its original head; integrate only verified changes after Phase 1 visual acceptance. No hosted database or staging deployment changes.
+
+### Browser verification follow-up
+
+The #45 browser log identified a keyboard-inaccessible scrolling customer profile and pointer interception in four invitation tests and one module-navigation test on mobile. The modal's scroll region now has a keyboard tab stop, and long mobile breadcrumbs can shrink while the menu and account controls keep their width. Full-suite verification is required to establish whether the layout change resolves all pointer failures.
+
+The approved integrated dashboard images were recovered from the #43 job log after the artifact download returned HTTP 403. Their Git blob hashes match the hashes emitted by the capture job. The original foundation references and the integrated 1% threshold remain in place. Temporary candidate capture and formatter diagnostics were removed from CI.
