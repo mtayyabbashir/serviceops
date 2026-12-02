@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { PASSWORD_MIN } from '@/modules/identity/password';
@@ -7,6 +8,20 @@ import { resetPassword, type ResetState } from '@/modules/identity/recovery-acti
 export function ResetPasswordForm({ accountHint }: { accountHint: string }) {
   const [state, action, pending] = useActionState<ResetState, FormData>(resetPassword, {});
   const [show, setShow] = useState(false);
+  if (state.savedWithSessionWarning) {
+    return (
+      <>
+        <h1>Password saved</h1>
+        <div className="alert-strip form-alert" role="status">
+          <Icon name="alert" size={16} />
+          <span>We couldn’t confirm that your other sessions ended.</span>
+        </div>
+        <Link className="btn primary" href="/app">
+          Continue to ServiceOps
+        </Link>
+      </>
+    );
+  }
   const messages = [...(state.error ? [state.error] : []), ...(state.problems ?? [])];
   return (
     <form action={action} noValidate>

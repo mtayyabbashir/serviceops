@@ -45,6 +45,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'auth.password.recovery_requested': 'Requested a password reset',
   'auth.password.recovery_verified': 'Opened a password reset link',
   'auth.password.reset': 'Reset password',
+  'auth.password.session_revocation': 'Failed to end other sessions after a password reset',
   'auth.email.change_verified': 'Confirmed a new email address',
   'auth.mfa.enroll': 'Set up two-step verification',
   'auth.mfa.verify': 'Completed two-step verification',

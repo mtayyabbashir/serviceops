@@ -179,6 +179,7 @@ export async function confirmEmailLink(formData: FormData): Promise<void> {
 export interface ResetState {
   error?: string;
   problems?: string[];
+  savedWithSessionWarning?: boolean;
 }
 
 export async function resetPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
@@ -190,8 +191,16 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
     redirect('/forgot-password?expired=1');
   // People with an authenticator must pass the second step first (Supabase requires aal2 to change a
   // password once a factor exists; review m2).
-  const { data: assurance } = await supabase.rpc('my_assurance', {});
-  if (assurance?.[0]?.has_verified_factor && assurance[0].aal !== 'aal2')
+  const { data: assurance, error: assuranceError } = await supabase.rpc('my_assurance', {});
+  const currentAssurance = assurance?.[0];
+  if (assuranceError || !currentAssurance) {
+    await recordAuthEvent('auth.password.reset', 'failure', {
+      userId: claims.sub,
+      reason: 'assurance_unavailable',
+    });
+    return { error: RECOVERY_MESSAGES.unavailable };
+  }
+  if (currentAssurance.has_verified_factor && currentAssurance.aal !== 'aal2')
     redirect('/login/mfa?next=%2Freset-password');
 
   const parsed = newPasswordSchema.safeParse({
@@ -212,8 +221,18 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
       return { error: 'That password is too weak or has appeared in a data breach. Choose another.' };
     return { error: RECOVERY_MESSAGES.unavailable };
   }
-  // End every other session for this account (stolen sessions stop working).
-  await supabase.auth.signOut({ scope: 'others' });
+  // Record the password change even if Supabase cannot revoke the other sessions.
   await recordAuthEvent('auth.password.reset', 'success', { userId: claims.sub });
+  const revocationFailure = await supabase.auth.signOut({ scope: 'others' }).then(
+    ({ error }) => (error ? (error.code ?? 'revocation_failed') : null),
+    () => 'revocation_failed',
+  );
+  if (revocationFailure) {
+    await recordAuthEvent('auth.password.session_revocation', 'failure', {
+      userId: claims.sub,
+      reason: revocationFailure,
+    });
+    return { savedWithSessionWarning: true };
+  }
   redirect('/app');
 }
