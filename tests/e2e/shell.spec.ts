@@ -157,7 +157,7 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
     await expect(page).toHaveScreenshot('integrated-overview.png', {
       fullPage: false,
       animations: 'disabled',
-      style,
+      stylePath: 'tests/e2e/visual-stability.css',
     });
   });
 });

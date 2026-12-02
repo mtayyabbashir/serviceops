@@ -1,0 +1,5 @@
+/* Only mutable dashboard values are excluded. Layout, labels and controls remain visible. */
+.stat-value,
+.top-actions .head-icon > span[aria-hidden='true'] {
+  visibility: hidden;
+}
