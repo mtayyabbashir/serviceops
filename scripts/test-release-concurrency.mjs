@@ -33,15 +33,19 @@ const claims = JSON.stringify({ sub: ids.user, role: 'authenticated', aal: 'aal2
 const admin = new Client({ connectionString: url.href });
 await admin.connect();
 
+async function beginActor(client) {
+  await client.query('begin');
+  await client.query("set local lock_timeout = '10s'");
+  await client.query("set local statement_timeout = '20s'");
+  await client.query('set local role authenticated');
+  await client.query("select set_config('request.jwt.claims',$1,true)", [claims]);
+}
+
 async function actorTransaction(sql, params) {
   const client = new Client({ connectionString: url.href });
   await client.connect();
   try {
-    await client.query('begin');
-    await client.query("set local lock_timeout = '10s'");
-    await client.query("set local statement_timeout = '20s'");
-    await client.query('set local role authenticated');
-    await client.query("select set_config('request.jwt.claims',$1,true)", [claims]);
+    await beginActor(client);
     const result = await client.query(sql, params);
     // Keep the first successful lock long enough for the competing session to overlap.
     await new Promise((resolve) => setTimeout(resolve, 75));
@@ -160,7 +164,7 @@ try {
     'staff_conflict',
     'concurrent same-provider booking',
   );
-  exactlyOne(
+  const secondAppointment = exactlyOne(
     await Promise.allSettled([book(ids.staff, second), book(ids.staff2, second)]),
     'resource_conflict',
     'concurrent shared-resource booking',
@@ -175,6 +179,56 @@ try {
     [ids.tenant],
   );
   assert.equal(allocations.rows[0].n, 2);
+
+  const cancelled = new Client({ connectionString: url.href });
+  const paying = new Client({ connectionString: url.href });
+  let pendingPayment;
+  try {
+    await Promise.all([cancelled.connect(), paying.connect()]);
+    await Promise.all([beginActor(cancelled), beginActor(paying)]);
+    const booking = await admin.query('select version from public.appointments where id=$1', [
+      secondAppointment,
+    ]);
+    await cancelled.query("select public.change_appointment_status($1,'cancelled',$2)", [
+      secondAppointment,
+      booking.rows[0].version,
+    ]);
+
+    pendingPayment = paying
+      .query("select public.record_appointment_payment($1,100000,'cash',$2,null)", [
+        secondAppointment,
+        randomUUID(),
+      ])
+      .then(
+        () => null,
+        (error) => error.message,
+      );
+    let waitsForCancellation = false;
+    for (let check = 0; check < 40 && !waitsForCancellation; check++) {
+      const locked = await admin.query('select $2::int = any(pg_blocking_pids($1)) as blocked', [
+        paying.processID,
+        cancelled.processID,
+      ]);
+      waitsForCancellation = locked.rows[0].blocked;
+      if (!waitsForCancellation) await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(waitsForCancellation, true, 'payment must wait for the appointment status transaction');
+    await cancelled.query('commit');
+    assert.equal(await pendingPayment, 'booking_not_payable');
+  } finally {
+    await cancelled.query('rollback').catch(() => {});
+    await pendingPayment;
+    await paying.query('rollback').catch(() => {});
+    await Promise.all([cancelled.end(), paying.end()]);
+  }
+  const cancelledLedger = await admin.query(
+    `select a.status, i.paid_paisa::int as paid,
+      (select count(*)::int from public.payment_records p where p.invoice_id=i.id) as payments
+      from public.appointments a join public.invoices i on i.appointment_id=a.id where a.id=$1`,
+    [secondAppointment],
+  );
+  assert.deepEqual(cancelledLedger.rows[0], { status: 'cancelled', paid: 0, payments: 0 });
+  console.log('PASS payment eligibility follows a concurrently committed cancellation');
 
   const pay = (amount, key) =>
     actorTransaction("select public.record_appointment_payment($1,$2,'cash',$3,null) as result", [
