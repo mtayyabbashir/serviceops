@@ -15,9 +15,19 @@ if (
 }
 
 const ids = Object.fromEntries(
-  ['user', 'tenant', 'branch', 'membership', 'customer', 'category', 'service', 'staff', 'staff2', 'type', 'room'].map(
-    (key) => [key, randomUUID()],
-  ),
+  [
+    'user',
+    'tenant',
+    'branch',
+    'membership',
+    'customer',
+    'category',
+    'service',
+    'staff',
+    'staff2',
+    'type',
+    'room',
+  ].map((key) => [key, randomUUID()]),
 );
 const claims = JSON.stringify({ sub: ids.user, role: 'authenticated', aal: 'aal2' });
 const admin = new Client({ connectionString: url.href });
@@ -61,10 +71,10 @@ try {
   );
   assert.equal(guard.rows[0].local, true, 'refuse a non-development database');
   await admin.query('begin');
-  await admin.query("insert into auth.users(id,email,aud,role) values($1,$2,'authenticated','authenticated')", [
-    ids.user,
-    ids.user + '@release-test.invalid',
-  ]);
+  await admin.query(
+    "insert into auth.users(id,email,aud,role) values($1,$2,'authenticated','authenticated')",
+    [ids.user, ids.user + '@release-test.invalid'],
+  );
   await admin.query(
     "insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values(gen_random_uuid(),$1,'totp','verified',now(),now())",
     [ids.user],
@@ -90,10 +100,10 @@ try {
     "insert into public.customers(id,tenant_id,full_name,phone_e164) values($1,$2,'Synthetic customer','+923001119999')",
     [ids.customer, ids.tenant],
   );
-  await admin.query("insert into public.service_categories(id,tenant_id,name) values($1,$2,'Race category')", [
-    ids.category,
-    ids.tenant,
-  ]);
+  await admin.query(
+    "insert into public.service_categories(id,tenant_id,name) values($1,$2,'Race category')",
+    [ids.category, ids.tenant],
+  );
   await admin.query(
     "insert into public.services(id,tenant_id,category_id,name,duration_minutes,price_paisa) values($1,$2,$3,'Race service',30,500000)",
     [ids.service, ids.tenant, ids.category],
@@ -187,7 +197,11 @@ try {
       payment.payment_id,
       randomUUID(),
     ]);
-  exactlyOne(await Promise.allSettled([refund(), refund()]), 'refund_exceeds_payment', 'concurrent over-refund protection');
+  exactlyOne(
+    await Promise.allSettled([refund(), refund()]),
+    'refund_exceeds_payment',
+    'concurrent over-refund protection',
+  );
   const ledger = await admin.query(
     `select i.paid_paisa::int as paid,
       (select count(*)::int from public.payment_records p where p.invoice_id=i.id) as payments,
@@ -205,8 +219,20 @@ try {
       randomUUID(),
       JSON.stringify(payload),
     ]);
-  const itemId = await inventory({ op: 'item', sku: 'RACE-STOCK', name: 'Synthetic item', unit: 'piece', reorder: 1 });
-  await inventory({ op: 'adjust', itemId, delta: 10, kind: 'adjustment', reason: 'Synthetic starting stock' });
+  const itemId = await inventory({
+    op: 'item',
+    sku: 'RACE-STOCK',
+    name: 'Synthetic item',
+    unit: 'piece',
+    reorder: 1,
+  });
+  await inventory({
+    op: 'adjust',
+    itemId,
+    delta: 10,
+    kind: 'adjustment',
+    reason: 'Synthetic starting stock',
+  });
   const consume = () =>
     inventory({ op: 'adjust', itemId, delta: -7, kind: 'consumption', reason: 'Synthetic service use' });
   exactlyOne(
