@@ -37,8 +37,9 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 
+  const campaignEnabled = process.env.CAMPAIGN_EMAIL_ENABLED === 'true';
   let campaignsQueued: number | null = null;
-  if (process.env.CAMPAIGN_EMAIL_ENABLED === 'true') {
+  if (campaignEnabled) {
     try {
       const result = await createSupabaseAdminClient().rpc('campaign_dispatch', { p_limit: 25 });
       if (result.error) throw new Error('campaign_dispatch_failed');
@@ -93,11 +94,28 @@ async function handle(request: NextRequest) {
     logError('workflow.worker.error', error);
   }
 
-  if (drainFailed)
-    return NextResponse.json({ error: 'internal_error', purged }, { status: 500, headers: NO_STORE });
+  // Preserve independent housekeeping, but do not tell monitoring that a partial failure succeeded.
+  const failedStages = [
+    ...(drainFailed ? ['outbox'] : []),
+    ...(purged === null ? ['retention'] : []),
+    ...(invitationsExpired === null ? ['invitations'] : []),
+    ...(campaignEnabled && campaignsQueued === null ? ['campaigns'] : []),
+    ...(reportsQueued === null ? ['reports'] : []),
+    ...(workflowsProcessed === null ? ['workflows'] : []),
+  ];
+  const ok = failedStages.length === 0;
   return NextResponse.json(
-    { ok: true, ...summary, purged, invitationsExpired, campaignsQueued, reportsQueued, workflowsProcessed },
-    { headers: NO_STORE },
+    {
+      ok,
+      ...summary,
+      purged,
+      invitationsExpired,
+      campaignsQueued,
+      reportsQueued,
+      workflowsProcessed,
+      ...(ok ? {} : { error: 'worker_partial_failure', failedStages }),
+    },
+    { status: ok ? 200 : 503, headers: NO_STORE },
   );
 }
 

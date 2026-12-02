@@ -5,13 +5,14 @@ import { config, sendTemplate } from '@/modules/whatsapp/provider';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 async function handle(request: Request) {
   if (!isAuthorizedCronRequest(request.headers.get('authorization'), process.env.CRON_SECRET))
-    return Response.json({ error: 'unauthorized' }, { status: 401 });
+    return Response.json({ error: 'unauthorized' }, { status: 401, headers: NO_STORE });
   try {
     const c = config();
-    if (!c) return Response.json({ ok: true, disabled: true });
+    if (!c) return Response.json({ ok: true, disabled: true }, { headers: NO_STORE });
     const db = createSupabaseAdminClient();
     let processed = 0;
     const deadline = Date.now() + 35_000;
@@ -35,9 +36,9 @@ async function handle(request: Request) {
       if (done.error) throw new Error('finish_failed');
       processed += 1;
     }
-    return Response.json({ ok: true, processed }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ ok: true, processed }, { headers: NO_STORE });
   } catch {
-    return Response.json({ error: 'worker_failed' }, { status: 500 });
+    return Response.json({ error: 'worker_failed' }, { status: 503, headers: NO_STORE });
   }
 }
 

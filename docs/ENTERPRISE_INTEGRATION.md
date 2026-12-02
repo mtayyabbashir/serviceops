@@ -21,3 +21,7 @@ Visual review of artifact 15587260211: old desktop/mobile goldens display Worksp
 ### Visual acceptance and verification follow-up
 
 Product owner approved the dashboard appearance and new visual reference direction in conversation on 2026-12-02. Preserve the original foundation images and 1% regression threshold. A TypeScript check caught an unsupported Playwright screenshot assertion option; use the supported stylePath for assertions and capture the same CSS in the fresh screenshot. A temporary PR-only diagnostic captures local synthetic screenshots before the mandatory full browser run. It cannot pass the release gate or automatically update the committed reference. Inspect actual candidates, commit exact verified images, remove the diagnostic, and rerun all checks.
+
+## Phase 2 hardening
+
+See [release hardening](RELEASE_HARDENING.md) on the stacked hardening branch. Keep Phase 1 CI running on its original head; integrate only verified changes after Phase 1 visual acceptance. No hosted database or staging deployment changes.

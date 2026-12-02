@@ -49,7 +49,11 @@ async function handle(request: Request) {
       });
       if (!finished.error && finished.data) processed++;
     }
-    return Response.json({ enabled: true, claimed: jobs.length, processed }, { headers });
+    const ok = processed === jobs.length;
+    return Response.json(
+      { ok, enabled: true, claimed: jobs.length, processed, ...(ok ? {} : { error: 'finish_failed' }) },
+      { status: ok ? 200 : 503, headers },
+    );
   } catch {
     return Response.json({ error: 'worker_failed' }, { status: 503, headers });
   }
