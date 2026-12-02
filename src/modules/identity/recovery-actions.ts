@@ -12,7 +12,9 @@ import { clientIp, padTo } from './request-context';
 import { clearAttempts, consumeAttempt, recordAuthEvent } from './security-events';
 import { isRecentRecovery } from './session';
 
-const HOUR = 60 * 60;
+import { nextRecoveryWindow, RECOVERY_WINDOW_SECONDS, RESEND_COOLDOWN_SECONDS } from './recovery-timing';
+
+const HOUR = RECOVERY_WINDOW_SECONDS;
 
 /** Minimum response times (review M1): responses must not reveal whether an account exists. */
 const REQUEST_MIN_MS = 700;
@@ -37,6 +39,8 @@ async function hit(key: string, max: number, windowSeconds: number) {
 export interface ForgotState {
   sent?: boolean;
   rateLimited?: boolean;
+  cooldown?: boolean;
+  retryAt?: number;
   email?: string;
   error?: string;
 }
@@ -61,13 +65,33 @@ async function requestPasswordResetInner(formData: FormData): Promise<ForgotStat
     };
   const { email } = parsed.data;
   try {
+    const fingerprint = emailFingerprint(email);
+    const emailKey = `recovery:email:${fingerprint}`;
     const ipOk = await hit(`recovery:ip:${await clientIp()}`, maxPerIp(), HOUR);
-    const emailOk = await hit(`recovery:email:${emailFingerprint(email)}`, 3, HOUR);
-    // Both counters apply to every submitted address, regardless of whether an account exists.
-    // Report throttling without claiming that an email was sent or exposing account existence.
-    if (!ipOk || !emailOk) {
+    const { data: emailCount, error } = await createSupabaseAdminClient().rpc('rate_limit_count', {
+      p_key: emailKey,
+      p_window_seconds: HOUR,
+    });
+    if (error) throw new Error('rate limiter unavailable');
+
+    // Counters apply to every submitted address, independently of account existence.
+    if (!ipOk || emailCount >= 3) {
       await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'rate_limited' });
-      return { rateLimited: true, email };
+      return { rateLimited: true, email, retryAt: nextRecoveryWindow(Date.now()) };
+    }
+
+    // Atomic minute bucket prevents ordinary reloads/repeated clicks from consuming the hourly email quota.
+    // Supabase Auth independently enforces the rolling minimum interval on actual email delivery.
+    const cooldownOk = await hit(`recovery:resend:${fingerprint}`, 1, RESEND_COOLDOWN_SECONDS);
+    if (!cooldownOk) {
+      await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'resend_cooldown' });
+      return { cooldown: true, email, retryAt: Date.now() + RESEND_COOLDOWN_SECONDS * 1000 };
+    }
+
+    // Reserve an hourly slot atomically, even if parallel requests passed the count above.
+    if (!(await hit(emailKey, 3, HOUR))) {
+      await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'rate_limited' });
+      return { rateLimited: true, email, retryAt: nextRecoveryWindow(Date.now()) };
     }
   } catch {
     return { error: RECOVERY_MESSAGES.unavailable, email };
@@ -84,7 +108,7 @@ async function requestPasswordResetInner(formData: FormData): Promise<ForgotStat
       reason: error?.code,
     });
   });
-  return { sent: true, email };
+  return { sent: true, email, retryAt: Date.now() + RESEND_COOLDOWN_SECONDS * 1000 };
 }
 
 export interface CodeState {
