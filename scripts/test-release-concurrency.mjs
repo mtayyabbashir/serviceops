@@ -191,25 +191,32 @@ try {
     'payment_exceeds_balance',
     'concurrent overpayment protection',
   );
-  const refund = () =>
-    actorTransaction("select public.record_payment_refund($1,$2,200000,'Synthetic refund',$3) as result", [
+  const refund = (amount, key) =>
+    actorTransaction("select public.record_payment_refund($1,$2,$3,'Synthetic refund',$4) as result", [
       ids.tenant,
       payment.payment_id,
-      randomUUID(),
+      amount,
+      key,
     ]);
   exactlyOne(
-    await Promise.allSettled([refund(), refund()]),
+    await Promise.allSettled([refund(200000, randomUUID()), refund(200000, randomUUID())]),
     'refund_exceeds_payment',
     'concurrent over-refund protection',
   );
+  const refundKey = randomUUID();
+  const duplicateRefunds = await Promise.all([refund(100000, refundKey), refund(100000, refundKey)]);
+  assert.ok(duplicateRefunds[0].refund_id);
+  assert.equal(duplicateRefunds[0].refund_id, duplicateRefunds[1].refund_id);
+  console.log('PASS concurrent refund idempotency');
   const ledger = await admin.query(
     `select i.paid_paisa::int as paid,
       (select count(*)::int from public.payment_records p where p.invoice_id=i.id) as payments,
-      (select count(*)::int from public.payment_refunds r where r.invoice_id=i.id) as refunds
+      (select count(*)::int from public.payment_refunds r where r.invoice_id=i.id) as refunds,
+      (select sum(amount_paisa)::int from public.payment_refunds r where r.invoice_id=i.id) as refunded
       from public.invoices i where i.appointment_id=$1`,
     [appointment],
   );
-  assert.deepEqual(ledger.rows[0], { paid: 200000, payments: 2, refunds: 1 });
+  assert.deepEqual(ledger.rows[0], { paid: 100000, payments: 2, refunds: 2, refunded: 300000 });
   console.log('PASS invoice and immutable ledger consistency');
 
   const inventory = (payload) =>
@@ -249,8 +256,12 @@ try {
   console.log('PASS inventory balance and ledger consistency');
 
   // Measure a selective authenticated item-history query with 10,000 unrelated synthetic movements.
-  // No environment-specific latency threshold: verify actual plan eligibility and record observations.
+  // Keep warm-cache observations separate from end-to-end request latency or throughput.
+  const warmups = 5;
+  const sampleCount = 100;
+  const server = await admin.query('show server_version');
   await admin.query('begin');
+  await admin.query("set local statement_timeout = '5s'");
   await admin.query(
     `insert into public.inventory_items(tenant_id,branch_id,sku,name,unit,on_hand)
       select $1,$2,'PERF-'||g,'Synthetic profile item','piece',100 from generate_series(1,100) g`,
@@ -266,22 +277,50 @@ try {
   await admin.query('analyze public.inventory_movements');
   await admin.query('set local role authenticated');
   await admin.query("select set_config('request.jwt.claims',$1,true)", [claims]);
-  const profile = await admin.query(
-    `explain (analyze,buffers,format json)
-      select id,delta from public.inventory_movements
-      where tenant_id=$1 and branch_id=$2 and item_id=$3
-      order by created_at desc limit 30`,
-    [ids.tenant, ids.branch, itemId],
-  );
-  const measurement = profile.rows[0]['QUERY PLAN'][0];
-  assert.equal(measurement.Plan['Actual Rows'], 2);
-  assert.match(JSON.stringify(measurement.Plan), /inventory_movements_item_history_idx/);
+
+  const profileSample = async () => {
+    const profile = await admin.query(
+      `explain (analyze,buffers,format json)
+        select id,delta from public.inventory_movements
+        where tenant_id=$1 and branch_id=$2 and item_id=$3
+        order by created_at desc limit 30`,
+      [ids.tenant, ids.branch, itemId],
+    );
+    const measurement = profile.rows[0]['QUERY PLAN'][0];
+    const plan = measurement.Plan;
+    const scan = plan.Plans.find((node) => node['Index Name'] === 'inventory_movements_item_history_idx');
+    assert.ok(scan, 'item history should use the intended index');
+    assert.equal(plan['Actual Rows'], 2);
+    return {
+      executionMs: measurement['Execution Time'],
+      planningMs: measurement['Planning Time'],
+      plan: {
+        nodeType: plan['Node Type'],
+        rowCount: plan['Actual Rows'],
+        scanType: scan['Node Type'],
+        index: scan['Index Name'],
+        sharedHitBlocks: plan['Shared Hit Blocks'],
+        sharedReadBlocks: plan['Shared Read Blocks'],
+      },
+    };
+  };
+  for (let sample = 0; sample < warmups; sample++) await profileSample();
+  const samples = [];
+  for (let sample = 0; sample < sampleCount; sample++) samples.push(await profileSample());
+  samples.sort((a, b) => a.executionMs - b.executionMs);
+  const planningTimes = samples.map((sample) => sample.planningMs).sort((a, b) => a - b);
+  const p95 = samples[94];
   console.log(
     'PASS indexed inventory history, 10000 synthetic rows: ' +
       JSON.stringify({
-        executionMs: measurement['Execution Time'],
-        planningMs: measurement['Planning Time'],
-        rows: measurement.Plan['Actual Rows'],
+        postgresVersion: server.rows[0].server_version,
+        role: 'authenticated',
+        warmups,
+        sampleCount,
+        quantileMethod: 'nearest rank',
+        executionMs: { p50: samples[49].executionMs, p95: p95.executionMs, p99: samples[98].executionMs },
+        planningMs: { p50: planningTimes[49], p95: planningTimes[94], p99: planningTimes[98] },
+        executionP95Plan: p95.plan,
       }),
   );
   await admin.query('rollback');

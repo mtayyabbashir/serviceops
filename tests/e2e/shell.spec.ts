@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { PERSONA, openWorkspace } from './helpers';
@@ -144,14 +145,24 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
     }
   });
 
-  test('AC-001-06: visual snapshot of the integrated shell', async ({ page }) => {
+  test('AC-001-06: visual snapshot of the integrated shell', async ({ page, isMobile }) => {
     await page.goto(HOME);
     // Suppress only live numeric values while retaining labels, navigation and controls.
+    const stylePath = 'tests/e2e/visual-stability.css';
     await expect(page).toHaveScreenshot('integrated-overview.png', {
       fullPage: false,
       animations: 'disabled',
       scale: 'css',
-      stylePath: 'tests/e2e/visual-stability.css',
+      stylePath,
     });
+    if (!isMobile) {
+      // The prototype comparison also verifies a fresh render of the shared shell regions.
+      await page.screenshot({
+        path: test.info().project.outputDir + '/fresh/overview-desktop.png',
+        animations: 'disabled',
+        scale: 'css',
+        style: await readFile(stylePath, 'utf8'),
+      });
+    }
   });
 });
