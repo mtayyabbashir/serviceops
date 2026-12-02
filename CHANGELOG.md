@@ -78,3 +78,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   - Vercel region `bom1`.
 
 - 2026-11-25: Repository initialized. Prototype v1.2 preserved in `prototype/`. Phase 0 audit, visual baseline (27 screenshots), Phase 1 engineering foundation proposal (governance, architecture, database, authentication, onboarding, permissions, email, threat model, environments, deployment, testing, ADR-0001…0006, roadmap with costs and decisions).
+
+## 2026-12-02 release verification
+
+- Add approved desktop and mobile dashboard references and improve mobile modal and breadcrumb accessibility.
+- Require confirmed MFA assurance before password reset, with an explicit session revocation outcome.
+- Verify refund idempotency under concurrency and capture authenticated inventory query timings and buffers.
+- Add a disposable database restore exercise and the operations runbook. Workflow outcomes are recorded in the [release handover](docs/RELEASE_HANDOVER.md).

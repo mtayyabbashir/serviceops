@@ -60,6 +60,10 @@ See [Enterprise integration status](docs/ENTERPRISE_INTEGRATION.md). Draft PR #4
 
 Stacked PR #45 implements security, reliability, concurrency and query-performance hardening without changing hosted staging. See [release hardening](docs/RELEASE_HARDENING.md) for actual evidence and outstanding gates.
 
+## Current release verification (2026-12-02)
+
+Draft PR #46 stacks browser verification and follow-up hardening on PR #45. See the [release handover](docs/RELEASE_HANDOVER.md) for the exact CI, open engineering and security gates, and Product Owner actions. See the [operations runbook](docs/operations-runbook.md) for deployment and restoration.
+
 ## Outstanding blockers
 
 - Merges to `main` are delegated to the engineering agent (D-13), with green CI and an independent review.
