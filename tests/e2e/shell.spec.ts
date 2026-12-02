@@ -151,12 +151,14 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
     await page.screenshot({
       path: `${test.info().project.outputDir}/fresh/overview-${test.info().project.name}.png`,
       animations: 'disabled',
+      scale: 'css',
       style,
     });
     // A missing golden must fail rather than silently create and approve a new one.
     await expect(page).toHaveScreenshot('integrated-overview.png', {
       fullPage: false,
       animations: 'disabled',
+      scale: 'css',
       stylePath: 'tests/e2e/visual-stability.css',
     });
   });
