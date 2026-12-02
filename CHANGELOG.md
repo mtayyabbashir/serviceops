@@ -83,5 +83,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 - Add approved desktop and mobile dashboard references and improve mobile modal and breadcrumb accessibility.
 - Require confirmed MFA assurance before password reset, with an explicit session revocation outcome.
-- Verify refund idempotency under concurrency and capture authenticated inventory query timings and buffers.
+- Verify refund idempotency under concurrency, serialize manual payments with appointment cancellations, and capture authenticated inventory query timings and buffers.
 - Add a disposable database restore exercise and the operations runbook. Workflow outcomes are recorded in the [release handover](docs/RELEASE_HANDOVER.md).

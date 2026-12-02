@@ -16,3 +16,7 @@ Initial implementation, not yet staged or independently reviewed.
 - Printable A4 invoice with original service amount, payment history and net balance.
 - Database-aggregated branch gross/refunds/net and current outstanding balance.
 - No gateway refund, tax accounting, maker-checker approval, or live migration. Generated types are provisional pending CI regeneration. Independent security review, behavioral DB tests and browser regression remain required.
+
+## Payment and cancellation ordering
+
+The forward release migration serializes manual payment eligibility with a concurrent appointment cancellation. Existing permissions and payment idempotency are retained. The disposable database suite tests the wait, denial after cancellation commits, and unchanged ledger. Paid-booking cancellation policy and treatment of package cash in branch reconciliation require Product Owner decisions before pilot acceptance.
