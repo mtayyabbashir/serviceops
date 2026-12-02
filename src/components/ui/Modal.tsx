@@ -43,7 +43,15 @@ export function Modal({
           'input,select,textarea,button,a[href],[tabindex]:not([tabindex="-1"])',
         ) ?? [],
       ).filter((el) => !el.hasAttribute('disabled'));
-    (dialog?.querySelector<HTMLElement>('.input, .select, .textarea') ?? focusables()[0])?.focus();
+    // Touch devices should not open the virtual keyboard or scroll the visual viewport on open.
+    // Desktop retains first-field focus; the dialog itself is the mobile focus target.
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      dialog?.focus({ preventScroll: true });
+    } else {
+      (dialog?.querySelector<HTMLElement>('.input, .select, .textarea') ?? focusables()[0])?.focus({
+        preventScroll: true,
+      });
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current();
       if (e.key !== 'Tab') return;
@@ -73,6 +81,7 @@ export function Modal({
         ref={dialogRef}
         className={['modal', size].filter(Boolean).join(' ')}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
       >
