@@ -10,38 +10,64 @@ const target = 'serviceops_restore_' + randomUUID().replaceAll('-', '');
 const pgConnection = ['--host=127.0.0.1', '--port=5432', '--username=supabase_admin', '--no-password'];
 const dockerSocket = 'unix:///var/run/docker.sock';
 
-function docker(label, args, input) {
+const restoreErrorCategories = [
+  'already exists',
+  'does not exist',
+  'permission denied',
+  'must be superuser',
+  'can only be loaded',
+  'can only create extension',
+  'must be loaded',
+  'could not access file',
+  'duplicate key value',
+  'violates foreign key constraint',
+  'violates check constraint',
+  'could not read',
+  'syntax error',
+  'unrecognized configuration parameter',
+  'cannot be executed from a function',
+  'cannot run inside a transaction block',
+  'cannot be used with',
+  'is not an installed extension',
+  'schema must be',
+  'is not a member',
+];
+
+function docker(label, args) {
   try {
     return execFileSync('docker', ['--host', dockerSocket, ...args], {
       encoding: 'utf8',
-      input,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 180_000,
     }).trim();
-  } catch {
-    // Database utilities can include row values or SQL in their errors.
-    throw new Error(label + ' failed. PostgreSQL output was omitted.');
+  } catch (error) {
+    // Utilities can include row values and SQL in errors. Report only controlled fragments.
+    const stderr = String(error.stderr ?? '');
+    const message = stderr.split('\n').find((line) => line.includes('ERROR:')) ?? stderr;
+    const category = restoreErrorCategories.find((fragment) => message.includes(fragment));
+    const type =
+      /from TOC entry [0-9; ]+ (EXTENSION|SCHEMA|TABLE DATA|TABLE|FUNCTION|TRIGGER|POLICY|ACL|FK CONSTRAINT|CONSTRAINT)\b/.exec(
+        stderr,
+      )?.[1];
+    const detail = [type, category].filter(Boolean).join(', ');
+    throw new Error(label + ' failed' + (detail ? ' (' + detail + ')' : '') + '.');
   }
 }
 
-function inContainer(label, args, input) {
-  return docker(label, ['exec', '-i', container, ...args], input);
+function inContainer(label, args) {
+  return docker(label, ['exec', container, ...args]);
 }
 
-function postgres(label, command, options, input) {
-  return inContainer(
-    label,
-    [
-      'sh',
-      '-ceu',
-      'unset PGHOSTADDR PGSERVICE PGOPTIONS; export PGPASSWORD="${POSTGRES_PASSWORD:?}"; exec "$@"',
-      'serviceops-restore',
-      command,
-      ...pgConnection,
-      ...options,
-    ],
-    input,
-  );
+function postgres(label, command, options) {
+  return inContainer(label, [
+    'sh',
+    '-ceu',
+    'unset PGHOSTADDR PGSERVICE PGOPTIONS; export PGPASSWORD="${POSTGRES_PASSWORD:?}"; exec "$@"',
+    'serviceops-restore',
+    command,
+    ...pgConnection,
+    ...options,
+  ]);
 }
 
 function query(label, database, sql) {
@@ -143,6 +169,8 @@ function run() {
     const began = performance.now();
     postgres('Dump source schema and data', 'pg_dump', [
       '--format=custom',
+      // pg_cron belongs to the source database. Exclude its member grants as well as its schema.
+      '--exclude-extension=pg_cron',
       '--exclude-schema=cron',
       '--file=' + archive,
       '--dbname=' + source,
@@ -151,16 +179,6 @@ function run() {
     const bytes = Number(inContainer('Measure the backup archive', ['stat', '-c', '%s', archive]));
     assert.ok(bytes > 0, 'Backup archive is empty');
 
-    // pg_cron can only be installed in its configured database. Its job catalog is deliberately
-    // excluded in this same-cluster drill so no schedulers can run in the restore target.
-    const toc = inContainer('Read the backup table of contents', ['pg_restore', '--list', archive]);
-    const restoreList = toc
-      .split('\n')
-      .filter(
-        (line) => !/^\d+; \d+ \d+ (?:EXTENSION - pg_cron|COMMENT - EXTENSION pg_cron)(?:\s|$)/.test(line),
-      )
-      .join('\n');
-
     const restoreBegan = performance.now();
     postgres('Create an empty restore target', 'createdb', [
       '--maintenance-db=' + source,
@@ -168,12 +186,12 @@ function run() {
       target,
     ]);
     created = true;
-    postgres(
-      'Restore schema and data',
-      'pg_restore',
-      ['--exit-on-error', '--single-transaction', '--use-list=/dev/stdin', '--dbname=' + target, archive],
-      restoreList + '\n',
-    );
+    postgres('Restore schema and data', 'pg_restore', [
+      '--exit-on-error',
+      '--single-transaction',
+      '--dbname=' + target,
+      archive,
+    ]);
     const restoreMs = performance.now() - restoreBegan;
 
     const after = readEvidence(target);

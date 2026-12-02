@@ -56,12 +56,12 @@ jobs:
         run: node scripts/test-release-concurrency.mjs
         env:
           SERVICEOPS_DISPOSABLE_DB: '1'
+      # Generated types must match the migrations (regenerate with `pnpm db:types` and commit).
+      - run: pnpm db:types && git diff --exit-code -- src/lib/supabase/database.types.ts
       - name: Restore and verify a disposable database backup
         run: node scripts/test-release-restore.mjs
         env:
           SERVICEOPS_DISPOSABLE_DB: '1'
-      # Generated types must match the migrations (regenerate with `pnpm db:types` and commit).
-      - run: pnpm db:types && git diff --exit-code -- src/lib/supabase/database.types.ts
       - run: pnpm exec supabase stop --no-backup
         if: always()
 
