@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ConfirmRecoveryButton } from '@/components/auth/ConfirmRecoveryButton';
 import { confirmEmailLink } from '@/modules/identity/recovery-actions';
 import { RECOVERY_MESSAGES, confirmLinkSchema } from '@/modules/identity/recovery-schema';
 
@@ -42,9 +44,20 @@ export default async function ConfirmPage({
       </p>
       <input type="hidden" name="token_hash" value={parsed.data.token_hash} />
       <input type="hidden" name="type" value={parsed.data.type} />
-      <button type="submit" className="btn primary">
-        Continue
-      </button>
+      <ConfirmRecoveryButton />
+      {isRecovery ? (
+        <p className="subtle" style={{ marginTop: 18 }}>
+          This link works once. If it has already been used,{' '}
+          <Link className="auth-link" href="/reset-password">
+            continue your existing reset session
+          </Link>{' '}
+          or{' '}
+          <Link className="auth-link" href="/forgot-password">
+            request a new email
+          </Link>
+          .
+        </p>
+      ) : null}
     </form>
   );
 }

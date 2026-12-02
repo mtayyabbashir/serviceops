@@ -36,6 +36,7 @@ async function hit(key: string, max: number, windowSeconds: number) {
 
 export interface ForgotState {
   sent?: boolean;
+  rateLimited?: boolean;
   email?: string;
   error?: string;
 }
@@ -62,11 +63,11 @@ async function requestPasswordResetInner(formData: FormData): Promise<ForgotStat
   try {
     const ipOk = await hit(`recovery:ip:${await clientIp()}`, maxPerIp(), HOUR);
     const emailOk = await hit(`recovery:email:${emailFingerprint(email)}`, 3, HOUR);
-    if (!ipOk) return { error: RECOVERY_MESSAGES.rateLimited, email };
-    // Over the per-email limit: answer as if sent (don't confirm the account exists), send nothing.
-    if (!emailOk) {
+    // Both counters apply to every submitted address, regardless of whether an account exists.
+    // Report throttling without claiming that an email was sent or exposing account existence.
+    if (!ipOk || !emailOk) {
       await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'rate_limited' });
-      return { sent: true, email };
+      return { rateLimited: true, email };
     }
   } catch {
     return { error: RECOVERY_MESSAGES.unavailable, email };
@@ -90,7 +91,7 @@ export interface CodeState {
   error?: string;
 }
 
-/** 6-digit code fallback for when a link can't be used (e.g. pre-opened by an email scanner). */
+/** Email code fallback for when a link can't be used (e.g. pre-opened by an email scanner). */
 export async function verifyRecoveryCode(_prev: CodeState, formData: FormData): Promise<CodeState> {
   const startedAt = Date.now();
   const result = await verifyRecoveryCodeInner(formData);
@@ -139,7 +140,7 @@ export async function confirmEmailLink(formData: FormData): Promise<void> {
       'failure',
       { reason: error?.code },
     );
-    redirect('/auth/error');
+    redirect(parsed.data.type === 'recovery' ? '/auth/error?recovery=1' : '/auth/error');
   }
   if (parsed.data.type === 'recovery') {
     await recordAuthEvent('auth.password.recovery_verified', 'success', { userId: data.user.id });

@@ -25,9 +25,10 @@ describe('password policy (BR-ID-10)', () => {
 });
 
 describe('recovery inputs', () => {
-  it('accepts only 6-digit codes', () => {
-    expect(recoveryCodeSchema.safeParse({ email: 'a@b.test', code: '123456' }).success).toBe(true);
-    for (const code of ['12345', '1234567', 'abcdef', '12 456'])
+  it('accepts complete six- or eight-digit codes, including leading zeroes', () => {
+    for (const code of ['123456', '012345', '12345678', '01234567'])
+      expect(recoveryCodeSchema.safeParse({ email: 'a@b.test', code }).success).toBe(true);
+    for (const code of ['', '12345', '1234567', '123456789', 'abcdef', '12 456'])
       expect(recoveryCodeSchema.safeParse({ email: 'a@b.test', code }).success).toBe(false);
   });
   it('accepts only recovery/email_change token-hash links with safe characters', () => {
