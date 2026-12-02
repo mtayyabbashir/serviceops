@@ -293,11 +293,18 @@ body:has(.modal-backdrop) {
 @media (max-width: 700px) {
   .modal-backdrop {
     overflow: hidden;
+    /* Avoid a separate filtered compositing layer during mobile touch hit testing. */
+    backdrop-filter: none;
   }
-  .modal {
+  .modal-backdrop > .modal {
+    /* Anchor the sheet to the fixed viewport rather than centering a shrinking flex item. */
+    position: absolute;
+    inset: 9px;
     display: flex;
-    width: 100%;
-    max-height: calc(100dvh - 18px);
+    width: auto;
+    max-width: none;
+    max-height: none;
+    min-width: 0;
     overflow: hidden;
   }
   .modal-body {
@@ -310,6 +317,9 @@ body:has(.modal-backdrop) {
   .modal-head,
   .modal-foot {
     flex-shrink: 0;
+  }
+  .modal-foot .btn {
+    touch-action: manipulation;
   }
 }
 
