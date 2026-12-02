@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { newPasswordSchema, passwordProblems } from '@/modules/identity/password';
 import { confirmLinkSchema, recoveryCodeSchema } from '@/modules/identity/recovery-schema';
-import { formatRecoveryCountdown, nextRecoveryWindow, secondsUntil } from '@/modules/identity/recovery-timing';
+import {
+  formatRecoveryCountdown,
+  nextRecoveryWindow,
+  secondsUntil,
+} from '@/modules/identity/recovery-timing';
 import { RECOVERY_WINDOW_SECONDS, isRecentRecovery } from '@/modules/identity/session';
 
 const FAKE_TOKEN_HASH = 'a1b2c3d4e5f6a7b8c9d0'; // gitleaks:allow (fake test value)

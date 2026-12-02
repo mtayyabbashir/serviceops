@@ -22,7 +22,7 @@ test.describe('FEAT-003b password recovery', () => {
     expect(await countEmails('nobody-at-all@elmwood.test')).toBe(0);
   });
 
-  test('hourly request limit hides verification and shows retry countdown', async ({ page }, info) => {
+  test('hourly lockout hides the code form and shows a countdown', async ({ page }, info) => {
     const email = `recovery-limit-${info.project.name}@elmwood.test`;
     // Seed only the synthetic address's local hourly counter. The application still enforces its real limit.
     await queryLocal(
@@ -42,7 +42,7 @@ test.describe('FEAT-003b password recovery', () => {
     expect(await countEmails(email)).toBe(0);
   });
 
-  test('resend is disabled for one minute and the code field accepts six digits', async ({ page }, info) => {
+  test('resend unlocks after one minute; code requires six digits', async ({ page }, info) => {
     const email = `recovery-resend-${info.project.name}@elmwood.test`;
     await page.clock.install();
     await page.goto('/forgot-password');

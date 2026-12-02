@@ -67,12 +67,7 @@ function RecoveryLocked({
       ) : null}
       <form action={action}>
         <input type="hidden" name="email" value={state.email ?? ''} />
-        <button
-          type="submit"
-          className="btn primary"
-          disabled={remaining > 0 || pending}
-          aria-busy={pending}
-        >
+        <button type="submit" className="btn primary" disabled={remaining > 0 || pending} aria-busy={pending}>
           {pending ? 'Requesting…' : 'Try again'}
         </button>
       </form>
@@ -127,12 +122,7 @@ function RecoveryVerification({
             Enter the six-digit code from your latest reset email.
           </small>
         </div>
-        <button
-          type="submit"
-          className="btn primary"
-          disabled={codePending || pending}
-          aria-busy={codePending}
-        >
+        <button type="submit" className="btn primary" disabled={codePending || pending} aria-busy={codePending}>
           {codePending ? 'Verifying…' : 'Verify code'}
         </button>
       </form>

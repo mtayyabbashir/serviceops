@@ -28,6 +28,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - name: Print formatting diff on failure
+        if: failure()
+        run: |
+          pnpm exec prettier --write src/components/auth/ForgotPasswordForm.tsx src/modules/identity/recovery-actions.ts tests/e2e/recovery.spec.ts tests/unit/password-recovery.test.ts
+          echo BEGIN_RECOVERY_FORMAT_PATCH
+          git diff --full-index -- src/components/auth/ForgotPasswordForm.tsx src/modules/identity/recovery-actions.ts tests/e2e/recovery.spec.ts tests/unit/password-recovery.test.ts
+          echo END_RECOVERY_FORMAT_PATCH
+          git restore -- src/components/auth/ForgotPasswordForm.tsx src/modules/identity/recovery-actions.ts tests/e2e/recovery.spec.ts tests/unit/password-recovery.test.ts
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

@@ -10,9 +10,8 @@ import { newPasswordSchema, passwordProblems } from './password';
 import { RECOVERY_MESSAGES, confirmLinkSchema, emailOnlySchema, recoveryCodeSchema } from './recovery-schema';
 import { clientIp, padTo } from './request-context';
 import { clearAttempts, consumeAttempt, recordAuthEvent } from './security-events';
-import { isRecentRecovery } from './session';
-
 import { nextRecoveryWindow, RECOVERY_WINDOW_SECONDS, RESEND_COOLDOWN_SECONDS } from './recovery-timing';
+import { isRecentRecovery } from './session';
 
 const HOUR = RECOVERY_WINDOW_SECONDS;
 
@@ -75,7 +74,7 @@ async function requestPasswordResetInner(formData: FormData): Promise<ForgotStat
     if (error) throw new Error('rate limiter unavailable');
 
     // Counters apply to every submitted address, independently of account existence.
-    if (!ipOk || emailCount >= 3) {
+    if (!ipOk || (emailCount ?? 0) >= 3) {
       await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'rate_limited' });
       return { rateLimited: true, email, retryAt: nextRecoveryWindow(Date.now()) };
     }
@@ -84,7 +83,10 @@ async function requestPasswordResetInner(formData: FormData): Promise<ForgotStat
     // Supabase Auth independently enforces the rolling minimum interval on actual email delivery.
     const cooldownOk = await hit(`recovery:resend:${fingerprint}`, 1, RESEND_COOLDOWN_SECONDS);
     if (!cooldownOk) {
-      await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'resend_cooldown' });
+      await recordAuthEvent('auth.password.recovery_requested', 'denied', {
+        email,
+        reason: 'resend_cooldown',
+      });
       return { cooldown: true, email, retryAt: Date.now() + RESEND_COOLDOWN_SECONDS * 1000 };
     }
 
