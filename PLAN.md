@@ -52,6 +52,18 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
     - [~] FEAT-012 Staff, rosters & leave: locally verified on `feat/FEAT-012-staff-rosters`; Stage 8 review findings fixed
 13. [ ] Production release plan (separate approval)
 
+## Enterprise integration (2026-12-01)
+
+See [Enterprise integration status](docs/ENTERPRISE_INTEGRATION.md). Draft PR #43 consolidates modules; CI, independent review and deployment gates remain open.
+
+## Release hardening (2026-12-02)
+
+Stacked PR #45 implements security, reliability, concurrency and query-performance hardening without changing hosted staging. See [release hardening](docs/RELEASE_HARDENING.md) for actual evidence and outstanding gates.
+
+## Current release verification (2026-12-02)
+
+Draft PR #46 stacks browser verification and follow-up hardening on PR #45. See the [release handover](docs/RELEASE_HANDOVER.md) for the exact CI, open engineering and security gates, and Product Owner actions. See the [operations runbook](docs/operations-runbook.md) for deployment and restoration.
+
 ## Outstanding blockers
 
 - Merges to `main` are delegated to the engineering agent (D-13), with green CI and an independent review.

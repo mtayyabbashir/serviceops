@@ -3,6 +3,7 @@ import { verifySvixSignature } from '@/modules/email/signatures';
 import { createOutboxRepository } from '@/modules/email/server';
 import { parseResendEvent } from '@/modules/email/webhook';
 import { RejectionSampler } from '@/modules/email/rejection-sampler';
+import { decodeUtf8, readBoundedBody } from '@/lib/http/bounded-body';
 
 /**
  * Resend delivery webhooks (EMAIL_ARCHITECTURE §5, FR-007-05). The Svix signature is verified on the
@@ -33,13 +34,14 @@ async function refuse(reason: string, status = 401) {
 }
 
 export async function POST(request: NextRequest) {
-  const declared = Number(request.headers.get('content-length') ?? '0');
-  if (declared > MAX_BODY_BYTES)
-    return NextResponse.json({ error: 'too_large' }, { status: 413, headers: NO_STORE });
-  const body = await request.text();
-  if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: 'too_large' }, { status: 413, headers: NO_STORE });
-  }
+  const read = await readBoundedBody(request, MAX_BODY_BYTES);
+  if (!read.ok)
+    return NextResponse.json(
+      { error: read.status === 413 ? 'too_large' : 'invalid_request' },
+      { status: read.status, headers: NO_STORE },
+    );
+  const body = decodeUtf8(read.bytes);
+  if (body === null) return refuse('invalid_payload', 400);
 
   const svixId = request.headers.get('svix-id');
   const verification = verifySvixSignature({

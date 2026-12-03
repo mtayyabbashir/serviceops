@@ -1,0 +1,5 @@
+# FEAT-021 — CRM and sales pipeline
+
+Code implemented: configurable stages, lead CRUD/archive/reactivation, assignment, contact sources, opportunities and weighted pipeline, activities, follow-up scheduling/completion, explicit duplicate customer matching, conversion and appointment booking through existing audited booking RPC, performance and conversion reports. Pipeline board uses stage selection (not drag/drop); data is tenant-wide per approved lead.manage permission, booking retains branch authorization. Follow-ups appear in an in-app due queue; automated external reminders are not implemented. No automatic messages are sent.
+
+Staging migration 20261130212317_crm_sales_pipeline applied successfully. Authenticated synthetic transaction test passed: stage initialization/customization, assignment, lead creation/edit/move, retry and stale version rejection, activities, follow-up completion, loss/reactivation, conversion, duplicate customer matching, booking and invoice generation, aggregation and outsider isolation. Fixtures rolled back. RLS and grants checked separately. UI committed; CI and feature-specific browser testing pending. No Vercel deployment.

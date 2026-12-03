@@ -63,7 +63,7 @@ test.describe('FEAT-003 review hardening (replays the independent review’s att
     );
     try {
       await signIn(page, PERSONA.owner);
-      await expect(page).toHaveURL(/\/app\/elmwood-dental\/profile\?mfa=required$/);
+      await expect(page).toHaveURL('/app/elmwood-dental/profile?mfa=required&next=%2Fapp%2Felmwood-dental');
       await expect(
         page.getByRole('alert').filter({ hasText: 'two-step verification is required' }),
       ).toBeVisible();
@@ -71,11 +71,15 @@ test.describe('FEAT-003 review hardening (replays the independent review’s att
       // gate must hold (this is exactly how the review bypassed it).
       if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
       await page.getByRole('link', { name: 'Customers', exact: true }).click();
-      await expect(page).toHaveURL(/\/app\/elmwood-dental\/profile\?mfa=required$/);
+      await expect(page).toHaveURL(
+        '/app/elmwood-dental/profile?mfa=required&next=%2Fapp%2Felmwood-dental%2Fcustomers',
+      );
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('My profile & security');
       // And a full page load of another section is gated too.
       await page.goto('/app/elmwood-dental/customers');
-      await expect(page).toHaveURL(/\/app\/elmwood-dental\/profile\?mfa=required$/);
+      await expect(page).toHaveURL(
+        '/app/elmwood-dental/profile?mfa=required&next=%2Fapp%2Felmwood-dental%2Fcustomers',
+      );
     } finally {
       await queryLocal(
         "update private.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required'",
@@ -129,7 +133,7 @@ test.describe('FEAT-003 review hardening (replays the independent review’s att
     const page = await (await browser.newContext()).newPage();
     await page.goto('/forgot-password');
     await page.getByLabel('Email address').fill(email);
-    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await page.getByRole('button', { name: 'Send reset email' }).click();
     const mail = await waitForEmail(email, /Reset your ServiceOps password/);
     await page.goto(confirmPath(mail.HTML));
     await page.getByRole('button', { name: 'Continue' }).click();

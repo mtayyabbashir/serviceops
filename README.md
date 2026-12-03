@@ -2,7 +2,7 @@
 
 Multi-tenant SaaS for appointment-based service businesses (clinics, salons, studios, sports facilities). Initial market: Lahore, Pakistan.
 
-> **Status:** Wave 0 (engineering foundation) implemented and locally verified; Wave 1 (identity & access) is next. No sign-in or business data yet. The original prototype (v1.2) is preserved in [`prototype/`](prototype/) and runs with `python3 prototype/run_demo.py`.
+> **Status:** The enterprise modules are in release verification. Canonical staging serves the password recovery hotfix. See the [release handover](docs/RELEASE_HANDOVER.md) and [operations runbook](docs/operations-runbook.md). The original v1.2 prototype is preserved in [`prototype/`](prototype/) and runs with `python3 prototype/run_demo.py`.
 
 ## Start here
 

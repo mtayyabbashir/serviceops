@@ -1,0 +1,3 @@
+# Functional specification
+
+Preset service and resource suggestions are informational. Business administrator configures pack, activation and terminology; settings and service management permission required for service policy. Minimum notice zero to 10080 minutes, online permitted or staff-only. Checklist codes restricted to selected pack. Before new appointment insertion, enforce policy; snapshot required checks on insertion. Confirm/undo before service starts only. Existing checklist survives disabling or changing pack; switching pack disables previous service rules. Reschedule after completed checks requires cancel and rebook. No clinical documentation or consent capture.

@@ -1,8 +1,10 @@
 # Deployment, GitHub & CI/CD (proposed)
 
+See the [release handover](RELEASE_HANDOVER.md) for current provider and CI evidence and the [operations runbook](operations-runbook.md) for release, restore, and incident procedures.
+
 ## 1. Branching
 
-`main` is protected and always deployable. Work happens on `feat/FEAT-xxx-short-name`, `fix/…` and `chore/…` branches, delivered as pull requests with required checks and one approving review (the Product Owner, or an independent reviewer agent plus the Product Owner for security-sensitive changes). Squash merge, Conventional Commits. No force pushes to `main`.
+`main` must be protected and deployable. Work happens on `feat/FEAT-xxx-short-name`, `fix/…` and `chore/…` branches, delivered as pull requests with required checks and one approving review (the Product Owner, or an independent reviewer agent plus the Product Owner for security-sensitive changes). Squash merge, Conventional Commits. No force pushes to `main`.
 
 ## 2. GitHub repository settings (manual, Product Owner)
 
@@ -34,7 +36,7 @@ Workflow hardening: `permissions: contents: read` by default; third-party action
 | Production promotion | Recommended: disable auto-assigning production domains (keep "staged" production deployments) and promote manually after smoke tests, which gives a Product Owner approval gate |
 | Env vars             | Scoped: Preview → staging Supabase/Resend; Production → prod only                                                                                                               |
 | Functions region     | Closest to the Supabase region. Supabase **Mumbai (`ap-south-1`)** (D-03); Vercel functions `bom1`                                                                              |
-| Cron                 | `vercel.json` crons: email outbox (every minute), invitation expiry + reconciliation (nightly)                                                                                  |
+| Cron                 | `vercel.json` crons: email outbox and integration workers (daily at 08:17 and 09:17 PKT)                                                                                        |
 | Security             | Deployment Protection on previews (Vercel Authentication)                                                                                                                       |
 
 ## 5. Release procedure (production)
@@ -45,7 +47,7 @@ Workflow hardening: `permissions: contents: read` by default; third-party action
 4. Deploy: promote the staged Vercel deployment.
 5. Smoke tests: login, invitation dry run to a test address, booking read, error rates.
 6. Monitor 30–60 min (Vercel logs, Supabase logs, Resend dashboard).
-7. Rollback: Vercel instant rollback for app code. **Database changes are not rolled back by Vercel**; use a forward-fix migration, or restore from backup as a last resort (documented in DISASTER_RECOVERY when production starts).
+7. Rollback: Vercel instant rollback for app code. **Database changes are not rolled back by Vercel**; use a forward-fix migration, or restore from backup as a last resort (see the operations runbook).
 
 ## 6. Product Owner setup checklist (after approval; I will give click-by-click steps when we get there)
 

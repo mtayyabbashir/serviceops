@@ -41,7 +41,9 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
     canViewUsers
       ? supabase
           .from('memberships')
-          .select('id, user_id, status, activated_at, membership_roles(roles(name, key), branches(name))')
+          .select(
+            'id, user_id, status, version, activated_at, membership_roles(roles(name, key), branches(name))',
+          )
           .eq('tenant_id', tenantId)
       : Promise.resolve({ data: [], error: null }),
     canViewUsers || canInvite
@@ -75,6 +77,8 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
       const links = (m.membership_roles ?? []) as unknown as RoleLink[];
       return {
         membershipId: m.id,
+        version: m.version,
+        isSelf: m.user_id === workspace.user.id,
         name: names.get(m.user_id) || 'Team member',
         roles: links
           .filter((l) => l.roles)
@@ -161,7 +165,12 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
       ) : null}
       <div className="section-gap" />
       {canViewUsers ? (
-        <MembersCard rows={members} />
+        <MembersCard
+          rows={members}
+          tenant={tenant}
+          canManage={has('user.manage')}
+          canSuspend={has('user.suspend')}
+        />
       ) : (
         <Card title="Team members" subtitle="Managed by your business administrator">
           <EmptyState

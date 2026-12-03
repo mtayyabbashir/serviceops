@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { queryLocal } from './db';
 import { PASSWORD, PERSONA, signIn } from './helpers';
 import { clearMailbox, waitForEmail } from './mailpit';
@@ -42,9 +42,64 @@ async function invite(
   await dialog.getByLabel('Role').selectOption({ label: person.role });
   if (person.branch) await dialog.getByLabel('Branch').selectOption({ label: person.branch });
   if (person.message) await dialog.getByLabel('Personal message (optional)').fill(person.message);
-  await dialog.getByRole('button', { name: 'Send invitation' }).click();
+  await submitInvitation(page);
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('status')).toContainText(`Invitation sent to ${person.email}`);
+}
+
+async function submitInvitation(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Invite team member' });
+  const submit = dialog.getByRole('button', { name: 'Send invitation' });
+  if (test.info().project.use.hasTouch) {
+    // Dismiss the on-screen keyboard before interacting with the footer.
+    await dialog.getByRole('heading', { name: 'Invite team member' }).tap({ timeout: 5000 });
+  }
+  await activateDialogButton(page, submit);
+}
+
+async function activateDialogButton(page: Page, submit: Locator) {
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  if (!test.info().project.use.hasTouch) {
+    await submit.click();
+    return;
+  }
+  await expect(submit).toBeEnabled();
+  const layout = await submit.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    const x = Math.floor(rect.x + rect.width / 2);
+    const y = Math.floor(rect.y + rect.height / 2);
+    const hit = document.elementFromPoint(x, y);
+    const viewport = window.visualViewport;
+    return {
+      button: rect.toJSON(),
+      point: { x, y },
+      hit: hit?.tagName,
+      hitClass: hit?.getAttribute('class'),
+      hitsButton: hit ? button.contains(hit) : false,
+      activeElement: document.activeElement?.tagName,
+      viewport: viewport && {
+        width: viewport.width,
+        height: viewport.height,
+        offsetLeft: viewport.offsetLeft,
+        offsetTop: viewport.offsetTop,
+        scale: viewport.scale,
+      },
+      documentWidth: document.documentElement.scrollWidth,
+      documentScrollX: window.scrollX,
+      documentScrollY: window.scrollY,
+    };
+  });
+  try {
+    // Check the browser's hit target before using a real touch at its CSS viewport coordinates.
+    expect(layout.hitsButton, 'the visible submit button must receive the touch').toBe(true);
+    await page.touchscreen.tap(layout.point.x, layout.point.y);
+  } catch (error) {
+    await test.info().attach('invitation-layout', {
+      body: JSON.stringify(layout),
+      contentType: 'application/json',
+    });
+    throw error;
+  }
 }
 
 /** The /invite/<token> path from the invitation email (the link points at this app's origin). */
@@ -193,10 +248,12 @@ test.describe('FEAT-006 invitations', () => {
     ]);
 
     await page.getByRole('button', { name: `Revoke invitation to ${revoked}` }).click();
-    await page
-      .getByRole('dialog', { name: 'Revoke invitation?' })
-      .getByRole('button', { name: 'Revoke invitation' })
-      .click();
+    await activateDialogButton(
+      page,
+      page
+        .getByRole('dialog', { name: 'Revoke invitation?' })
+        .getByRole('button', { name: 'Revoke invitation' }),
+    );
     await expect(page.getByRole('status')).toContainText(`Invitation for ${revoked} revoked`);
     await queryLocal(
       "update public.invitations set expires_at = now() - interval '1 minute' where email = $1",
@@ -252,7 +309,7 @@ test.describe('FEAT-006 invitations', () => {
     await dialog.getByLabel('First name').fill('Esca');
     await dialog.getByLabel('Last name').fill('Lation');
     await dialog.getByLabel('Email').fill(email);
-    await dialog.getByRole('button', { name: 'Send invitation' }).click();
+    await submitInvitation(page);
     await expect(dialog.getByTestId('invite-form-error')).toContainText(
       'You can only invite people with a role whose permissions you hold yourself',
     );

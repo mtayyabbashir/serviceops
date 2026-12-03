@@ -1,0 +1,77 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+select lives_ok($verify$
+do $test$
+declare
+ u uuid:=gen_random_uuid(); reviewer uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid();
+ t uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); m2 uuid:=gen_random_uuid(); c uuid:=gen_random_uuid();
+ r uuid; r2 uuid; j uuid; j2 uuid; k uuid:=gen_random_uuid(); payload jsonb; n int; task_id uuid; state text;
+begin
+ begin
+ insert into auth.users(id,email,aud,role) select x,x::text||'@workflow-test.invalid','authenticated','authenticated' from unnest(array[u,reviewer,outsider]) x;
+ insert into public.tenants(id,slug,name,industry,status) values(t,'workflow-test-'||left(t::text,8),'Synthetic workflow test','Dental Clinic','active');
+ insert into public.branches(id,tenant_id,name,city,status) values(b,t,'Test branch','Lahore','active');
+ insert into public.memberships(id,tenant_id,user_id) values(m,t,u),(m2,t,reviewer);
+ insert into public.membership_roles(tenant_id,membership_id,role_id,branch_id) select t,mi,roles.id,null from public.roles cross join unnest(array[m,m2]) mi where roles.tenant_id is null and roles.key='business_admin';
+ insert into public.customers(id,tenant_id,full_name,phone_e164,segment) values(c,t,'Synthetic customer','+923001234567','vip');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal2')::text,true);
+ execute 'set local role authenticated';
+ payload:=jsonb_build_object('op','create','name','VIP alert','event','customer.created','eventValue','vip','branchId','','action','alert','title','VIP review','body','Review new customer','priority','high','assigneeId',u,'delayMinutes',0,'dueHours',24,'requiresApproval',true,'taskRequiresApproval',false);
+ r:=public.workflow_command(t,k,payload);
+ if public.workflow_command(t,k,payload)<>r then raise exception 'rule retry failed'; end if;
+ perform public.workflow_command(t,gen_random_uuid(),jsonb_build_object('op','enable','ruleId',r,'version',1));
+ execute 'reset role';
+ perform private.log_audit_event('customer.created',t,'customer',c::text,'success','{}');
+ execute 'set local role authenticated';
+ select id into j from public.workflow_runs where rule_id=r;
+ if j is null or (select status from public.workflow_runs where id=j)<>'awaiting_approval' then raise exception 'approval queue failed'; end if;
+ if public.workflow_process_tenant(t)<>0 then raise exception 'executed without approval'; end if;
+ begin perform public.workflow_command(t,gen_random_uuid(),jsonb_build_object('op','approve','runId',j,'note','')); raise exception 'self approval accepted'; exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',reviewer,'role','authenticated','aal','aal2')::text,true);
+ perform public.workflow_command(t,gen_random_uuid(),jsonb_build_object('op','approve','runId',j,'note','approved test'));
+ n:=public.workflow_process_tenant(t);
+ if n<>1 then raise exception 'approved run not processed: %',n; end if;
+ if public.workflow_process_tenant(t)<>0 or (select status from public.workflow_runs where id=j)<>'succeeded' then raise exception 'execution replay or state failure'; end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal2')::text,true);
+ payload:=payload||jsonb_build_object('name','Delayed alert','eventValue','','requiresApproval',false,'delayMinutes',60);
+ r2:=public.workflow_command(t,gen_random_uuid(),payload);
+ perform public.workflow_command(t,gen_random_uuid(),jsonb_build_object('op','enable','ruleId',r2,'version',1));
+ execute 'reset role';
+ perform private.log_audit_event('customer.created',t,'customer',c::text,'success','{}');
+ execute 'set local role authenticated';
+ select id into j2 from public.workflow_runs where rule_id=r2;
+ if j2 is null or public.workflow_process_tenant(t)<>0 then raise exception 'delay failed'; end if;
+ perform public.workflow_command(t,gen_random_uuid(),jsonb_build_object('op','disable','ruleId',r2,'version',2));
+ execute 'reset role';
+ update public.workflow_runs set scheduled_at=now() where id=j2;
+ execute 'set local role authenticated';
+ n:=public.workflow_process_tenant(t);
+ select status into state from public.workflow_runs where id=j2;
+ if n<>1 or state<>'cancelled' then raise exception 'disabled rule processing: %, %',n,state; end if;
+ if to_regclass('public.work_tasks') is not null then
+ payload:=payload||jsonb_build_object('name','Create follow-up','branchId',b,'action','create_task','delayMinutes',0,'requiresApproval',false);
+ r2:=public.workflow_command(t,gen_random_uuid(),payload);
+ perform public.workflow_command(t,gen_random_uuid(),jsonb_build_object('op','enable','ruleId',r2,'version',1));
+ execute 'reset role';
+ perform private.log_audit_event('customer.created',t,'customer',c::text,'success','{}');
+ execute 'set local role authenticated';
+ n:=public.workflow_process_tenant(t);
+ if n<>1 then raise exception 'task processing failed: %',n; end if;
+ select result_id into task_id from public.workflow_runs where rule_id=r2 and status='succeeded';
+ if task_id is null then raise exception 'task result missing: %',(select error_code from public.workflow_runs where rule_id=r2); end if;
+ execute 'reset role';
+ if not exists(select 1 from public.work_tasks where tenant_id=t and id=task_id and assignee_id=u) then raise exception 'task missing'; end if;
+ execute 'set local role authenticated';
+ end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',outsider,'role','authenticated','aal','aal2')::text,true);
+ if exists(select 1 from public.workflow_rules where tenant_id=t) or exists(select 1 from public.workflow_runs where tenant_id=t) then raise exception 'cross tenant read'; end if;
+ begin perform public.workflow_process_tenant(t); raise exception 'outsider processing accepted'; exception when insufficient_privilege then null; end;
+ execute 'reset role';
+ raise exception using errcode='PT999',message='rollback workflow fixture';
+ exception when sqlstate 'PT999' then if sqlerrm<>'rollback workflow fixture' then raise; end if;
+ end;
+end $test$;
+$verify$, 'Workflow event, independent approval, delay, task creation, cancellation and tenant isolation');
+select * from finish();
+rollback;

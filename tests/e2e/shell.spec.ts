@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { PERSONA, openWorkspace } from './helpers';
@@ -12,8 +13,8 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
   test('AC-001-01: root redirects a signed-in user to their workspace', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/app\/elmwood-dental$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workspace foundation');
-    await expect(page.getByRole('note')).toContainText('signed in to your real workspace');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Business overview');
+    await expect(page.getByRole('region', { name: 'Business statistics' })).toBeVisible();
   });
 
   test('AC-001-04: navigation opens a placeholder, marks it active and updates the breadcrumb', async ({
@@ -123,13 +124,45 @@ test.describe('FEAT-001 application shell (signed in as the Elmwood owner)', () 
     expect(h['x-powered-by']).toBeUndefined();
   });
 
-  test('AC-001-06: visual snapshot of the shell', async ({ page }) => {
+  test('integrated navigation opens linked module routes', async ({ page, isMobile }) => {
+    test.setTimeout(120_000);
+    const modules = [
+      ['Appointment checklists', 'appointment-checklist'],
+      ['Sales pipeline', 'leads'],
+      ['Tasks & approvals', 'tasks'],
+      ['Packages & memberships', 'packages'],
+      ['Inventory & purchasing', 'inventory'],
+      ['Reports & analytics', 'analytics'],
+      ['Help & support', 'support'],
+    ] as const;
+    for (const [label, route] of modules) {
+      if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+      await page.locator('aside.sidebar').getByRole('link', { name: label, exact: true }).click();
+      await expect(page).toHaveURL(HOME + '/' + route);
+      await expect(page.locator('.breadcrumb strong')).not.toHaveText('Workspace');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/Access denied|Page not found/);
+    }
+  });
+
+  test('AC-001-06: visual snapshot of the integrated shell', async ({ page, isMobile }) => {
     await page.goto(HOME);
-    await expect(page).toHaveScreenshot('overview.png', { fullPage: false, animations: 'disabled' });
-    // Fresh render of this build for scripts/compare-baseline.mjs (prototype parity check).
-    await page.screenshot({
-      path: `${test.info().project.outputDir}/fresh/overview-${test.info().project.name}.png`,
+    // Suppress only live numeric values while retaining labels, navigation and controls.
+    const stylePath = 'tests/e2e/visual-stability.css';
+    await expect(page).toHaveScreenshot('integrated-overview.png', {
+      fullPage: false,
       animations: 'disabled',
+      scale: 'css',
+      stylePath,
     });
+    if (!isMobile) {
+      // The prototype comparison also verifies a fresh render of the shared shell regions.
+      await page.screenshot({
+        path: test.info().project.outputDir + '/fresh/overview-desktop.png',
+        animations: 'disabled',
+        scale: 'css',
+        style: await readFile(stylePath, 'utf8'),
+      });
+    }
   });
 });

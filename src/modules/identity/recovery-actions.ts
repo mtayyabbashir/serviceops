@@ -10,9 +10,10 @@ import { newPasswordSchema, passwordProblems } from './password';
 import { RECOVERY_MESSAGES, confirmLinkSchema, emailOnlySchema, recoveryCodeSchema } from './recovery-schema';
 import { clientIp, padTo } from './request-context';
 import { clearAttempts, consumeAttempt, recordAuthEvent } from './security-events';
+import { nextRecoveryWindow, RECOVERY_WINDOW_SECONDS, RESEND_COOLDOWN_SECONDS } from './recovery-timing';
 import { isRecentRecovery } from './session';
 
-const HOUR = 60 * 60;
+const HOUR = RECOVERY_WINDOW_SECONDS;
 
 /** Minimum response times (review M1): responses must not reveal whether an account exists. */
 const REQUEST_MIN_MS = 700;
@@ -36,6 +37,9 @@ async function hit(key: string, max: number, windowSeconds: number) {
 
 export interface ForgotState {
   sent?: boolean;
+  rateLimited?: boolean;
+  cooldown?: boolean;
+  retryAt?: number;
   email?: string;
   error?: string;
 }
@@ -60,13 +64,36 @@ async function requestPasswordResetInner(formData: FormData): Promise<ForgotStat
     };
   const { email } = parsed.data;
   try {
+    const fingerprint = emailFingerprint(email);
+    const emailKey = `recovery:email:${fingerprint}`;
     const ipOk = await hit(`recovery:ip:${await clientIp()}`, maxPerIp(), HOUR);
-    const emailOk = await hit(`recovery:email:${emailFingerprint(email)}`, 3, HOUR);
-    if (!ipOk) return { error: RECOVERY_MESSAGES.rateLimited, email };
-    // Over the per-email limit: answer as if sent (don't confirm the account exists), send nothing.
-    if (!emailOk) {
+    const { data: emailCount, error } = await createSupabaseAdminClient().rpc('rate_limit_count', {
+      p_key: emailKey,
+      p_window_seconds: HOUR,
+    });
+    if (error) throw new Error('rate limiter unavailable');
+
+    // Counters apply to every submitted address, independently of account existence.
+    if (!ipOk || (emailCount ?? 0) >= 3) {
       await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'rate_limited' });
-      return { sent: true, email };
+      return { rateLimited: true, email, retryAt: nextRecoveryWindow(Date.now()) };
+    }
+
+    // Atomic minute bucket prevents ordinary reloads/repeated clicks from consuming the hourly email quota.
+    // Supabase Auth independently enforces the rolling minimum interval on actual email delivery.
+    const cooldownOk = await hit(`recovery:resend:${fingerprint}`, 1, RESEND_COOLDOWN_SECONDS);
+    if (!cooldownOk) {
+      await recordAuthEvent('auth.password.recovery_requested', 'denied', {
+        email,
+        reason: 'resend_cooldown',
+      });
+      return { cooldown: true, email, retryAt: Date.now() + RESEND_COOLDOWN_SECONDS * 1000 };
+    }
+
+    // Reserve an hourly slot atomically, even if parallel requests passed the count above.
+    if (!(await hit(emailKey, 3, HOUR))) {
+      await recordAuthEvent('auth.password.recovery_requested', 'denied', { email, reason: 'rate_limited' });
+      return { rateLimited: true, email, retryAt: nextRecoveryWindow(Date.now()) };
     }
   } catch {
     return { error: RECOVERY_MESSAGES.unavailable, email };
@@ -83,14 +110,14 @@ async function requestPasswordResetInner(formData: FormData): Promise<ForgotStat
       reason: error?.code,
     });
   });
-  return { sent: true, email };
+  return { sent: true, email, retryAt: Date.now() + RESEND_COOLDOWN_SECONDS * 1000 };
 }
 
 export interface CodeState {
   error?: string;
 }
 
-/** 6-digit code fallback for when a link can't be used (e.g. pre-opened by an email scanner). */
+/** Email code fallback for when a link can't be used (e.g. pre-opened by an email scanner). */
 export async function verifyRecoveryCode(_prev: CodeState, formData: FormData): Promise<CodeState> {
   const startedAt = Date.now();
   const result = await verifyRecoveryCodeInner(formData);
@@ -139,7 +166,7 @@ export async function confirmEmailLink(formData: FormData): Promise<void> {
       'failure',
       { reason: error?.code },
     );
-    redirect('/auth/error');
+    redirect(parsed.data.type === 'recovery' ? '/auth/error?recovery=1' : '/auth/error');
   }
   if (parsed.data.type === 'recovery') {
     await recordAuthEvent('auth.password.recovery_verified', 'success', { userId: data.user.id });
@@ -152,6 +179,19 @@ export async function confirmEmailLink(formData: FormData): Promise<void> {
 export interface ResetState {
   error?: string;
   problems?: string[];
+  savedWithSessionWarning?: boolean;
+}
+
+async function revokeOtherRecoverySessions(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) return 'session_unavailable';
+    // The user token authorizes the logout. The direct SDK method retains provider errors.
+    const revocation = await supabase.auth.admin.signOut(data.session.access_token, 'others');
+    return revocation.error ? (revocation.error.code ?? 'revocation_failed') : null;
+  } catch {
+    return 'revocation_failed';
+  }
 }
 
 export async function resetPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
@@ -163,8 +203,16 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
     redirect('/forgot-password?expired=1');
   // People with an authenticator must pass the second step first (Supabase requires aal2 to change a
   // password once a factor exists; review m2).
-  const { data: assurance } = await supabase.rpc('my_assurance', {});
-  if (assurance?.[0]?.has_verified_factor && assurance[0].aal !== 'aal2')
+  const { data: assurance, error: assuranceError } = await supabase.rpc('my_assurance', {});
+  const currentAssurance = assurance?.[0];
+  if (assuranceError || !currentAssurance) {
+    await recordAuthEvent('auth.password.reset', 'failure', {
+      userId: claims.sub,
+      reason: 'assurance_unavailable',
+    });
+    return { error: RECOVERY_MESSAGES.unavailable };
+  }
+  if (currentAssurance.has_verified_factor && currentAssurance.aal !== 'aal2')
     redirect('/login/mfa?next=%2Freset-password');
 
   const parsed = newPasswordSchema.safeParse({
@@ -185,8 +233,15 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
       return { error: 'That password is too weak or has appeared in a data breach. Choose another.' };
     return { error: RECOVERY_MESSAGES.unavailable };
   }
-  // End every other session for this account (stolen sessions stop working).
-  await supabase.auth.signOut({ scope: 'others' });
+  // Record the password change even if Supabase cannot revoke the other sessions.
   await recordAuthEvent('auth.password.reset', 'success', { userId: claims.sub });
+  const revocationFailure = await revokeOtherRecoverySessions(supabase);
+  if (revocationFailure) {
+    await recordAuthEvent('auth.password.session_revocation', 'failure', {
+      userId: claims.sub,
+      reason: revocationFailure,
+    });
+    return { savedWithSessionWarning: true };
+  }
   redirect('/app');
 }

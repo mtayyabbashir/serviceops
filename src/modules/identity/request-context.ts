@@ -29,3 +29,9 @@ export async function padTo(startedAt: number, minimumMs: number) {
   const remaining = target - (Date.now() - startedAt);
   if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
 }
+
+/** Capture a single server request timestamp for time-sensitive view models. */
+export async function requestTimestamp(): Promise<number> {
+  await headers();
+  return Date.now();
+}

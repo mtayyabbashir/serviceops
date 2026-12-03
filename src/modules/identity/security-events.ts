@@ -79,6 +79,6 @@ export async function recordAuthEvent(
     });
     if (error) console.error('audit event not recorded', action, error.code);
   } catch (e) {
-    console.error('audit event not recorded', action, e instanceof Error ? e.message : 'unknown');
+    console.error('audit event not recorded', action, e instanceof Error ? e.name : 'unknown');
   }
 }

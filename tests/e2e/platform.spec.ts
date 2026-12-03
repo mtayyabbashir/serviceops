@@ -47,10 +47,17 @@ test.describe('FEAT-008a platform console', () => {
     await expect(directory.getByRole('row')).toHaveCount(2); // header + Momentum
     await expect(directory).toContainText('Momentum Physio');
 
-    // Placeholder sections keep the prototype navigation.
+    // The integrated support module replaces the former placeholder.
     await page.goto('/platform/support');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Support desk');
-    await expect(page.getByText('Coming soon')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ticket queue' })).toBeVisible();
+  });
+
+  test.afterEach(async ({}, info) => {
+    if (info.title.startsWith('AC-008-05/06')) {
+      // Isolate the local shared fixture even when a suspension assertion fails.
+      await queryLocal("update public.tenants set status = 'trial' where slug = 'momentum-physio'");
+    }
   });
 
   test('AC-008-05/06: suspend with a reason blocks members, reactivating restores access', async ({
@@ -81,7 +88,10 @@ test.describe('FEAT-008a platform console', () => {
     const ctx = await browser.newContext();
     const member = await ctx.newPage();
     await signIn(member, 'owner@momentum.test');
-    await expect(member).toHaveURL(/\/account\/unavailable$/);
+    await expect(member).toHaveURL(/\/billing$/);
+    await expect(member.getByRole('heading', { name: 'Business account access' })).toBeVisible();
+    await member.goto('/app/momentum-physio');
+    await expect(member).toHaveURL(/\/billing\/momentum-physio$/);
 
     await row.getByRole('button', { name: 'Manage Momentum Physio & Rehab' }).click();
     await dialog.getByLabel('Account status').selectOption('active');

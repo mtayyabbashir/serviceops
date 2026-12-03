@@ -1,0 +1,3 @@
+# Technical specification
+
+Five RLS-enabled tables: saas_plans, saas_subscriptions, saas_invoices, saas_payments, saas_requests. Admin command checks platform grant, verified factor, AAL2, rate limit and idempotency. Owner RPC checks active organization settings.manage grant and verified MFA independently of tenant status. Immutable plan snapshots on invoice and subscription. Unique open invoice per tenant and unique payment per invoice/reference. Tenant-row serialization and quota triggers; permission helper checks optional feature entitlement. Existing cron extension schedules bounded renewal/expiry every five minutes. UI /platform/plans, /app/[tenant]/subscription, /billing/[slug].

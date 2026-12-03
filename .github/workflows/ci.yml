@@ -52,8 +52,16 @@ jobs:
       # Applies every migration from scratch on a fresh local stack, then runs pgTAP tests.
       - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
       - run: pnpm test:db
+      - name: Verify concurrent transactions and indexed queries
+        run: node scripts/test-release-concurrency.mjs
+        env:
+          SERVICEOPS_DISPOSABLE_DB: '1'
       # Generated types must match the migrations (regenerate with `pnpm db:types` and commit).
       - run: pnpm db:types && git diff --exit-code -- src/lib/supabase/database.types.ts
+      - name: Restore and verify a disposable database backup
+        run: node scripts/test-release-restore.mjs
+        env:
+          SERVICEOPS_DISPOSABLE_DB: '1'
       - run: pnpm exec supabase stop --no-backup
         if: always()
 
@@ -63,6 +71,8 @@ jobs:
     timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      E2E_DB_URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres
+      E2E_MAILPIT_URL: http://127.0.0.1:55324
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,8 +83,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Real local Supabase stack (Auth, Postgres, Mailpit) with migrations + synthetic seed.
-      - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
+      # Isolate the browser services from the default database-job ports.
+      - name: Start a separate browser-test stack
+        run: |
+          sed -i -e 's/^project_id = "serviceops"$/project_id = "serviceops-e2e"/' \
+            -e 's/= 5432\([0-9]\)$/= 5532\1/' supabase/config.toml
+          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
       - run: node scripts/write-local-env.mjs http://127.0.0.1:3100
       - run: pnpm build
       # Playwright runs in the same image as local runs (identical snapshots), on the host network

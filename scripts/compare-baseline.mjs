@@ -17,9 +17,9 @@ if (!existsSync(freshPath)) {
 }
 const appPng = PNG.sync.read(readFileSync(freshPath));
 const regions = {
-  // Sidebar: logo, workspace tile and navigation (identical content in both).
-  sidebar: { x: 0, y: 0, w: 252, h: 900 },
-  // Top bar: breadcrumb is "Overview" in both; search, booking button, bell and user block.
+  // Stable original logo and workspace tile; expanded navigation is verified by integrated snapshots.
+  sidebarHeader: { x: 0, y: 0, w: 252, h: 178 },
+  // Top bar: same shell, excluding dynamic notification count via screenshot-only style.
   topbar: { x: 252, y: 0, w: 1188, h: 73 },
 };
 

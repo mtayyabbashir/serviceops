@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { PERSONA, openWorkspace, signIn } from './helpers';
-import { activeSessionCount } from './db';
+import { emailFingerprint } from '../../src/modules/identity/hash';
+import { activeSessionCount, queryLocal } from './db';
 import { clearMailbox, confirmPath, countEmails, sixDigitCode, waitForEmail } from './mailpit';
 
 // Dedicated seed accounts per test and project: Supabase sends at most one recovery email per
@@ -13,12 +14,49 @@ test.describe('FEAT-003b password recovery', () => {
     for (const email of ['nobody-at-all@elmwood.test', PERSONA.auraOwner]) {
       await page.goto('/forgot-password');
       await page.getByLabel('Email address').fill(email);
-      await page.getByRole('button', { name: 'Send reset link' }).click();
+      await page.getByRole('button', { name: 'Send reset email' }).click();
       await expect(page.locator('.info-box[role=status]')).toContainText(
         'If an account exists for that email',
       );
     }
     expect(await countEmails('nobody-at-all@elmwood.test')).toBe(0);
+  });
+
+  test('hourly lockout hides the code form and shows a countdown', async ({ page }, info) => {
+    const email = `recovery-limit-${info.project.name}@elmwood.test`;
+    // Seed only the synthetic address's local hourly counter. The application still enforces its real limit.
+    await queryLocal('select public.check_rate_limit($1, 3, 3600) from generate_series(1, 3)', [
+      `recovery:email:${emailFingerprint(email)}`,
+    ]);
+    await page.goto('/forgot-password');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByRole('button', { name: 'Send reset email' }).click();
+    await expect(page.getByRole('heading', { name: 'Reset request limit reached' })).toBeVisible();
+    await expect(page.locator('.alert-strip[role=status]')).toContainText('No new email was requested');
+    await expect(page.getByRole('timer')).toBeVisible();
+    await expect(page.getByLabel('Email verification code')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Verify code' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Resend email' })).toHaveCount(0);
+    expect(await countEmails(email)).toBe(0);
+  });
+
+  test('resend unlocks after one minute; code requires six digits', async ({ page }, info) => {
+    const email = `recovery-resend-${info.project.name}@elmwood.test`;
+    await page.clock.install();
+    await page.goto('/forgot-password');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByRole('button', { name: 'Send reset email' }).click();
+    const code = page.getByLabel('Email verification code');
+    await expect(code).toHaveAttribute('maxlength', '6');
+    await expect(code).toHaveAttribute('required', '');
+    const resend = page.getByRole('button', { name: 'Resend email' });
+    await expect(resend).toBeDisabled();
+    await expect(page.getByRole('timer')).toBeVisible();
+    await page.clock.fastForward(61_000);
+    await expect(resend).toBeEnabled();
+    await expect(page.getByRole('timer')).toHaveCount(0);
+    expect(await countEmails(email)).toBe(0);
   });
 
   test('link flow: GET is side-effect free, Continue verifies, policy enforced, link single-use, notice sent', async ({
@@ -35,7 +73,7 @@ test.describe('FEAT-003b password recovery', () => {
 
     await page.goto('/forgot-password');
     await page.getByLabel('Email address').fill(email);
-    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await page.getByRole('button', { name: 'Send reset email' }).click();
     const mail = await waitForEmail(email, /Reset your ServiceOps password/);
     const path = confirmPath(mail.HTML);
 
@@ -69,7 +107,8 @@ test.describe('FEAT-003b password recovery', () => {
     // The used link no longer works.
     await otherPage.goto(path);
     await otherPage.getByRole('button', { name: 'Continue' }).click();
-    await expect(otherPage).toHaveURL(/\/auth\/error$/);
+    await expect(otherPage).toHaveURL(/\/auth\/error\?recovery=1$/);
+    await expect(otherPage.getByRole('link', { name: 'Request a new reset email' })).toBeVisible();
 
     // The new password signs in.
     const fresh = await browser.newContext();
@@ -88,14 +127,15 @@ test.describe('FEAT-003b password recovery', () => {
     await clearMailbox(email);
     await page.goto('/forgot-password');
     await page.getByLabel('Email address').fill(email);
-    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await page.getByRole('button', { name: 'Send reset email' }).click();
     await expect(page.locator('.info-box[role=status]')).toBeVisible();
     const mail = await waitForEmail(email, /Reset your ServiceOps password/);
-    await page.getByLabel('6-digit code (optional)').fill('000000');
-    await page.getByRole('button', { name: 'Use code' }).click();
+    await expect(page.getByLabel('Email verification code')).toHaveAttribute('required', '');
+    await page.getByLabel('Email verification code').fill('000000');
+    await page.getByRole('button', { name: 'Verify code' }).click();
     await expect(page.locator('#code-error')).toContainText('incorrect or has expired');
-    await page.getByLabel('6-digit code (optional)').fill(sixDigitCode(mail.Text));
-    await page.getByRole('button', { name: 'Use code' }).click();
+    await page.getByLabel('Email verification code').fill(sixDigitCode(mail.Text));
+    await page.getByRole('button', { name: 'Verify code' }).click();
     await expect(page).toHaveURL(/\/reset-password$/);
 
     const first = `Code flow password one ${Date.now()}`;

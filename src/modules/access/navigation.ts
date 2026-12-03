@@ -21,13 +21,22 @@ export interface NavGroup {
 
 /**
  * Workspace navigation, ported from the prototype's Business Admin menu (NAV.business_admin) with the
- * same groups, order, labels and icons. Visibility is derived from permissions, not role names.
+ * same groups, order, labels and icons, plus documented enterprise modules. Visibility is derived
+ * from permissions, not role names.
  */
 export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
   {
     label: 'WORKSPACE',
     items: [
       { id: '', label: 'Overview', title: 'Overview', icon: 'dashboard', anyOf: [], wave: 2 },
+      {
+        id: 'notifications',
+        label: 'Notification Centre',
+        title: 'Notification Centre',
+        icon: 'bell',
+        anyOf: [],
+        wave: 3,
+      },
       {
         id: 'calendar',
         label: 'Calendar',
@@ -43,6 +52,14 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         icon: 'clipboard',
         anyOf: ['appointment.view', 'appointment.view_own'],
         wave: 2,
+      },
+      {
+        id: 'appointment-checklist',
+        label: 'Appointment checklists',
+        title: 'Appointment checklists',
+        icon: 'clipboard',
+        anyOf: ['appointment.status.update', 'appointment.view'],
+        wave: 4,
       },
       {
         id: 'frontdesk',
@@ -168,6 +185,22 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         wave: 3,
       },
       {
+        id: 'campaigns',
+        label: 'Email campaigns',
+        title: 'Email campaigns',
+        icon: 'message',
+        anyOf: ['messaging.manage'],
+        wave: 3,
+      },
+      {
+        id: 'portal',
+        label: 'Customer portal',
+        title: 'Customer portal',
+        icon: 'users',
+        anyOf: ['customer.update'],
+        wave: 4,
+      },
+      {
         id: 'workflows',
         label: 'Workflow automation',
         title: 'Workflow automation',
@@ -195,6 +228,14 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         icon: 'settings',
         anyOf: ['settings.manage'],
         wave: 2,
+      },
+      {
+        id: 'data-management',
+        label: 'Data management',
+        title: 'Data management',
+        icon: 'layers',
+        anyOf: ['settings.manage'],
+        wave: 4,
       },
       {
         id: 'verticals',
@@ -228,6 +269,7 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
         anyOf: ['settings.manage'],
         wave: 4,
       },
+      { id: 'support', label: 'Help & support', title: 'Help & support', icon: 'help', anyOf: [], wave: 4 },
       {
         id: 'audit',
         label: 'Activity & audit',

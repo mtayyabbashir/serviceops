@@ -1,0 +1,3 @@
+# Functional specification
+
+Trial (1–90 days) → active after full verified settlement → past due at term end → seven-day grace → expired/suspended. Cancellation at term end voids open invoices and ends access. A new paid period begins at settlement; no mid-term proration. Manual suspension is distinct from billing suspension. Tier edits affect future invoices, not existing snapshots. Existing active businesses are not enrolled automatically; enrollment only accepts unmanaged trial businesses. Owner requests take effect after an invoice is issued and paid. PKR amounts stored as integer paisa; annual price normalized over twelve months for MRR.
