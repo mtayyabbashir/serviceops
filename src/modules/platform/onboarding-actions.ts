@@ -9,8 +9,7 @@ import { requirePlatformAdmin } from './context';
 import { onboardingInput } from './onboarding-schema';
 
 export type OnboardingResult =
-  | { ok: true; tenantId: string; slug: string; invitationUrl: string }
-  | { ok: false; error: string };
+  { ok: true; tenantId: string; slug: string; invitationUrl: string } | { ok: false; error: string };
 
 const MESSAGES: Record<string, string> = {
   forbidden: 'A verified Platform Administrator account is required.',

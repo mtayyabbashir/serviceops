@@ -13,15 +13,15 @@
 
 ## Acceptance criteria
 
-| ID        | Given / When / Then                                                                                                              |
+| ID | Given / When / Then |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------- | ------- | -------- | ---------- |
 | AC-004-01 | Given the owner, when they create "Senior Receptionist" with three permissions, then it appears in the directory and the matrix. |
-| AC-004-02 | Given an editor without `payment.refund`, when they try to save a role containing it (UI or direct RPC), then it is refused.     |
-| AC-004-03 | Given a role named like a built-in role ("Receptionist"), when saved, then it is refused.                                        |
-| AC-004-04 | Given a mobile-first role, when a high-privilege permission is added, then it is refused.                                        |
-| AC-004-05 | Given an assigned role, when archived, then it is refused; given an unassigned role, archive and restore work.                   |
-| AC-004-06 | Given a stale version, when saved, then it is refused.                                                                           |
-| AC-004-07 | Given a member of another business, when they call the RPCs for this business's role, then they are refused.                     |
-| AC-004-08 | Given admin MFA required and an aal1 session, when the owner saves a role, then it is refused.                                   |
-| AC-004-09 | Given a receptionist, when they open Roles & permissions, then they see the no-access page.                                      |
+| AC-004-02 | Given an editor without `payment.refund`, when they try to save a role containing it (UI or direct RPC), then it is refused. |
+| AC-004-03 | Given a role named like a built-in role ("Receptionist"), when saved, then it is refused. |
+| AC-004-04 | Given a mobile-first role, when a high-privilege permission is added, then it is refused. |
+| AC-004-05 | Given an assigned role, when archived, then it is refused; given an unassigned role, archive and restore work. |
+| AC-004-06 | Given a stale version, when saved, then it is refused. |
+| AC-004-07 | Given a member of another business, when they call the RPCs for this business's role, then they are refused. |
+| AC-004-08 | Given admin MFA required and an aal1 session, when the owner saves a role, then it is refused. |
+| AC-004-09 | Given a receptionist, when they open Roles & permissions, then they see the no-access page. |
 | AC-004-10 | Each change creates an audit event `role.created                                                                                 | updated | archived | restored`. |

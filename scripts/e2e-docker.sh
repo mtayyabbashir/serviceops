@@ -9,7 +9,7 @@
 # node_modules for the container lives in a named Docker volume, so host (e.g. macOS) binaries are never
 # mixed with Linux ones. Output files are handed back to the calling user.
 set -euo pipefail
-IMAGE="mcr.microsoft.com/playwright:v1.63.0-noble"
+IMAGE="mcr.microsoft.com/playwright:v1.65.1-noble"
 HOST_UID="$(id -u 2>/dev/null || echo 0)"
 HOST_GID="$(id -g 2>/dev/null || echo 0)"
 

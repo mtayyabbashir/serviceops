@@ -27,11 +27,7 @@ export interface SettingsFormProps {
 }
 
 type NumberKey =
-  | 'cancel_hours'
-  | 'lead_hours'
-  | 'deposit_percent'
-  | 'default_daily_capacity'
-  | 'max_extra_patients';
+  'cancel_hours' | 'lead_hours' | 'deposit_percent' | 'default_daily_capacity' | 'max_extra_patients';
 type BooleanKey = 'allow_online' | 'send_reminders' | 'require_deposit' | 'notifications';
 
 // Prototype setting rows, with the "simulated/future" captions replaced by what the setting really does.

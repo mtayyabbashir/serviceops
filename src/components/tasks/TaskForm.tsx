@@ -4,15 +4,7 @@ import { useRef, useState, useTransition, type ReactNode } from 'react';
 import { taskCommand } from '@/modules/tasks/actions';
 
 type Operation =
-  | 'create'
-  | 'edit'
-  | 'start'
-  | 'submit'
-  | 'approve'
-  | 'reject'
-  | 'cancel'
-  | 'reopen'
-  | 'comment';
+  'create' | 'edit' | 'start' | 'submit' | 'approve' | 'reject' | 'cancel' | 'reopen' | 'comment';
 
 export function TaskForm({
   tenant,
