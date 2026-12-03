@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { queryLocal } from './db';
 import { PASSWORD, PERSONA, signIn } from './helpers';
 import { clearMailbox, waitForEmail } from './mailpit';
@@ -50,14 +50,19 @@ async function invite(
 async function submitInvitation(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Invite team member' });
   const submit = dialog.getByRole('button', { name: 'Send invitation' });
+  if (test.info().project.use.hasTouch) {
+    // Dismiss the on-screen keyboard before interacting with the footer.
+    await dialog.getByRole('heading', { name: 'Invite team member' }).tap({ timeout: 5000 });
+  }
+  await activateDialogButton(page, submit);
+}
+
+async function activateDialogButton(page: Page, submit: Locator) {
   await expect(submit).toBeInViewport({ ratio: 1 });
   if (!test.info().project.use.hasTouch) {
     await submit.click();
     return;
   }
-
-  // Tapping outside a field dismisses the on-screen keyboard before submitting on touch devices.
-  await dialog.getByRole('heading', { name: 'Invite team member' }).tap({ timeout: 5000 });
   await expect(submit).toBeEnabled();
   const layout = await submit.evaluate((button) => {
     const rect = button.getBoundingClientRect();
@@ -243,10 +248,12 @@ test.describe('FEAT-006 invitations', () => {
     ]);
 
     await page.getByRole('button', { name: `Revoke invitation to ${revoked}` }).click();
-    await page
-      .getByRole('dialog', { name: 'Revoke invitation?' })
-      .getByRole('button', { name: 'Revoke invitation' })
-      .click();
+    await activateDialogButton(
+      page,
+      page
+        .getByRole('dialog', { name: 'Revoke invitation?' })
+        .getByRole('button', { name: 'Revoke invitation' }),
+    );
     await expect(page.getByRole('status')).toContainText(`Invitation for ${revoked} revoked`);
     await queryLocal(
       "update public.invitations set expires_at = now() - interval '1 minute' where email = $1",
