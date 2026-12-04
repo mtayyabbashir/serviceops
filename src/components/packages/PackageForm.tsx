@@ -4,16 +4,7 @@ import { packageCommand } from '@/modules/packages/actions';
 import { rupeesToPaisa } from '@/modules/payments/schema';
 
 type Op =
-  | 'create'
-  | 'edit'
-  | 'archive'
-  | 'sell'
-  | 'renew'
-  | 'reserve'
-  | 'suspend'
-  | 'resume'
-  | 'cancel'
-  | 'refund';
+  'create' | 'edit' | 'archive' | 'sell' | 'renew' | 'reserve' | 'suspend' | 'resume' | 'cancel' | 'refund';
 export function PackageForm({
   tenant,
   op,

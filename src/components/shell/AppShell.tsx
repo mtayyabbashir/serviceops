@@ -208,11 +208,11 @@ export function AppShell({
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-controls="user-menu"
-              aria-label={`Account menu for ${user.name}`}
+              aria-label={`${initials(user.name)} ${user.name} ${user.roleLabel}, account menu`}
             >
               <span className="mini-avatar" aria-hidden="true">
                 {initials(user.name)}
-              </span>
+              </span>{' '}
               <span className="nameblock">
                 <strong>{user.name}</strong>
                 <br />

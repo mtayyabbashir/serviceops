@@ -106,7 +106,7 @@ test.describe('FEAT-004 roles & permissions', () => {
     const view = page.getByRole('dialog', { name: 'Receptionist' });
     await expect(view).toContainText('Built-in role (read-only)');
     await view.getByRole('button', { name: 'Close' }).last().click();
-    await page.getByRole('button', { name: 'Use Receptionist as template' }).click();
+    await page.getByRole('button', { name: 'Use as template: Receptionist' }).click();
     const dialog = page.getByRole('dialog', { name: 'Create custom role' });
     await expect(dialog.getByLabel('Role name')).toHaveValue('Receptionist (custom)');
     await expect(dialog.getByRole('checkbox', { name: /appointment\.create/ })).toBeChecked();

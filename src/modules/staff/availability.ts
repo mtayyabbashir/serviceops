@@ -32,8 +32,7 @@ export interface WeeklyShift extends ShiftTimes {
 }
 
 export type RosterException =
-  | ({ onDate: LocalDate; kind: 'shift' } & ShiftTimes)
-  | { onDate: LocalDate; kind: 'day_off' };
+  ({ onDate: LocalDate; kind: 'shift' } & ShiftTimes) | { onDate: LocalDate; kind: 'day_off' };
 
 export interface LeaveBlock {
   startsOn: LocalDate;
