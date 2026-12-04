@@ -162,3 +162,7 @@ Sensitive writes (`memberships`, `membership_roles`, `invitations`, `roles`, `au
 | Deactivated memberships     | Kept for audit; profile PII erasable on verified request |
 
 Email privacy (FEAT-007 D7-18): `email_messages.recipient_email` is kept with the message for 180 days; template variables (which can hold links) are deleted once a message is sent or finally fails. `email_suppressions` keeps the plain address while the suppression is active, because it records a complaint (an objection to further mail) or an address that bounced; lifted suppressions are purged after 180 days. On a verified erasure request an operator runs `public.email_erase_address(email, keep_suppression)` (service role, audited): it deletes that address's messages and their events, and keeps the suppression unless told otherwise.
+
+### Customer records
+
+FEAT-013 normalizes Pakistan phone numbers to E.164 for matching. Shared phone numbers are supported. The tenant-level duplicate constraint applies to the phone and normalized name together. Archive and restore retain the customer record. Verified erasure anonymizes the live record through the audited RPC. Older copies can persist in WAL and backups until the configured retention window expires.

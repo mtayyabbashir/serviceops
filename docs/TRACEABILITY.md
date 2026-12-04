@@ -35,3 +35,7 @@ Links requirements → screens → services → entities → permissions → tes
 | FR-012-01..08 | Staff profiles, weekly hours, date rosters, leave request/approval, availability windows (FEAT-012 FSD)                                                                 | SCR roster, staff editor (hours)          | staff module; `roster` page; `private.staff_working_windows`                                               | staff_profiles, staff_branches, staff_working_hours, roster_exceptions, leave_requests, audit_events | staff.view/manage, roster.manage, leave.request/approve (branch scope D12-3) | pgTAP 090 (109), unit staff-availability (29) + staff-schema (7), E2E roster (8) | V (local) |
 
 Release verification for the integrated application and remaining acceptance gaps is recorded in the [release handover](RELEASE_HANDOVER.md).
+
+### FEAT-013 customer management
+
+FR-013-01 through FR-013-09 cover the directory, profiles, create and edit, duplicate rules, archive and restore, verified erasure, audited exports, and minimal lookup and creation for booking roles. Verification lives in [the customer browser suite](../tests/e2e/customers.spec.ts), the customer database tests, and the [feature documents](features/FEAT-013/STATUS.md).
