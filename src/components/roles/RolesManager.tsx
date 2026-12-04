@@ -262,7 +262,7 @@ export function RolesManager({
                       variant="soft"
                       size="sm"
                       onClick={() => openEditor(r, true)}
-                      aria-label={`Use ${r.name} as template`}
+                      aria-label={`Use as template: ${r.name}`}
                     >
                       Use as template
                     </Button>

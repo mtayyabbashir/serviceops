@@ -74,7 +74,7 @@ test.describe('FEAT-003 authentication', () => {
     await page.getByRole('link', { name: /Aura Skin & Wellness/ }).click();
     await expect(page.locator('.workspace-name')).toHaveText('Aura Skin & Wellness');
     await expect(page.locator('.nameblock .small')).toHaveText('Cashier');
-    await page.getByRole('button', { name: 'Account menu for Zainab Raza' }).click();
+    await page.getByRole('button', { name: /Zainab Raza.*account menu/ }).click();
     await expect(page.getByRole('menuitem', { name: 'Switch business' })).toBeVisible();
   });
 
