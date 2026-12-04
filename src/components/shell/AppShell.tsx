@@ -212,7 +212,7 @@ export function AppShell({
             >
               <span className="mini-avatar" aria-hidden="true">
                 {initials(user.name)}
-              </span>
+              </span>{' '}
               <span className="nameblock">
                 <strong>{user.name}</strong>
                 <br />
