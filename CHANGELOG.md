@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-07 · **FEAT-005 User management (pilot scope)**: the Team page shows each member's email and last sign-in; Business Admins and Branch Managers change a member's roles (only roles they could grant themselves, at branches they manage; two-step verification required; audited); Business Admins can now be managed by other Business Admins, and the business always keeps one active Business Admin. Fixed wide tables making mobile pages zoom out.
 - 2026-12-07 · Phase 0 stabilization: CodeQL scoped to shipped code (all 8 findings were in the read-only `prototype/`), so the security workflow can pass; `prototype/` excluded from Vercel uploads; Dependabot no longer groups major dev-tool upgrades with routine bumps and holds `@types/node` to the Node 22 runtime; `PLAN.md` status brought up to date.
 - 2026-12-02 · Release hardening: bounded webhook request streams, honest worker failure responses, sanitized auth error logging, focused database indexes and equivalent RLS initplans; add local concurrency and query-plan verification. See [release hardening](docs/RELEASE_HARDENING.md).
 
