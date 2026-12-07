@@ -24,6 +24,11 @@ describe('parseEnabledModules', () => {
     expect(parseEnabledModules('notifications, portal', true)).toEqual(new Set(['notifications', 'portal']));
   });
 
+  it('tolerates empty entries and "pilot" inside a list', () => {
+    expect(parseEnabledModules('pilot,notifications,', true)).toEqual(new Set(['notifications']));
+    expect(parseEnabledModules(' , ', false)).toBe('all');
+  });
+
   it('refuses unknown module names instead of silently enabling or disabling', () => {
     expect(() => parseEnabledModules('notifications,crmm', true)).toThrow(/unknown module\(s\) crmm/);
   });
@@ -42,7 +47,6 @@ describe('isPathDisabled (pilot scope)', () => {
     '/api/v1/customers',
     '/api/jobs/whatsapp',
     '/api/webhooks/whatsapp',
-    '/api/campaigns/unsubscribe',
     '/billing/acme',
     '/helpdesk/acme',
     '/support-desk',
@@ -67,11 +71,18 @@ describe('isPathDisabled (pilot scope)', () => {
     '/platform/tenants',
     '/api/jobs/email-outbox',
     '/api/webhooks/resend',
+    '/api/campaigns/unsubscribe',
     '/login',
     '/portals',
     '/billingx',
   ])('keeps %s', (path) => {
     expect(isPathDisabled(path, pilot)).toBe(false);
+  });
+
+  it('decodes the path before matching and refuses malformed encoding', () => {
+    expect(isPathDisabled('/api/%761/customers', pilot)).toBe(true);
+    expect(isPathDisabled('/app/acme/%6Ceads', pilot)).toBe(true);
+    expect(isPathDisabled('/app/acme/%E0%A4%A', pilot)).toBe(true);
   });
 
   it('a module enabled on top of the pilot core is reachable again', () => {

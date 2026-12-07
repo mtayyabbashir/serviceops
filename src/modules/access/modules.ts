@@ -9,8 +9,10 @@
  * Unset: `pilot` on Vercel deployments (VERCEL_ENV is set), `all` locally and in CI.
  *
  * Switching a module off hides it from navigation and returns 404 for its pages, server-action
- * posts and API routes (proxy), and refuses `requireWorkspace` for its paths (server actions that
- * are invoked from another page). Authorization (RLS and permission checks) is unchanged: this
+ * posts and API routes (proxy). Workspace server actions are also refused through
+ * `requireWorkspace`; actions outside a workspace (portal, support, billing) check
+ * `isModuleEnabled` themselves. An invalid value fails the build (next.config.ts) and, at runtime,
+ * falls back to the pilot core. Authorization (RLS and permission checks) is unchanged: this
  * limits product scope, it is not a security boundary.
  */
 export const OPTIONAL_MODULES = {
@@ -21,7 +23,8 @@ export const OPTIONAL_MODULES = {
   inventory: { workspace: ['inventory'], paths: [] },
   messaging: {
     workspace: ['marketing', 'campaigns'],
-    paths: ['/api/campaigns', '/api/jobs/whatsapp', '/api/webhooks/whatsapp'],
+    // /api/campaigns/unsubscribe stays reachable: links in already-sent emails must keep working.
+    paths: ['/api/jobs/whatsapp', '/api/webhooks/whatsapp'],
   },
   portal: { workspace: ['portal'], paths: ['/portal'] },
   workflows: { workspace: ['workflows'], paths: [] },
@@ -37,18 +40,33 @@ export type EnabledModules = 'all' | ReadonlySet<OptionalModule>;
 const MODULE_KEYS = Object.keys(OPTIONAL_MODULES) as OptionalModule[];
 
 export function parseEnabledModules(value: string | undefined, onVercel: boolean): EnabledModules {
-  const raw = (value ?? '').trim().toLowerCase();
-  if (raw === 'all' || (raw === '' && !onVercel)) return 'all';
-  if (raw === 'pilot' || raw === '') return new Set();
-  const keys = raw.split(',').map((k) => k.trim());
-  const unknown = keys.filter((k) => !(MODULE_KEYS as string[]).includes(k));
+  const keys = (value ?? '')
+    .toLowerCase()
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+  if (keys.includes('all') || (keys.length === 0 && !onVercel)) return 'all';
+  const optional = keys.filter((k) => k !== 'pilot');
+  const unknown = optional.filter((k) => !(MODULE_KEYS as string[]).includes(k));
   if (unknown.length) throw new Error(`SERVICEOPS_MODULES: unknown module(s) ${unknown.join(', ')}`);
-  return new Set(keys as OptionalModule[]);
+  return new Set(optional as OptionalModule[]);
+}
+
+/** Build-time check (next.config.ts): an invalid value fails the build instead of shipping. */
+export function assertValidModulesSetting(value: string | undefined): void {
+  parseEnabledModules(value, true);
 }
 
 let cached: EnabledModules | undefined;
 export function enabledModules(): EnabledModules {
-  cached ??= parseEnabledModules(process.env.SERVICEOPS_MODULES, Boolean(process.env.VERCEL_ENV));
+  if (cached) return cached;
+  try {
+    cached = parseEnabledModules(process.env.SERVICEOPS_MODULES, Boolean(process.env.VERCEL_ENV));
+  } catch (error) {
+    // Never take the site down over this setting: fall back to the pilot core (the narrowest scope).
+    console.error(error instanceof Error ? error.message : error, '(falling back to the pilot core)');
+    cached = new Set();
+  }
   return cached;
 }
 
@@ -66,8 +84,14 @@ function underPrefix(pathname: string, prefix: string) {
 }
 
 /** True when a request path belongs to a module that is switched off. */
-export function isPathDisabled(pathname: string, enabled: EnabledModules = enabledModules()): boolean {
+export function isPathDisabled(rawPathname: string, enabled: EnabledModules = enabledModules()): boolean {
   if (enabled === 'all') return false;
+  let pathname = rawPathname;
+  try {
+    pathname = decodeURIComponent(rawPathname);
+  } catch {
+    return true; // malformed encoding: refuse rather than guess
+  }
   const segment = /^\/app\/[^/]+\/([^/?#]+)/.exec(pathname)?.[1];
   if (segment) {
     const key = moduleForWorkspaceSegment(segment);

@@ -2,6 +2,7 @@ import 'server-only';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { listServices } from '@/modules/catalog/repository';
 import type { Workspace } from '@/modules/tenancy/context';
+import { isModuleEnabled } from '@/modules/access/modules';
 
 export interface BookingOption {
   id: string;
@@ -42,6 +43,8 @@ export interface BookingData {
   canCreate: boolean;
   canView: boolean;
   canChangeStatus: boolean;
+  /** Preparation checklists (industry module) are on for this deployment (D-15). */
+  checklistsEnabled: boolean;
   canCreateCustomer: boolean;
   canRecordPayment: boolean;
 }
@@ -172,6 +175,7 @@ export async function loadBookingData(workspace: Workspace): Promise<BookingData
     canView,
     canRecordPayment: workspace.permissions.has('payment.record'),
     canChangeStatus: workspace.permissions.has('appointment.status.update'),
+    checklistsEnabled: isModuleEnabled('checklists'),
     canCreateCustomer: workspace.permissions.has('customer.create'),
   };
 }

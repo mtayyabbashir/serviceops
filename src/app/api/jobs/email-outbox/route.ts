@@ -4,6 +4,7 @@ import { createEmailService, createOutboxRepository } from '@/modules/email/serv
 import type { DrainSummary } from '@/modules/email/service';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { expireInvitations } from '@/modules/invitations/server';
+import { isModuleEnabled } from '@/modules/access/modules';
 
 /**
  * Email outbox worker (EMAIL_ARCHITECTURE §2, FR-007-04). Called by Vercel Cron (GET, with
@@ -37,7 +38,8 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 
-  const campaignEnabled = process.env.CAMPAIGN_EMAIL_ENABLED === 'true';
+  // Campaign sending needs both the provider switch and the messaging module (D-15).
+  const campaignEnabled = process.env.CAMPAIGN_EMAIL_ENABLED === 'true' && isModuleEnabled('messaging');
   let campaignsQueued: number | null = null;
   if (campaignEnabled) {
     try {
