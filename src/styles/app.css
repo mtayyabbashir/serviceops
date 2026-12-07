@@ -13,6 +13,12 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Contain absolutely positioned descendants (e.g. .sr-only labels in table cells) inside the scrolling
+   wrapper; otherwise they extend the page width and mobile browsers zoom the whole page out. */
+.table-wrap {
+  position: relative;
+}
 .field-error {
   display: block;
   margin-top: 6px;

@@ -1,4 +1,5 @@
 'use server';
+import { requireModule } from '@/modules/access/require-module';
 
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
@@ -24,6 +25,7 @@ type State = { ok?: boolean; message?: string };
 const base = (slug: string) => '/portal/' + slug;
 
 export async function registerEmail(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const started = Date.now();
   const parsed = emailSchema.safeParse(form.get('email'));
   const neutral = {
@@ -89,6 +91,7 @@ export async function registerEmail(slug: string, _state: State, form: FormData)
 }
 
 export async function verifyRegistration(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const parsed = z
     .object({ email: emailSchema, code: z.string().regex(/^\d{6,10}$/), password: passwordSchema })
     .safeParse({ email: form.get('email'), code: form.get('code'), password: form.get('password') });
@@ -136,6 +139,7 @@ export async function verifyRegistration(slug: string, _state: State, form: Form
 }
 
 export async function portalLogin(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const p = z
     .object({ email: emailSchema, password: z.string().min(1).max(200) })
     .safeParse({ email: form.get('email'), password: form.get('password') });
@@ -157,6 +161,7 @@ export async function portalLogin(slug: string, _state: State, form: FormData): 
 }
 
 export async function portalLogout(slug: string) {
+  requireModule('portal');
   if (!slugSchema.safeParse(slug).success) return;
   const db = await createSupabaseServerClient();
   await db.auth.signOut({ scope: 'local' });
@@ -164,6 +169,7 @@ export async function portalLogout(slug: string) {
 }
 
 export async function completeProfile(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const p = profileSchema.safeParse({ name: form.get('name'), phone: form.get('phone') });
   if (!slugSchema.safeParse(slug).success || !p.success)
     return { message: 'Enter your name and Pakistan phone number in +92 format.' };
@@ -187,6 +193,7 @@ export async function completeProfile(slug: string, _state: State, form: FormDat
 }
 
 export async function runPortalCommand(slug: string, key: string, input: unknown): Promise<State> {
+  requireModule('portal');
   const p = portalPayload.safeParse(input);
   if (!slugSchema.safeParse(slug).success || !z.uuid().safeParse(key).success || !p.success)
     return { message: 'Check the required fields.' };
@@ -206,6 +213,7 @@ export async function runPortalCommand(slug: string, key: string, input: unknown
 }
 
 export async function portalAdmin(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const op = form.get('op');
   const p = adminPayload.safeParse(
     op === 'settings'
@@ -230,6 +238,7 @@ export async function portalAdmin(slug: string, _state: State, form: FormData): 
 }
 
 export async function requestPortalReset(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const started = Date.now();
   const email = emailSchema.safeParse(form.get('email'));
   const neutral = {
@@ -279,6 +288,7 @@ export async function requestPortalReset(slug: string, _state: State, form: Form
 }
 
 export async function confirmPortalReset(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const p = z
     .object({ email: emailSchema, code: z.string().regex(/^\d{6,10}$/), password: passwordSchema })
     .safeParse({ email: form.get('email'), code: form.get('code'), password: form.get('password') });

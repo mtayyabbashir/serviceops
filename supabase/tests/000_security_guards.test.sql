@@ -80,6 +80,7 @@ select is(
         'my_catalog_access', 'save_service', 'remove_service', 'save_resource', 'remove_resource',  -- FEAT-011, reviewed: service.manage / resource.manage with branch scope checked inside
         'update_business_settings', 'save_branch', 'my_branch_scope',  -- FEAT-010, reviewed: settings.manage / branch.manage (business-wide) checked inside; my_branch_scope answers only about auth.uid()
         'create_invitation', 'invitable_roles', 'list_invitations', 'resend_invitation', 'revoke_invitation',  -- FEAT-006, reviewed: user.invite / user.view + delegation checked inside
+        'assignable_roles', 'change_member_roles', 'member_directory',  -- FEAT-005, reviewed: role.assign + FEAT-006 delegation rules, user.view + visible memberships checked inside
         'save_staff_profile', 'save_staff_week', 'save_roster_exception', 'delete_roster_exception',  -- FEAT-012, reviewed: staff.manage / roster.manage with branch scope checked inside
         'create_appointment', 'change_appointment_status',  -- FEAT-014 in security review: booking and state-change RPCs
         -- Explicit feature RPC candidates; independent review remains a release gate.

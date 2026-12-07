@@ -2310,6 +2310,11 @@ isOneToOne: false
 "anonymise_customer":
 { Args: { "p_customer_id": string,"p_expected_version": number }; Returns: Json
                            },
+"assignable_roles":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "branch_id": string,"branch_name": string,"role_id": string,"role_name": string,"scope": string
+            }[]
+                           },
 "audit_actor_names":
 { Args: { "p_tenant_id": string,"p_user_ids"?: (string)[] }; Returns: {
               "display_name": string,"user_id": string
@@ -2401,6 +2406,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"change_member_roles":
+{ Args: { "p_assignments": Json,"p_expected_version": number,"p_membership_id": string,"p_tenant_id": string }; Returns: string
+                           },
 "change_member_status":
 { Args: { "p_expected_version": number,"p_membership_id": string,"p_reason": string,"p_status": string,"p_tenant_id": string }; Returns: string
                            },
@@ -2566,6 +2574,11 @@ isOneToOne: false
 "list_invitations":
 { Args: { "p_tenant_id": string }; Returns: {
               "accepted_at": string,"branch_id": string,"branch_name": string,"can_manage": boolean,"created_at": string,"delivery_status": string,"email": string,"expires_at": string,"first_name": string,"id": string,"invited_by_name": string,"last_name": string,"last_sent_at": string,"revoked_at": string,"role_id": string,"role_name": string,"send_count": number,"status": string
+            }[]
+                           },
+"member_directory":
+{ Args: { "p_tenant_id": string }; Returns: {
+              "activated_at": string,"can_manage_status": boolean,"email": string,"first_name": string,"hidden_roles": number,"last_name": string,"last_sign_in_at": string,"membership_id": string,"roles": Json,"status": string,"user_id": string,"version": number
             }[]
                            },
 "my_assurance":

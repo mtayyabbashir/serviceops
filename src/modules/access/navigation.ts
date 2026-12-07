@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/ui/icon-paths';
 import type { PermissionCode } from './permissions';
+import { enabledModules, isModuleEnabled, moduleForWorkspaceSegment, type EnabledModules } from './modules';
 
 export interface NavItem {
   /** Route segment under /app/[tenant]. Empty string = overview. */
@@ -282,17 +283,23 @@ export const WORKSPACE_NAVIGATION: readonly NavGroup[] = [
   },
 ];
 
-/** Returns only the groups/items the viewer may see; groups left empty are removed. Pure function. */
+/**
+ * Returns only the groups/items the viewer may see; groups left empty are removed. Items of modules
+ * switched off for this deployment (`./modules.ts`) are removed too. Pure given `enabled`.
+ */
 export function filterNavigation(
   groups: readonly NavGroup[],
   permissions: ReadonlySet<PermissionCode>,
+  enabled: EnabledModules = enabledModules(),
 ): NavGroup[] {
   return groups
     .map((group) => ({
       label: group.label,
-      items: group.items.filter(
-        (item) => item.anyOf.length === 0 || item.anyOf.some((p) => permissions.has(p)),
-      ),
+      items: group.items.filter((item) => {
+        const owner = moduleForWorkspaceSegment(item.id);
+        if (owner && !isModuleEnabled(owner, enabled)) return false;
+        return item.anyOf.length === 0 || item.anyOf.some((p) => permissions.has(p));
+      }),
     }))
     .filter((group) => group.items.length > 0);
 }

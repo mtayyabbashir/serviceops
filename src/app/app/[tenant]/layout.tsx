@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
+import { isModuleEnabled } from '@/modules/access/modules';
 import { WORKSPACE_NAVIGATION, filterNavigation } from '@/modules/access/navigation';
 import { getMyWorkspaces, requireWorkspace } from '@/modules/tenancy/context';
 
@@ -32,6 +33,7 @@ export default async function TenantLayout({
       pageTitles={pageTitles}
       canCreateBooking={workspace.permissions.has('appointment.create')}
       canSwitchBusiness={workspaceCount > 1}
+      showNotifications={isModuleEnabled('notifications')}
     >
       {children}
     </AppShell>

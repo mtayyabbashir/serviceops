@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/config';
+import { isPathDisabled } from '@/modules/access/modules';
 
 /**
  * Next.js 16 proxy (Node runtime). For every page request it:
@@ -11,6 +12,11 @@ import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/config';
  * Pages, Server Actions and RLS still check access themselves; this is only the first gate.
  */
 export async function proxy(request: NextRequest) {
+  // Modules switched off for this deployment (pilot scope, src/modules/access/modules.ts): their
+  // pages, server-action posts and API routes do not exist.
+  if (isPathDisabled(request.nextUrl.pathname)) {
+    return new NextResponse('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
+  }
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const csp = contentSecurityPolicy(nonce);
 
