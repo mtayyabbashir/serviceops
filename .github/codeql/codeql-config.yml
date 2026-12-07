@@ -1,0 +1,7 @@
+# CodeQL scope: code that ships or runs in CI.
+# prototype/ is the original static UI reference. It is read-only (AGENTS.md), excluded from
+# tsconfig, ESLint and the Vercel upload, and is never served by the app. Its findings
+# (localStorage demo data, Math.random ids, innerHTML rendering) do not apply to shipped code.
+name: serviceops-codeql
+paths-ignore:
+  - prototype/**

@@ -5,8 +5,16 @@ updates:
     schedule: { interval: weekly }
     open-pull-requests-limit: 10
     groups:
+      # Minor and patch dev-tool bumps are grouped. Majors arrive as separate PRs so a breaking
+      # upgrade (for example TypeScript 7, which typescript-eslint does not yet support) cannot
+      # block the routine bumps it was grouped with.
       dev-tooling:
         dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # @types/node must match the runtime major in .nvmrc (Node 22).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

@@ -10,3 +10,5 @@ coverage
 supabase/.temp
 supabase/.branches
 .pnpm-store
+# Static UI reference; never served by the app.
+prototype
