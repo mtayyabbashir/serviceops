@@ -1,5 +1,5 @@
 const BOOKING_CONFLICT =
-  'This would leave upcoming bookings outside this person’s working time. Reassign or reschedule them first.';
+  'This would leave upcoming bookings outside this person’s working time. Cancel or rebook them with another team member first.';
 
 /** Maps the stable error keys raised by the FEAT-012 database functions to user-facing text. */
 const MESSAGES: Record<string, string> = {
@@ -59,7 +59,7 @@ const WHEN = new Intl.DateTimeFormat('en-GB', {
 /**
  * D-16 (b): `booking_conflict` carries the affected bookings as JSON in the error detail
  * (`{"count": n, "bookings": [{"starts_at": ...}, ...]}`, at most 10 listed). Lists their times so
- * the manager knows what to reassign; falls back to the plain message if the detail is unusable.
+ * the manager knows which bookings to deal with; falls back to the plain message if the detail is unusable.
  */
 export function bookingConflictMessage(details: string | null | undefined): string {
   try {
@@ -71,7 +71,7 @@ export function bookingConflictMessage(details: string | null | undefined): stri
       .map((d) => WHEN.format(d));
     if (!count || !times.length) return BOOKING_CONFLICT;
     const more = count > times.length ? ` and ${count - times.length} more` : '';
-    return `This would leave ${count} upcoming ${count === 1 ? 'booking' : 'bookings'} outside this person’s working time (${times.join('; ')}${more}). Reassign or reschedule ${count === 1 ? 'it' : 'them'} first.`;
+    return `This would leave ${count} upcoming ${count === 1 ? 'booking' : 'bookings'} outside this person’s working time (${times.join('; ')}${more}). Cancel or rebook ${count === 1 ? 'it' : 'them'} with another team member first.`;
   } catch {
     return BOOKING_CONFLICT;
   }

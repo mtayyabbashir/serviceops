@@ -4,7 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
-- 2026-12-08 · Pilot policy D-16 (b): approving leave, changing weekly hours or date rosters, deactivating a staff profile or removing their branch is refused when it would leave upcoming bookings outside the person's working time. The message lists the bookings, so they can be reassigned first.
+- 2026-12-08 · Pilot policy D-16 (b): approving leave, changing weekly hours or date rosters, deactivating a staff profile, removing their branch or suspending a branch is refused when it would leave upcoming bookings outside the person's working time. The message lists the booking times, so they can be cancelled or rebooked first. Bookings racing a roster change are re-checked at commit.
 - 2026-12-07 · Fix (FEAT-011 D11-7): deleting a service or resource used by bookings or packages now archives/retires it instead of failing on a foreign key; package plans no longer keep ids of deleted services.
 - 2026-12-07 · Pilot finance policies (D-16): cancelled and no-show bookings no longer leave unpaid invoices outstanding; cancelled package bookings no longer reopen an invoice; daily cash reconciliation and the finance summary include cash package sales and their refunds.
 - 2026-12-07 · Pilot module scope (D-15): `SERVICEOPS_MODULES` switches optional modules off; off modules disappear from navigation and their pages, server-action posts and API routes return 404. Defaults to the pilot core on Vercel and to all modules locally and in CI. Pilot operating policies recorded as D-16.
