@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { InviteMemberDialog, type InvitableOption } from '@/components/team/InviteMemberDialog';
 import { InvitationsCard, type InvitationRow } from '@/components/team/InvitationsCard';
 import { MembersCard, type MemberRow } from '@/components/team/MembersCard';
+import type { AssignableOption } from '@/components/team/MemberRolesDialog';
 import { Icon } from '@/components/ui/Icon';
 import { Card, EmptyState, PageHead, Stat } from '@/components/ui/primitives';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -12,8 +13,8 @@ export const metadata: Metadata = { title: 'Team & permissions' };
 
 /**
  * Team & users (prototype `staffPage()`, nav id `staff`). FEAT-006 delivers the invitation part: Invite
- * employee, pending invitations with resend/revoke and delivery status, and a read-only member list from
- * existing RLS. FEAT-005 adds member management in the members section of this page.
+ * employee, pending invitations with resend/revoke and delivery status. FEAT-005 adds the member directory
+ * (`member_directory`) with role changes and status changes.
  */
 export default async function TeamPage({ params }: { params: Promise<{ tenant: string }> }) {
   const { tenant } = await params;
@@ -37,14 +38,9 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
 
   const supabase = await createSupabaseServerClient();
   const tenantId = workspace.tenant.id;
-  const [membersRes, invitationsRes, invitableRes] = await Promise.all([
+  const [membersRes, invitationsRes, invitableRes, assignableRes] = await Promise.all([
     canViewUsers
-      ? supabase
-          .from('memberships')
-          .select(
-            'id, user_id, status, version, activated_at, membership_roles(roles(name, key), branches(name))',
-          )
-          .eq('tenant_id', tenantId)
+      ? supabase.rpc('member_directory', { p_tenant_id: tenantId })
       : Promise.resolve({ data: [], error: null }),
     canViewUsers || canInvite
       ? supabase.rpc('list_invitations', { p_tenant_id: tenantId })
@@ -52,42 +48,45 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
     canInvite
       ? supabase.rpc('invitable_roles', { p_tenant_id: tenantId })
       : Promise.resolve({ data: [], error: null }),
+    has('role.assign')
+      ? supabase.rpc('assignable_roles', { p_tenant_id: tenantId })
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  if (membersRes.error || invitationsRes.error || invitableRes.error)
+  if (membersRes.error || invitationsRes.error || invitableRes.error || assignableRes.error)
     throw new Error('Could not load the team');
 
-  const memberships = membersRes.data ?? [];
-  const profilesRes = memberships.length
-    ? await supabase
-        .from('profiles')
-        .select('id, first_name, last_name')
-        .in(
-          'id',
-          memberships.map((m) => m.user_id),
-        )
-    : { data: [], error: null };
-  if (profilesRes.error) throw new Error('Could not load the team');
-  const names = new Map(
-    (profilesRes.data ?? []).map((p) => [p.id, [p.first_name, p.last_name].filter(Boolean).join(' ')]),
-  );
-
-  type RoleLink = { roles: { name: string; key: string | null } | null; branches: { name: string } | null };
-  const members: MemberRow[] = memberships
-    .map((m) => {
-      const links = (m.membership_roles ?? []) as unknown as RoleLink[];
-      return {
-        membershipId: m.id,
-        version: m.version,
-        isSelf: m.user_id === workspace.user.id,
-        name: names.get(m.user_id) || 'Team member',
-        roles: links
-          .filter((l) => l.roles)
-          .map((l) => ({ name: l.roles!.name, branch: l.branches?.name ?? null, key: l.roles!.key })),
-        status: m.status,
-        activatedAt: m.activated_at,
-      };
-    })
+  type DirectoryRole = {
+    role_id: string;
+    name: string;
+    key: string | null;
+    branch_id: string | null;
+    branch: string | null;
+  };
+  const members: MemberRow[] = (membersRes.data ?? [])
+    .map((m) => ({
+      membershipId: m.membership_id,
+      version: m.version,
+      isSelf: m.user_id === workspace.user.id,
+      name: [m.first_name, m.last_name].filter(Boolean).join(' ') || 'Team member',
+      email: m.email,
+      roles: ((m.roles ?? []) as unknown as DirectoryRole[]).map((r) => ({
+        roleId: r.role_id,
+        name: r.name,
+        key: r.key,
+        branchId: r.branch_id,
+        branch: r.branch,
+      })),
+      status: m.status,
+      activatedAt: m.activated_at,
+      lastSignInAt: m.last_sign_in_at,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const roleOptions: AssignableOption[] = (assignableRes.data ?? []).map((o) => ({
+    roleId: o.role_id,
+    roleName: o.role_name,
+    branchId: o.branch_id,
+    branchName: o.branch_name,
+  }));
   const roleKeys = (m: (typeof members)[number]) => m.roles.map((r) => r.key);
 
   const invitations: InvitationRow[] = (invitationsRes.data ?? []).map((i) => ({
@@ -170,6 +169,7 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
           tenant={tenant}
           canManage={has('user.manage')}
           canSuspend={has('user.suspend')}
+          roleOptions={roleOptions}
         />
       ) : (
         <Card title="Team members" subtitle="Managed by your business administrator">
