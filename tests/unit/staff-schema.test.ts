@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WORKSPACE_NAVIGATION, filterNavigation } from '@/modules/access/navigation';
 import type { PermissionCode } from '@/modules/access/permissions';
-import { STAFF_ERROR_KEYS, staffErrorMessage } from '@/modules/staff/errors';
+import { STAFF_ERROR_KEYS, bookingConflictMessage, staffErrorMessage } from '@/modules/staff/errors';
 import {
   leaveRequestSchema,
   rosterExceptionSchema,
@@ -120,5 +120,24 @@ describe('FEAT-012 navigation (D12-2)', () => {
   });
   it('is hidden without any workforce permission', () => {
     expect(ids(['appointment.create'])).not.toContain('roster');
+  });
+});
+
+describe('D-16 (b) booking conflict message', () => {
+  it('lists the bookings in Karachi time and counts the rest', () => {
+    const details = JSON.stringify({
+      count: 3,
+      bookings: [{ starts_at: '2026-12-09T07:00:00+00:00' }, { starts_at: '2026-12-09T13:30:00+00:00' }],
+    });
+    expect(bookingConflictMessage(details)).toBe(
+      'This would leave 3 upcoming bookings outside this person’s working time (Wed 9 Dec, 12:00; Wed 9 Dec, 18:30 and 1 more). Reassign or reschedule them first.',
+    );
+  });
+  it('falls back to the plain message for missing or malformed detail', () => {
+    expect(bookingConflictMessage(null)).toBe(staffErrorMessage('booking_conflict'));
+    expect(bookingConflictMessage('not json')).toBe(staffErrorMessage('booking_conflict'));
+    expect(bookingConflictMessage('{"count":1,"bookings":[{"starts_at":"nope"}]}')).toBe(
+      staffErrorMessage('booking_conflict'),
+    );
   });
 });

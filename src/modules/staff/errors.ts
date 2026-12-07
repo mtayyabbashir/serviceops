@@ -1,3 +1,6 @@
+const BOOKING_CONFLICT =
+  'This would leave upcoming bookings outside this person’s working time. Reassign or reschedule them first.';
+
 /** Maps the stable error keys raised by the FEAT-012 database functions to user-facing text. */
 const MESSAGES: Record<string, string> = {
   forbidden: 'You don’t have permission to make this change for this person.',
@@ -34,6 +37,7 @@ const MESSAGES: Record<string, string> = {
   leave_not_cancellable: 'This request can no longer be cancelled.',
   leave_version_conflict: 'This request was changed by someone else. Reload and try again.',
   cannot_decide_own_leave: 'You can’t approve or reject your own leave. Another approver must decide it.',
+  booking_conflict: BOOKING_CONFLICT,
 };
 
 export function staffErrorMessage(key: string): string {
@@ -41,3 +45,34 @@ export function staffErrorMessage(key: string): string {
 }
 
 export const STAFF_ERROR_KEYS = Object.keys(MESSAGES);
+
+const WHEN = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Karachi',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/**
+ * D-16 (b): `booking_conflict` carries the affected bookings as JSON in the error detail
+ * (`{"count": n, "bookings": [{"starts_at": ...}, ...]}`, at most 10 listed). Lists their times so
+ * the manager knows what to reassign; falls back to the plain message if the detail is unusable.
+ */
+export function bookingConflictMessage(details: string | null | undefined): string {
+  try {
+    const parsed = JSON.parse(details ?? '') as { count?: unknown; bookings?: { starts_at?: unknown }[] };
+    const count = typeof parsed.count === 'number' ? parsed.count : 0;
+    const times = (parsed.bookings ?? [])
+      .map((b) => (typeof b.starts_at === 'string' ? new Date(b.starts_at) : null))
+      .filter((d): d is Date => d !== null && !Number.isNaN(d.getTime()))
+      .map((d) => WHEN.format(d));
+    if (!count || !times.length) return BOOKING_CONFLICT;
+    const more = count > times.length ? ` and ${count - times.length} more` : '';
+    return `This would leave ${count} upcoming ${count === 1 ? 'booking' : 'bookings'} outside this person’s working time (${times.join('; ')}${more}). Reassign or reschedule ${count === 1 ? 'it' : 'them'} first.`;
+  } catch {
+    return BOOKING_CONFLICT;
+  }
+}

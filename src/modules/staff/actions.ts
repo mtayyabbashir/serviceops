@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import type { z } from 'zod';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getWorkspace } from '@/modules/tenancy/context';
-import { staffErrorMessage } from './errors';
+import { bookingConflictMessage, staffErrorMessage } from './errors';
 import {
   deleteExceptionSchema,
   leaveCancelSchema,
@@ -38,7 +38,9 @@ async function prepare<S extends z.ZodType<{ tenant: string }>>(schema: S, input
   return { data: parsed.data as z.output<S>, supabase, workspace } as const;
 }
 
-function done(tenant: string, error: { message: string } | null): StaffActionResult {
+function done(tenant: string, error: { message: string; details?: string | null } | null): StaffActionResult {
+  if (error?.message === 'booking_conflict')
+    return { ok: false, error: bookingConflictMessage(error.details) };
   if (error) return { ok: false, error: staffErrorMessage(error.message) };
   revalidatePath(`/app/${tenant}/roster`);
   return { ok: true };
