@@ -48,6 +48,7 @@ export function AppShell({
   pageTitles,
   canCreateBooking,
   canSwitchBusiness = false,
+  showNotifications = false,
   basePath,
   profileHref,
   crumbRoot = 'Workspace',
@@ -58,6 +59,8 @@ export function AppShell({
   navigation: NavGroup[];
   pageTitles: Record<string, string>;
   canCreateBooking: boolean;
+  /** Notification Centre module on for this deployment (src/modules/access/modules.ts). */
+  showNotifications?: boolean;
   canSwitchBusiness?: boolean;
   /** Root of the navigation links; defaults to the tenant workspace (`/app/<slug>`). */
   basePath?: string;
@@ -200,7 +203,9 @@ export function AppShell({
                 <Icon name="plus" size={15} /> <span className="btn-label">New booking</span>
               </Link>
             ) : null}
-            {base.startsWith('/app/') ? <NotificationBell key={base} base={base} /> : null}
+            {showNotifications && base.startsWith('/app/') ? (
+              <NotificationBell key={base} base={base} />
+            ) : null}
             <button
               type="button"
               className="role-trigger"

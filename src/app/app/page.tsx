@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { hasPlatformGrant } from '@/modules/platform/context';
 import { getMyWorkspaces, requireMfaPassed } from '@/modules/tenancy/context';
+import { isModuleEnabled } from '@/modules/access/modules';
 
 /** FR-003-05: landing after sign-in. The remembered slug is a hint only; access is re-checked. */
 export default async function AppLanding() {
@@ -15,14 +16,16 @@ export default async function AppLanding() {
   if (accessible.length === 0 && !platform) {
     const db = await createSupabaseServerClient();
     const support = accessSchema.safeParse((await db.rpc('support_access')).data);
-    if (support.success && support.data.agent) redirect('/support-desk');
+    if (support.success && support.data.agent && isModuleEnabled('support')) redirect('/support-desk');
   }
   if (accessible.length === 0)
     redirect(
       platform
         ? '/platform'
         : workspaces.some((w) => w.membershipStatus === 'active' && w.tenantStatus === 'suspended')
-          ? '/billing'
+          ? isModuleEnabled('billing')
+            ? '/billing'
+            : '/account/unavailable'
           : '/account/unavailable',
     );
   if (platform) redirect('/select-organization');

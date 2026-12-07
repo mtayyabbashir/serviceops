@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { reportFilters } from '@/modules/analytics/schema';
 import { loadReport } from '@/modules/analytics/repository';
 import { coverage, reportValue, type ReportRow } from '@/modules/analytics/service';
+import { isModuleEnabled } from '@/modules/access/modules';
 
 const day = (d: Date) =>
   new Intl.DateTimeFormat('en-CA', {
@@ -104,6 +105,11 @@ export default async function AnalyticsPage({
     ['crm sources', 'Lead acquisition sources', 'crm'],
     ['tasks', 'Tasks and approvals', 'tasks'],
   ] as const;
+  // Sections of modules switched off for this deployment (D-15) are not shown.
+  const offDomains = (['inventory', 'crm', 'tasks'] as const).filter((m) => !isModuleEnabled(m));
+  const visibleSections = sections.filter(
+    ([, , domain]) => !(offDomains as readonly string[]).includes(domain),
+  );
   return (
     <>
       <PageHead
@@ -206,7 +212,7 @@ export default async function AnalyticsPage({
               measures, not accrual revenue or profit.
             </p>
           </Card>
-          {sections.map(([key, title, domain]) => {
+          {visibleSections.map(([key, title, domain]) => {
             const items = rows.filter((r) => r.section === key);
             return (
               <div key={key}>
