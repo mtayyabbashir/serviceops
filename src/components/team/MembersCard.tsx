@@ -15,7 +15,13 @@ export interface MemberRow {
     branchId: string | null;
     branch: string | null;
     key?: string | null;
+    manageable: boolean;
+    active: boolean;
   }[];
+  /** Roles at branches the viewer can't see (counted only). */
+  hiddenRoles: number;
+  /** The viewer may change this member's status (`member_status_manageable`). */
+  canManageStatus: boolean;
   status: string;
   activatedAt: string | null;
   lastSignInAt: string | null;
@@ -71,12 +77,21 @@ export function MembersCard({
                 m.roles.map((r) => (
                   <div key={`${r.roleId}-${r.branchId ?? ''}`}>
                     {r.name}
-                    <span className="tiny muted"> · {r.branch ?? 'All branches'}</span>
+                    <span className="tiny muted">
+                      {' '}
+                      · {r.branch ?? 'All branches'}
+                      {r.active ? '' : ' (inactive)'}
+                    </span>
                   </div>
                 ))
-              ) : (
+              ) : m.hiddenRoles ? null : (
                 <span className="muted">—</span>
               )}
+              {m.hiddenRoles ? (
+                <div className="tiny muted">
+                  +{m.hiddenRoles} {m.hiddenRoles === 1 ? 'role' : 'roles'} at other branches
+                </div>
+              ) : null}
             </td>
             <td>
               <Badge status={m.status} />
@@ -86,26 +101,31 @@ export function MembersCard({
             <td>
               {m.isSelf ? (
                 <span className="muted">You</span>
+              ) : !(roleOptions.length || m.roles.some((r) => r.manageable)) && !m.canManageStatus ? (
+                <span className="muted">—</span>
               ) : (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                  {roleOptions.length ? (
+                  {roleOptions.length || m.roles.some((r) => r.manageable) ? (
                     <MemberRolesDialog
                       tenant={tenant}
                       membershipId={m.membershipId}
                       version={m.version}
                       memberName={m.name}
                       current={m.roles}
+                      hiddenRoles={m.hiddenRoles}
                       options={roleOptions}
                     />
                   ) : null}
-                  <MemberStatusControl
-                    tenant={tenant}
-                    membershipId={m.membershipId}
-                    version={m.version}
-                    status={m.status}
-                    canManage={canManage}
-                    canSuspend={canSuspend}
-                  />
+                  {m.canManageStatus ? (
+                    <MemberStatusControl
+                      tenant={tenant}
+                      membershipId={m.membershipId}
+                      version={m.version}
+                      status={m.status}
+                      canManage={canManage}
+                      canSuspend={canSuspend}
+                    />
+                  ) : null}
                 </div>
               )}
             </td>

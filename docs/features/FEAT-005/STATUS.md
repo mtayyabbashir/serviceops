@@ -2,7 +2,7 @@
 
 | Field      | Value                                          |
 | ---------- | ---------------------------------------------- |
-| Stage      | 8: independent review in progress              |
+| Stage      | 8: independent review findings fixed           |
 | Readiness  | Locally verified (not on staging)              |
 | Branch     | `feat/FEAT-005-user-management`                |
 | Migrations | `20261207232000_feat005_member_management.sql` |
@@ -17,4 +17,4 @@ Member directory with email and last sign-in; Change roles with delegation, no e
 - Reset MFA and View activity row actions are not built (audit log viewer FEAT-009 can filter by resource).
 - Final deactivation does not ban the Supabase account or sign it out globally; access is cut by RLS on the next request.
 - Platform admins cannot manage tenant members from the platform console.
-- A member who already holds a role the viewer cannot grant keeps it ("Kept"); only a stronger member can remove it.
+- Assignments the viewer cannot remove are kept and shown as "Kept" (or counted, at branches the viewer cannot see); a Business Admin can remove them.

@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireWorkspace } from '@/modules/tenancy/context';
 import { MEMBER_ROLE_MESSAGES, memberRolesSchema } from './roles-schema';
 
-/** FEAT-005: replace a member's roles. Delegation, last admin and versions are enforced in the RPC. */
+/** FEAT-005: change a member's roles. Delegation, last admin and versions are enforced in the RPC. */
 export async function changeMemberRoles(input: unknown): Promise<{ ok: boolean; error?: string }> {
   const parsed = memberRolesSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid request.' };
@@ -20,7 +20,11 @@ export async function changeMemberRoles(input: unknown): Promise<{ ok: boolean; 
     p_expected_version: v.expectedVersion,
     p_assignments: v.assignments.map((a) => ({ role_id: a.roleId, branch_id: a.branchId })),
   });
-  if (error) return { ok: false, error: 'Role change is temporarily unavailable.' };
+  if (error) {
+    console.error('change_member_roles failed', { code: error.code });
+    return { ok: false, error: 'Role change is temporarily unavailable.' };
+  }
+  if (data === 'unchanged') return { ok: true };
   if (data !== 'updated')
     return { ok: false, error: MEMBER_ROLE_MESSAGES[data] ?? MEMBER_ROLE_MESSAGES.forbidden };
   revalidatePath(path);

@@ -1,13 +1,15 @@
 import { z } from 'zod';
 
-/** FEAT-005 change roles: the complete new set of (role, branch) assignments for one member. */
+/**
+ * FEAT-005 change roles: the desired (role, branch) assignments among those the viewer manages.
+ * Assignments the viewer cannot remove are kept by the database whatever is sent.
+ */
 export const memberRolesSchema = z.object({
   tenant: z.string().regex(/^[a-z0-9-]{2,63}$/),
   membershipId: z.uuid(),
   expectedVersion: z.number().int().nonnegative(),
   assignments: z
     .array(z.object({ roleId: z.uuid(), branchId: z.uuid().nullable() }))
-    .min(1, 'Choose at least one role.')
     .max(10, 'Choose at most 10 roles.'),
 });
 
@@ -21,6 +23,7 @@ export const MEMBER_ROLE_MESSAGES: Record<string, string> = {
   branch_not_covered: 'You can only assign roles at branches you manage.',
   role_not_delegable: 'You can only assign or remove roles whose permissions you hold yourself.',
   rate_limited: 'Too many changes. Try again later.',
-  invalid_input: 'Choose at least one role.',
+  no_roles: 'Choose at least one role.',
+  invalid_input: 'Check the selected roles and try again.',
   forbidden: 'Change denied. Verify your access and two-step verification.',
 };

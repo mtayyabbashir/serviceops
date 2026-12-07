@@ -118,6 +118,15 @@ test('the team page fits the mobile viewport (no page-level horizontal overflow)
   expect(widths.viewport).toBeLessThan(500);
 });
 
+test('a branch manager sees no status controls and only branch roles', async ({ page }) => {
+  await signIn(page, PERSONA.manager);
+  await expect(page).toHaveURL(/\/app\/elmwood-dental/);
+  await page.goto(TEAM);
+  await expect(page.getByTestId('member-row').first()).toBeVisible();
+  await expect(page.getByLabel('Membership action')).toHaveCount(0);
+  await expect(page.getByTestId('member-row').filter({ hasText: PERSONA.owner })).toHaveCount(0);
+});
+
 test('nobody sees a role control on their own row', async ({ page }) => {
   await signIn(page, PERSONA.owner);
   await expect(page).toHaveURL(/\/app\/elmwood-dental/);

@@ -2578,7 +2578,7 @@ isOneToOne: false
                            },
 "member_directory":
 { Args: { "p_tenant_id": string }; Returns: {
-              "activated_at": string,"email": string,"first_name": string,"last_name": string,"last_sign_in_at": string,"membership_id": string,"roles": Json,"status": string,"user_id": string,"version": number
+              "activated_at": string,"can_manage_status": boolean,"email": string,"first_name": string,"hidden_roles": number,"last_name": string,"last_sign_in_at": string,"membership_id": string,"roles": Json,"status": string,"user_id": string,"version": number
             }[]
                            },
 "my_assurance":

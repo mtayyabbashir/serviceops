@@ -61,6 +61,8 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
     key: string | null;
     branch_id: string | null;
     branch: string | null;
+    active: boolean;
+    manageable: boolean;
   };
   const members: MemberRow[] = (membersRes.data ?? [])
     .map((m) => ({
@@ -75,7 +77,11 @@ export default async function TeamPage({ params }: { params: Promise<{ tenant: s
         key: r.key,
         branchId: r.branch_id,
         branch: r.branch,
+        active: r.active,
+        manageable: r.manageable,
       })),
+      hiddenRoles: m.hidden_roles,
+      canManageStatus: m.can_manage_status,
       status: m.status,
       activatedAt: m.activated_at,
       lastSignInAt: m.last_sign_in_at,

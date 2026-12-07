@@ -19,14 +19,19 @@ export interface CurrentRole {
   name: string;
   branchId: string | null;
   branch: string | null;
+  /** The viewer may remove this assignment (`role_removal_allowed`). */
+  manageable: boolean;
+  /** False for an archived role or a suspended branch. */
+  active: boolean;
 }
 
 const keyOf = (roleId: string, branchId: string | null) => `${roleId}:${branchId ?? ''}`;
 
 /**
- * FEAT-005 "Change roles" (USER_MANAGEMENT §3). Offers exactly the assignments the database accepts;
- * current roles the viewer could not grant are kept and shown as locked, because removing a role
- * needs the same authority as granting it. The server re-checks everything.
+ * FEAT-005 "Change roles" (USER_MANAGEMENT §3). Offers the assignments the viewer may grant plus the
+ * member's current assignments the viewer may remove (including inactive ones). Everything else is
+ * kept by the database and shown as locked; roles at branches the viewer can't see are only counted.
+ * Only the viewer's choices are sent; the server re-checks everything.
  */
 export function MemberRolesDialog({
   tenant,
@@ -34,6 +39,7 @@ export function MemberRolesDialog({
   version,
   memberName,
   current,
+  hiddenRoles,
   options,
 }: {
   tenant: string;
@@ -41,14 +47,28 @@ export function MemberRolesDialog({
   version: number;
   memberName: string;
   current: CurrentRole[];
+  hiddenRoles: number;
   options: AssignableOption[];
 }) {
   const router = useRouter();
   const toast = useToast();
   const assignable = new Set(options.map((o) => keyOf(o.roleId, o.branchId)));
-  const locked = current.filter((r) => !assignable.has(keyOf(r.roleId, r.branchId)));
+  // Current assignments the viewer may remove but no longer grant (archived role, suspended branch).
+  const removableOnly = current.filter((r) => r.manageable && !assignable.has(keyOf(r.roleId, r.branchId)));
+  const choices: (AssignableOption & { inactive?: boolean })[] = [
+    ...options,
+    ...removableOnly.map((r) => ({
+      roleId: r.roleId,
+      roleName: r.name,
+      branchId: r.branchId,
+      branchName: r.branch,
+      inactive: !r.active,
+    })),
+  ];
+  const offered = new Set(choices.map((o) => keyOf(o.roleId, o.branchId)));
+  const locked = current.filter((r) => !offered.has(keyOf(r.roleId, r.branchId)));
   const initial = () =>
-    new Set(current.map((r) => keyOf(r.roleId, r.branchId)).filter((k) => assignable.has(k)));
+    new Set(current.map((r) => keyOf(r.roleId, r.branchId)).filter((k) => offered.has(k)));
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(initial);
   const [error, setError] = useState('');
@@ -63,13 +83,10 @@ export function MemberRolesDialog({
 
   function submit() {
     if (pending) return;
-    const assignments = [
-      ...locked.map((r) => ({ roleId: r.roleId, branchId: r.branchId })),
-      ...options
-        .filter((o) => selected.has(keyOf(o.roleId, o.branchId)))
-        .map((o) => ({ roleId: o.roleId, branchId: o.branchId })),
-    ];
-    if (!assignments.length) {
+    const assignments = choices
+      .filter((o) => selected.has(keyOf(o.roleId, o.branchId)))
+      .map((o) => ({ roleId: o.roleId, branchId: o.branchId }));
+    if (!assignments.length && !locked.length && !hiddenRoles) {
       setError('Choose at least one role.');
       return;
     }
@@ -130,14 +147,18 @@ export function MemberRolesDialog({
           ) : null}
           <fieldset>
             <legend className="tiny muted">Only roles whose permissions you hold yourself are listed.</legend>
-            {options.map((o) => {
+            {choices.map((o) => {
               const key = keyOf(o.roleId, o.branchId);
               return (
                 <label key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '6px 0' }}>
                   <input type="checkbox" checked={selected.has(key)} onChange={() => toggle(key)} />
                   <span>
                     {o.roleName}
-                    <span className="tiny muted"> · {o.branchName ?? 'All branches'}</span>
+                    <span className="tiny muted">
+                      {' '}
+                      · {o.branchName ?? 'All branches'}
+                      {o.inactive ? ' (inactive)' : ''}
+                    </span>
                   </span>
                 </label>
               );
@@ -147,6 +168,11 @@ export function MemberRolesDialog({
             <p className="tiny muted" style={{ marginTop: 10 }}>
               Kept (you can’t change these):{' '}
               {locked.map((r) => `${r.name} · ${r.branch ?? 'All branches'}`).join(', ')}
+            </p>
+          ) : null}
+          {hiddenRoles ? (
+            <p className="tiny muted" style={{ marginTop: 10 }}>
+              Also kept: {hiddenRoles} {hiddenRoles === 1 ? 'role' : 'roles'} at branches you don’t manage.
             </p>
           ) : null}
         </form>
