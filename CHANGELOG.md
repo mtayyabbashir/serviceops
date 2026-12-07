@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-07 · Fix (FEAT-011 D11-7): deleting a service or resource used by bookings or packages now archives/retires it instead of failing on a foreign key; package plans no longer keep ids of deleted services.
 - 2026-12-02 · Release hardening: bounded webhook request streams, honest worker failure responses, sanitized auth error logging, focused database indexes and equivalent RLS initplans; add local concurrency and query-plan verification. See [release hardening](docs/RELEASE_HARDENING.md).
 
 ### Added
