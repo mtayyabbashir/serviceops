@@ -44,6 +44,7 @@ jobs:
         with:
           languages: javascript-typescript
           queries: security-extended
+          config-file: ./.github/codeql/codeql-config.yml
       # Private repositories need the paid GitHub Code Security add-on to upload results to the
       # code-scanning dashboard. Instead: analyze without uploading, fail on any finding, and keep the
       # SARIF report as an artifact. (Switch to upload once Code Security is enabled, if ever approved.)

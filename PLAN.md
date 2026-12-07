@@ -4,12 +4,34 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 
 ## Current status
 
-| Field                 | Value                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| Phase                 | **Phase 3: implementation. Wave 0 and FEAT-002…004 merged to `main` and on staging** |
-| Last updated          | 2026-11-25                                                                           |
-| Current task          | FEAT-008a platform console: Stage 8 review, then PR and staging                      |
-| Next recommended task | FEAT-008 platform bootstrap and tenant provisioning, then FEAT-007 email (Resend)    |
+| Field                 | Value                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| Phase                 | **Phase 3: implementation. Release stabilization: feature freeze, Phase 0 (CI and codebase trust)**   |
+| Last updated          | 2026-12-07                                                                                            |
+| Current task          | Phase 0: green security workflow, branch protection, dependency PRs, staging migration reconciliation |
+| Next recommended task | Phase 1/2: pilot scope sign-off, then FEAT-005 user management and FEAT-014 bookings to stage 10      |
+
+## Release stabilization (2026-12-07)
+
+Feature freeze: no new modules until the pilot core is verified. Modules outside the pilot scope stay in the code, disabled.
+
+**Verified state of `main` (`e2993c2`):**
+
+- CI run 47339243017: quality, db and e2e passed. Browser suite: 208 passed, 0 failed, 16 skipped.
+- Local re-run on 2026-12-07: format, lint (0 errors, 2 warnings), typecheck, 454/454 unit tests, 955/955 pgTAP, concurrency checks, types drift guard (issue #25: no drift) and restore drill all passed.
+- Security workflow failed on every run since 2026-11-27: all 8 CodeQL findings are in `prototype/` (read-only, never served). Fixed by scoping CodeQL to shipped code.
+
+**Phase 0 checklist:**
+
+- [x] CodeQL scoped to shipped code (`.github/codeql/codeql-config.yml`); `prototype/` excluded from Vercel uploads
+- [x] Issue #25 (types drift): guard passes in CI and locally
+- [x] Browser suite and restore drill green on `main` (the 4 mobile failures in the 2026-12-02 handover are resolved)
+- [x] Dependabot: majors no longer grouped with routine bumps; `@types/node` held to the Node 22 runtime
+- [ ] PR #52 closed (TypeScript 7 breaks typescript-eslint); PR #51 rebased and merged after green CI
+- [ ] Branch protection on `main` (needs Product Owner approval of a GitHub plan with protection for private repositories)
+- [ ] Staging migration versions reconciled with the repository (hosted versions differ; see `docs/RELEASE_HANDOVER.md` §E)
+
+**Feature stage summary:** stage 10: FEAT-001…004, 008. Stage 8: FEAT-006, 007, 009…013. Code implemented, not independently reviewed or staged end to end: FEAT-014, 016…033. Not started: FEAT-005.
 
 ## Phase checklist
 
