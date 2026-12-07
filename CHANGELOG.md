@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-07 · Pilot module scope (D-15): `SERVICEOPS_MODULES` switches optional modules off; off modules disappear from navigation and their pages, server-action posts and API routes return 404. Defaults to the pilot core on Vercel and to all modules locally and in CI. Pilot operating policies recorded as D-16.
 - 2026-12-02 · Release hardening: bounded webhook request streams, honest worker failure responses, sanitized auth error logging, focused database indexes and equivalent RLS initplans; add local concurrency and query-plan verification. See [release hardening](docs/RELEASE_HARDENING.md).
 
 ### Added

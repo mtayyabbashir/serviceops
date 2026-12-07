@@ -2,6 +2,7 @@ import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { isPermissionCode, type PermissionCode } from '@/modules/access/permissions';
+import { isModuleEnabled, isPathDisabled } from '@/modules/access/modules';
 import { mfaGate } from '@/modules/identity/mfa-policy';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -146,6 +147,8 @@ export async function requireWorkspace(
   path: string,
   opts: { allowMfaSetup?: boolean } = {},
 ): Promise<Workspace> {
+  // Modules switched off for this deployment (pilot scope) do not exist for the workspace.
+  if (isPathDisabled(path)) notFound();
   await requireClaims(path);
   const workspace = await getWorkspace(slug);
   if (!workspace) {
@@ -154,7 +157,7 @@ export async function requireWorkspace(
       redirect(`/login/mfa?next=${encodeURIComponent(path)}`);
     const mine = (await getMyWorkspaces()).find((w) => w.slug === slug);
     if (mine && !mine.canAccess && mine.membershipStatus === 'active' && mine.tenantStatus === 'suspended')
-      redirect('/billing/' + slug);
+      redirect(isModuleEnabled('billing') ? '/billing/' + slug : '/account/unavailable');
     if (mine && !mine.canAccess) redirect('/account/unavailable');
     notFound();
   }
