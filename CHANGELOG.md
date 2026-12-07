@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-07 · Pilot finance policies (D-16): cancelled and no-show bookings no longer leave unpaid invoices outstanding; cancelled package bookings no longer reopen an invoice; daily cash reconciliation and the finance summary include cash package sales and their refunds.
 - 2026-12-02 · Release hardening: bounded webhook request streams, honest worker failure responses, sanitized auth error logging, focused database indexes and equivalent RLS initplans; add local concurrency and query-plan verification. See [release hardening](docs/RELEASE_HARDENING.md).
 
 ### Added

@@ -44,7 +44,7 @@ begin
     if (select status from public.package_uses where id=use_id)<>'consumed' then raise exception 'completion failed'; end if;
     use_id:=public.package_command(t,gen_random_uuid(),jsonb_build_object('op','reserve','purchaseId',purchase_id,'appointmentId',ap2));
     perform public.change_appointment_status(ap2,'cancelled',1);
-    if (select status from public.package_uses where id=use_id)<>'released' or (select sessions_remaining from public.package_purchases where id=purchase_id)<>1 or (select status from public.invoices where appointment_id=ap2)<>'open' then raise exception 'release failed'; end if;
+    if (select status from public.package_uses where id=use_id)<>'released' or (select sessions_remaining from public.package_purchases where id=purchase_id)<>1 or (select status from public.invoices where appointment_id=ap2)<>'void' then raise exception 'release failed'; end if;
     begin
       perform public.package_command(t,gen_random_uuid(),jsonb_build_object('op','refund','purchaseId',purchase_id,'reason','test refund','confirmed',true));
       raise exception 'used package refund accepted';
