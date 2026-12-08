@@ -8,12 +8,12 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Phase                 | **Phase 3: implementation. Release stabilization: pilot core hardening (Phase 2)**                                            |
 | Last updated          | 2026-12-08                                                                                                                    |
-| Current task          | Phase 2: role-assignment lock (PR #70, KI-04) and RLS performance (PR #71) merge after CI; pilot acceptance on staging        |
+| Current task          | Phase 2 engineering items done (PRs #65–#73); pilot acceptance on staging (docs/PILOT_ACCEPTANCE.md)                          |
 | Next recommended task | Pilot acceptance on staging (docs/PILOT_ACCEPTANCE.md), production release plan (needs Product Owner approval and D-08 email) |
 
 ## Pilot release 2026-12-08
 
-Deployed to staging (https://serviceops-staging.vercel.app) from `main`: FEAT-005 user management (pilot scope), pilot finance policies (D-16 a), catalog reference counts, D-16 (b) roster/booking guard. Staging migrations applied through the Management API (`docs/DEPLOYMENT.md`), up to `20261208040000` (79 in total).
+Deployed to staging (https://serviceops-staging.vercel.app) from `main`: FEAT-005 user management (pilot scope), pilot finance policies (D-16 a), catalog reference counts, D-16 (b) roster/booking guard. Staging migrations applied through the Management API (`docs/DEPLOYMENT.md`), up to `20261208070000` (82 in total).
 
 **Phase 1 (done):** PR #53 (Phase 0), #54, #55, #57, #62 (FEAT-005) merged through release PR #63; #64 (D-16 b) merged. CI green on every merge (quality, db, e2e, gitleaks, CodeQL, audit).
 
@@ -22,8 +22,8 @@ Deployed to staging (https://serviceops-staging.vercel.app) from `main`: FEAT-00
 - [x] FEAT-014 bookings: independent Stage 8 review done; fixes merged in PR #65 and migration applied to staging (staff reschedule/reassign, cancel permission, date-window lists, status guards with undo). Open: KI-06 refunds, KI-07 availability grid, KI-08 midnight end.
 - [x] Security: SEC-AUTH-03 mitigated (live session check, merged in PR #66; staging verified 2026-12-08 with simulated live and revoked tokens against the hosted `auth.sessions`); SEC-PORTAL-01 mitigated (portal closed in the database on staging); SEC-AUTH-01 mitigated (hosted Auth limits); SEC-RPC-01 analysed and accepted; SEC-AUTH-02 fixed in code, hosted verification needs email (D-08).
 - [x] FEAT-014 follow-ups: free times per provider (PR #67, KI-07, one row per provider so large teams stay under the API row cap); paid cancellations and refunds (PR #68, KI-06; cancellation-fee policy needs a Product Owner decision). Next.js 16.5 (PR #61). All merged and applied to staging.
-- [~] KI-04 role-assignment race (PR #70): reproduced with two live sessions and fixed; waiting for CI.
-- [~] Load check (PR #71): 30 RLS policies evaluated permissions per row; on 144k synthetic bookings the dashboard took 10.6 s (now 5 ms) and the week list 1.1 s (now 26 ms). Independent review: no findings above nit. Results in `docs/RELEASE_HANDOVER.md` §C; waiting for CI.
+- [x] KI-04 role-assignment race (PR #70): reproduced with two live sessions and fixed; on staging.
+- [x] Load check (PR #71): 30 RLS policies evaluated permissions per row; on 144k synthetic bookings the dashboard took 10.6 s (now 5 ms) and the week list 1.1 s (now 26 ms). Independent review: no findings above nit. The finance dashboard and payments list (over 5 minutes) now take about 0.12 s. Results in `docs/RELEASE_HANDOVER.md` §C; on staging.
 - [ ] KI-08 (booking ending exactly at midnight): low priority, branches close before 24:00.
 - [ ] Pilot acceptance on staging: checklist `docs/PILOT_ACCEPTANCE.md` (test accounts from Platform Console → Staging test users).
 - [ ] Product Owner: Resend account and sending domain DNS (D-08), production Supabase/Vercel projects and plan (SEC-INFRA-02 leaked-password protection needs a paid plan), GitHub plan for branch protection (SEC-INFRA-01).
