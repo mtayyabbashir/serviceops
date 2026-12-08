@@ -23,6 +23,7 @@ export default async function TenantLayout({
   const pageTitles = {
     ...Object.fromEntries(navigation.flatMap((g) => g.items.map((i) => [i.id, i.title]))),
     profile: 'My profile & security',
+    'quick-book': 'Quick booking',
   };
   const workspaceCount = (await getMyWorkspaces()).filter((w) => w.canAccess).length;
   return (

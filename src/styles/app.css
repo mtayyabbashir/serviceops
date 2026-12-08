@@ -616,3 +616,16 @@ body:has(.modal-backdrop) {
 .badge {
   text-transform: capitalize;
 }
+
+/* Wide tables scroll sideways inside their card; a soft edge shadow shows there is more to see.
+   The white "local" layers cover the shadows when the table fits or is scrolled to that edge. */
+.table-wrap {
+  background:
+    linear-gradient(to right, #fff 30%, rgba(255, 255, 255, 0)) left / 40px 100% no-repeat local,
+    linear-gradient(to left, #fff 30%, rgba(255, 255, 255, 0)) right / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(22, 45, 53, 0.14), transparent) left / 14px 100% no-repeat
+      scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(22, 45, 53, 0.14), transparent) right / 14px 100%
+      no-repeat scroll;
+  background-color: #fff;
+}
