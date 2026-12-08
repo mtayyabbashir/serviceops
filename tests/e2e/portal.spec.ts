@@ -13,6 +13,12 @@ test('customer can register, sign in and recover a password using local Mailpit'
   const password = 'Local portal test password 2026';
   const nextPassword = 'Local portal recovered password 2026';
   await clearMailbox(email);
+  // Recovery for an address with no account looks exactly like the real thing (no enumeration).
+  await page.goto(portal + '/forgot-password');
+  await page.getByLabel('Email address').fill('nobody.' + Date.now() + '@elmwood.test');
+  await page.getByRole('button', { name: 'Send recovery code' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'a 6-digit code is on its way' })).toBeVisible();
   await page.goto(portal);
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.getByRole('link', { name: 'Create an account' }).click();

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useActionState, useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 
 type State = { ok?: boolean; message?: string; email?: string };
@@ -63,37 +63,32 @@ function Field({
   id,
   label,
   hint,
+  hintId,
   children,
 }: {
   id: string;
   label: string;
   hint?: string;
+  hintId?: string;
   children: ReactNode;
 }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {children}
-      {hint ? <small className="field-hint">{hint}</small> : null}
+      {hint ? (
+        <small className="field-hint" id={hintId}>
+          {hint}
+        </small>
+      ) : null}
     </div>
   );
 }
 
-const noopSubscribe = () => () => {};
-/** False during server rendering and before hydration, true once React handles the form. */
-function useHydrated() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
-
 function SubmitButton({ pending, label, busy }: { pending: boolean; label: string; busy: string }) {
-  // Until hydration a click would post without the step state and look like nothing happened.
-  const hydrated = useHydrated();
+  // Never gated on hydration: the forms post to server actions, so they also work before (or without) JS.
   return (
-    <button type="submit" className="btn primary" disabled={pending || !hydrated} aria-busy={pending}>
+    <button type="submit" className="btn primary" disabled={pending} aria-busy={pending}>
       {pending ? busy : label}
     </button>
   );
@@ -146,6 +141,54 @@ function EmailStep({
   );
 }
 
+/** Code + new password. Remounted per request and address, so an old error never sits above a new code. */
+function ConfirmStep({
+  email,
+  confirm,
+  texts,
+}: {
+  email: string;
+  confirm: Action;
+  texts: { codeLabel: string; passwordLabel: string; confirmButton: string; confirmBusy: string };
+}) {
+  const [state, action, pending] = useActionState(confirm, {});
+  const error = state.message ? 'confirm-error' : '';
+  return (
+    <form action={action}>
+      <input type="hidden" name="email" value={email} />
+      <ErrorAlert message={state.message} id="confirm-error" />
+      <Field id="code" label={texts.codeLabel} hint="The 6-digit code from the email." hintId="code-hint">
+        <input
+          id="code"
+          className="input portal-code-input"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]{6,10}"
+          maxLength={10}
+          required
+          autoFocus
+          aria-describedby={('code-hint ' + error).trim()}
+        />
+      </Field>
+      <Field id="password" label={texts.passwordLabel} hint="At least 12 characters." hintId="password-hint">
+        <input
+          id="password"
+          className="input"
+          name="password"
+          type="password"
+          minLength={12}
+          maxLength={128}
+          autoComplete="new-password"
+          required
+          aria-describedby={('password-hint ' + error).trim()}
+        />
+      </Field>
+      <SubmitButton pending={pending} label={texts.confirmButton} busy={texts.confirmBusy} />
+    </form>
+  );
+}
+
 /**
  * Two-step code flow shared by sign-up and password recovery: ask for the email, then show a clear
  * "check your email" step with the code and new password. The server answers the same for every
@@ -173,21 +216,22 @@ function CodeFlow({
   };
 }) {
   const [requestState, requestAction, requestPending] = useActionState(request, {});
-  const [confirmState, confirmAction, confirmPending] = useActionState(confirm, {});
   // The server echoes the normalised address on its neutral answer, so this also works when the form
   // was submitted before the page finished loading (progressive enhancement).
   const email = requestState.email ?? '';
-  const [changing, setChanging] = useState(false);
+  // "Use a different email" hides the answer it was clicked on; any newer answer shows again. While a
+  // new request is pending the old answer stays hidden, so its address can't be used by mistake.
+  const [dismissed, setDismissed] = useState<State | null>(null);
   const [sends, setSends] = useState(0);
-  const sent = requestState.ok && !changing;
+  const sent = requestState.ok && requestState !== dismissed;
 
   if (!sent)
     return (
       <EmailStep
         action={requestAction}
-        onSubmit={() => setChanging(false)}
+        onSubmit={() => undefined}
         pending={requestPending}
-        error={changing ? undefined : requestState.message}
+        error={requestState === dismissed ? undefined : requestState.message}
         defaultEmail={email}
         title={texts.title}
         lead={texts.lead}
@@ -205,43 +249,14 @@ function CodeFlow({
         <br />
         {texts.eligibility} It can take a minute to arrive; check your spam or junk folder too.
       </div>
-      <form action={confirmAction}>
-        <input type="hidden" name="email" value={email} />
-        <ErrorAlert message={confirmState.message} id="confirm-error" />
-        <Field id="code" label={texts.codeLabel} hint="The 6-digit code from the email.">
-          <input
-            id="code"
-            className="input portal-code-input"
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6,10}"
-            maxLength={10}
-            required
-            autoFocus
-          />
-        </Field>
-        <Field id="password" label={texts.passwordLabel} hint="At least 12 characters.">
-          <input
-            id="password"
-            className="input"
-            name="password"
-            type="password"
-            minLength={12}
-            maxLength={128}
-            autoComplete="new-password"
-            required
-          />
-        </Field>
-        <SubmitButton pending={confirmPending} label={texts.confirmButton} busy={texts.confirmBusy} />
-      </form>
+      <ConfirmStep key={sends + ':' + email} email={email} confirm={confirm} texts={texts} />
       <ResendCode
         key={sends}
         email={email}
         action={requestAction}
         onSubmit={() => setSends((n) => n + 1)}
         pending={requestPending}
-        onChangeEmail={() => setChanging(true)}
+        onChangeEmail={() => setDismissed(requestState)}
       />
       <div className="portal-auth-footer">
         <Link className="auth-link" href={'/portal/' + slug + '/login'}>
@@ -274,7 +289,8 @@ export function PortalSignupForm({
         passwordLabel: 'Choose a password',
         confirmButton: 'Verify and create account',
         confirmBusy: 'Creating account…',
-        eligibility: 'If this email can register here, a 6-digit code is on its way.',
+        eligibility:
+          'If this email can register here, a 6-digit code is on its way. Already have an account? Sign in or reset your password instead.',
         footer: (
           <p>
             Already have an account?{' '}

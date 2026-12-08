@@ -47,6 +47,7 @@ export function BookingAction({
 }) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState('');
+  const [ok, setOk] = useState(false);
   const retry = useRef<{ data: string; key: string } | null>(null);
   const router = useRouter();
   return (
@@ -68,11 +69,13 @@ export function BookingAction({
           try {
             const result = await runPortalCommand(slug, key, payload);
             setMessage(result.message ?? '');
+            setOk(Boolean(result.ok));
             if (result.ok) {
               retry.current = null;
               router.refresh();
             }
           } catch {
+            setOk(false);
             setMessage('Request interrupted. Retry with the same values.');
           }
         });
@@ -85,7 +88,7 @@ export function BookingAction({
         </button>
       </fieldset>
       {message ? (
-        <div className="info-box portal-status" role="status">
+        <div className={(ok ? 'info-box' : 'alert-strip') + ' portal-status'} role="status">
           {message}
         </div>
       ) : null}

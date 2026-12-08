@@ -116,7 +116,7 @@ export default async function CustomerPortal({
     <PortalAppShell businessName={business[0]!.name} customerName={data.profile.name} signOut={logout}>
       <PageHead
         eyebrow="Customer portal"
-        title={'Welcome, ' + data.profile.name.split(' ')[0]}
+        title={'Welcome, ' + (data.profile.name.trim().split(/\s+/)[0] || data.profile.name)}
         subtitle="Book a visit, manage your appointments and see your invoices."
       />
       <Card
@@ -419,32 +419,22 @@ export default async function CustomerPortal({
         <>
           <div className="section-gap" />
           <Card title="Verify your mobile number">
-            <p>
-              {phoneStatus.error
-                ? 'Status unavailable'
-                : phoneStatus.data
-                  ? 'Verified mobile number'
-                  : 'Mobile number not verified'}
-            </p>
-            {!phoneStatus.data && process.env.PORTAL_SMS_ENABLED === 'true' ? (
-              <>
-                <PortalForm action={sendPhoneCode.bind(null, slug)} label="Send SMS code">
-                  <p>Code will be sent to {data.profile.phone}.</p>
-                </PortalForm>
-                <PortalForm action={confirmPhoneCode.bind(null, slug)} label="Verify mobile">
-                  <label>
-                    SMS code
-                    <input
-                      name="code"
-                      className="input"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      required
-                    />
-                  </label>
-                </PortalForm>
-              </>
-            ) : null}
+            <p>{phoneStatus.error ? 'Status unavailable' : 'Your mobile number is not verified yet.'}</p>
+            <PortalForm action={sendPhoneCode.bind(null, slug)} label="Send SMS code">
+              <p>Code will be sent to {data.profile.phone}.</p>
+            </PortalForm>
+            <PortalForm action={confirmPhoneCode.bind(null, slug)} label="Verify mobile">
+              <label>
+                SMS code
+                <input
+                  name="code"
+                  className="input"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                />
+              </label>
+            </PortalForm>
           </Card>
         </>
       ) : null}
