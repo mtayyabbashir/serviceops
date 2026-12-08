@@ -2,6 +2,7 @@
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CustomerPicker } from '@/components/customers/CustomerPicker';
+import { FreeTimes } from '@/components/bookings/FreeTimes';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { Badge, Button, Card, DataTable, EmptyState, PageHead, Stat } from '@/components/ui/primitives';
@@ -373,6 +374,23 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
           />
         </div>
       </div>
+      {branch && serviceId ? (
+        <FreeTimes
+          key={`${branch.id}|${serviceId}`}
+          tenant={tenant}
+          branchId={branch.id}
+          serviceId={serviceId}
+          staff={staff}
+          timeZone={branch.timeZone}
+          today={data.today}
+          initialDay={dateTime ? dateTime.slice(0, 10) : undefined}
+          selected={{ staffId, dateTime }}
+          onPick={(pickedStaff, local) => {
+            setStaff(pickedStaff);
+            setDateTime(local);
+          }}
+        />
+      ) : null}
       <div className="info-box" style={{ marginTop: 16 }}>
         <strong>Slot validated when saved.</strong> The server checks shift hours, approved leave, provider
         overlaps, required room/equipment capacity and medical daily limits atomically.

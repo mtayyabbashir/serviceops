@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bookingInput, dayOf, dayParam, rescheduleInput, statusInput } from '@/modules/bookings/schema';
+import {
+  availabilityInput,
+  bookingInput,
+  dayOf,
+  dayParam,
+  rescheduleInput,
+  statusInput,
+} from '@/modules/bookings/schema';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const good = {
@@ -60,5 +67,12 @@ describe('FEAT-014 review hardening input rules', () => {
     expect(dayOf({})).toBeUndefined();
     expect(dayParam.safeParse('2026-12-09').success).toBe(true);
     expect(dayParam.safeParse('12/09/2026').success).toBe(false);
+  });
+  it('validates an availability request', () => {
+    const ask = { tenant: good.tenant, branchId: ID, serviceId: ID, day: '2026-12-09' };
+    expect(availabilityInput.safeParse(ask).success).toBe(true);
+    expect(availabilityInput.safeParse({ ...ask, staffId: ID }).success).toBe(true);
+    expect(availabilityInput.safeParse({ ...ask, day: '2026-12-09T10:00' }).success).toBe(false);
+    expect(availabilityInput.safeParse({ ...ask, serviceId: 'x' }).success).toBe(false);
   });
 });
