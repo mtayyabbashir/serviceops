@@ -59,6 +59,29 @@ This drill uses the source cluster’s roles and versions and excludes the pg_cr
 3. Verify migration history and build compatibility. Compare representative tenant records, counts, accounting and inventory totals, authorization, authentication and file availability. Verify the backup's age and record elapsed time to working service against the RPO and RTO.
 4. Reconcile any writing or external events after the recovery point and check queue idempotency before activating workers. For an incident cutover, get Product Owner approval, configure the verified application to use the recovered project, run smoke tests, monitor the result and retain the previous project until the incident closes.
 
+### Free-plan backups (encrypted, daily)
+
+The Supabase Free plan has no managed backups. `.github/workflows/backup.yml` takes a daily logical backup (02:17 Asia/Karachi) with `scripts/backup-db.sh`: cluster roles, schema, the migration history, data of `auth`, `public`, `private` and `supabase_migrations`, and the pg_cron jobs. It encrypts the archive with [age](https://github.com/FiloSottile/age) to a public key and keeps it as a workflow artifact for 30 days. The workflow does nothing until both secrets exist. Recovery point: up to 24 hours.
+
+**One-time setup (Product Owner):**
+
+1. On your own computer, run `age-keygen -o serviceops-backup-key.txt`. The file is the **private key**: keep it offline (password manager or an encrypted USB drive, plus a second copy). Without it no backup can ever be read; with it anyone can read every backup.
+2. Copy the line that starts with `age1…` (the public key) into the repository secret `BACKUP_AGE_RECIPIENT`.
+3. Put the production database connection string (Supabase dashboard → Connect → Session pooler, with the database password) into the repository secret `BACKUP_DB_URL`.
+4. Run the workflow once from Actions → backup → Run workflow and check that an artifact appears.
+
+The repository is public, so signed-in GitHub users can download the artifacts. They are ciphertext: unreadable without the private key, but their size and timing are visible. For an extra layer, a later change can upload to private storage instead.
+
+**Restore (into an empty Supabase project only):**
+
+```bash
+RESTORE_DB_URL='<empty target project, session pooler URL>' AGE_IDENTITY=serviceops-backup-key.txt scripts/restore-db.sh serviceops-<stamp>.tar.gz.age
+```
+
+The script verifies checksums, refuses a target that already has tables in `public`, restores roles, schema, migration history and data in one transaction, then recreates the cron jobs. Afterwards point the app's environment at the restored project, or copy data back as part of the incident plan below.
+
+**Restore drill, 2026-12-08 (local):** a backup of the local development database (82 migrations) was restored into a second, empty local Supabase stack. All 130 tables in the four schemas had identical row counts; policies (107), functions (292), triggers (63), RLS-enabled tables (98) and cron jobs (3) matched; restoring into a non-empty target was refused; a wrong key failed cleanly. Repeat the drill against a real hosted backup once production exists.
+
 ## Monitoring and incident response
 
 - Review application error rates and latency, database resource usage, backup freshness, authentication and invite delivery, scheduled job failures, backlog age and provider delivery. Assign an operator and escalation contact for each alert. Test that alerts reach a named operator before launch.
