@@ -1,5 +1,5 @@
 import { requestTimestamp } from '@/modules/identity/request-context';
-import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
+import { AccessRequired, Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
 import { IntegrationForm } from '@/components/integrations/IntegrationForm';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireWorkspace } from '@/modules/tenancy/context';
@@ -44,9 +44,10 @@ export default async function IntegrationsPage({
   ]);
   if (keys.error)
     return (
-      <PageHead
-        title="Integration access unavailable"
-        subtitle="Organization-level settings permission and verified MFA are required."
+      <AccessRequired
+        title="Integrations"
+        reason="Managing API keys and webhooks needs the business settings permission and two-step verification on your account. If you already have the permission, set up two-step verification and sign in again."
+        profileHref={'/app/' + w.tenant.slug + '/profile'}
       />
     );
   if (branches.error || hooks.error || history.error || usage.error)

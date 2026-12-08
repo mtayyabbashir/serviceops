@@ -139,6 +139,7 @@ export async function SupportWorkspace({
   return (
     <>
       <PageHead
+        eyebrow={staff ? 'SAAS ADMIN CONSOLE' : undefined}
         title={staff ? 'Support desk' : 'Help & support'}
         subtitle={
           staff

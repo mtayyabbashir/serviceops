@@ -46,10 +46,6 @@
 .nav-link:focus-visible {
   outline-color: #60dac3;
 }
-.search-shell input:disabled {
-  background: transparent;
-  cursor: not-allowed;
-}
 /* Deviation D-UI-01: the prototype's mobile top bar overflowed and hid the bell and user menu.
    Below 700px the booking button collapses to its icon so the user menu stays reachable. */
 @media (max-width: 700px) {
@@ -521,4 +517,102 @@ body:has(.modal-backdrop) {
 }
 .portal-content form > fieldset:not(.form-grid) > .btn {
   justify-self: start;
+}
+
+/* Workspace-wide form polish (UI audit 2026-12-08): many module forms wrap plain <label>Text<input/></label>
+   stacks in <fieldset>s. Give them the prototype .field look instead of browser defaults. */
+.content:not(.portal-content) fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.content:not(.portal-content) fieldset:not([class]) {
+  display: grid;
+  gap: 14px;
+}
+.content:not(.portal-content) fieldset > legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: #516371;
+  font-weight: 680;
+  font-size: 11px;
+}
+.content:not(.portal-content)
+  label:has(
+    > .input,
+    > .select,
+    > .textarea,
+    > select,
+    > textarea,
+    > input:not([type='checkbox']):not([type='radio']):not([type='hidden'])
+  ) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #516371;
+  font-weight: 680;
+  font-size: 11px;
+}
+.content:not(.portal-content) label:not([class]):has(> input[type='checkbox'], > input[type='radio']) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 560;
+  font-size: 12px;
+}
+.content:not(.portal-content) label > select:not(.input):not(.select),
+.content:not(.portal-content) label > textarea:not(.textarea):not(.input),
+.content:not(.portal-content)
+  label
+  > input:not(.input):not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']):not(
+    [type='range']
+  ) {
+  border: 1px solid #dce5e8;
+  background: white;
+  color: var(--ink);
+  border-radius: 8px;
+  min-height: 37px;
+  padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 450;
+  width: 100%;
+}
+.content:not(.portal-content) label > input[type='file'] {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.content:not(.portal-content) input[type='file']::file-selector-button {
+  height: 32px;
+  margin-right: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #3c4f5b;
+  font: inherit;
+  font-weight: 675;
+  cursor: pointer;
+}
+.content:not(.portal-content) .form-grid > .btn,
+.content:not(.portal-content) .form-grid > button,
+.content:not(.portal-content) fieldset > .btn,
+.content:not(.portal-content) fieldset > button,
+.content:not(.portal-content) form > .btn,
+.content:not(.portal-content) form > button {
+  justify-self: start;
+  align-self: end;
+}
+.content:not(.portal-content) form + form,
+.content:not(.portal-content) form > .btn + .btn {
+  margin-top: 0;
+}
+.content:not(.portal-content) .head-btns form,
+.content:not(.portal-content) .table-actions form {
+  display: inline-flex;
+}
+.badge {
+  text-transform: capitalize;
 }

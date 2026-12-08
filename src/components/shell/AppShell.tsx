@@ -187,17 +187,6 @@ export function AppShell({
             </div>
           </div>
           <div className="top-actions">
-            <div className="search-shell">
-              <Icon name="search" size={15} />
-              <input
-                placeholder="Search commands & records"
-                aria-label="Search (available in Wave 2)"
-                title="Search arrives with the business modules (Wave 2)"
-                disabled
-                autoComplete="off"
-              />
-              <kbd>⌘ K</kbd>
-            </div>
             {canCreateBooking ? (
               <Link className="btn primary topbar-cta" href={`${base}/quick-book`} aria-label="New booking">
                 <Icon name="plus" size={15} /> <span className="btn-label">New booking</span>
