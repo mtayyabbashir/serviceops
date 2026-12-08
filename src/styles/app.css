@@ -561,6 +561,7 @@ body:has(.modal-backdrop) {
   color: var(--ink);
   font-weight: 560;
   font-size: 12px;
+  margin-right: 16px;
 }
 .content:not(.portal-content) label > select:not(.input):not(.select),
 .content:not(.portal-content) label > textarea:not(.textarea):not(.input),
@@ -615,4 +616,54 @@ body:has(.modal-backdrop) {
 }
 .badge {
   text-transform: capitalize;
+}
+
+/* Collapsible sections (<details>) in the workspace and platform console: a bordered row with a chevron. */
+.content :not(td) > details:not([class]) {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 10px;
+}
+.content :not(td) > details:not([class]) > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  font-weight: 680;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.content :not(td) > details:not([class]) > summary::-webkit-details-marker {
+  display: none;
+}
+.content :not(td) > details:not([class]) > summary::after {
+  content: '';
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid #8a9aa3;
+  border-bottom: 2px solid #8a9aa3;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.content :not(td) > details:not([class])[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.content :not(td) > details:not([class])[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.content :not(td) > details:not([class]) > :not(summary) {
+  padding: 16px;
+}
+/* In a table cell, "Edit rule" / "Manage plan" stays a compact link that opens the form below it. */
+.content td > details > summary {
+  color: #087e77;
+  font-size: 11px;
+  font-weight: 780;
+  cursor: pointer;
+}
+.content td > details[open] > summary {
+  margin-bottom: 10px;
 }
