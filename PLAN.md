@@ -20,7 +20,7 @@ Deployed to staging (https://serviceops-staging.vercel.app) from `main`: FEAT-00
 **Phase 2 (in progress):**
 
 - [~] FEAT-014 bookings: independent Stage 8 review done; fixes in PR #65 (staff reschedule/reassign, cancel permission, date-window lists, status guards with undo). Open: KI-06 refunds, KI-07 availability grid, KI-08 midnight end.
-- [~] Security: SEC-AUTH-03 resolved (live session check); SEC-PORTAL-01 mitigated (portal closed in the database); SEC-AUTH-01 mitigated (hosted Auth limits); SEC-RPC-01 analysed and accepted; SEC-AUTH-02 fixed in code, hosted verification needs email (D-08).
+- [~] Security: SEC-AUTH-03 mitigated (live session check; hosted retest pending); SEC-PORTAL-01 mitigated (portal closed in the database); SEC-AUTH-01 mitigated (hosted Auth limits); SEC-RPC-01 analysed and accepted; SEC-AUTH-02 fixed in code, hosted verification needs email (D-08).
 - [ ] Product Owner: Resend account and sending domain DNS (D-08), production Supabase/Vercel projects and plan (SEC-INFRA-02 leaked-password protection needs a paid plan), GitHub plan for branch protection (SEC-INFRA-01).
 
 ## Release stabilization (2026-12-07)

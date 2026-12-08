@@ -8,6 +8,9 @@ insert into public.tenants (id, slug, name, industry, status) values
   ('a3950000-0000-0000-0000-00000000000a', 'portal-gate', 'Portal gate clinic', 'Dental Clinic', 'active');
 insert into public.portal_settings (tenant_id, enabled) values ('a3950000-0000-0000-0000-00000000000a', true);
 
+select is((select value from private.app_settings where key = 'customer_portal_enabled'), 'true'::jsonb,
+  'local and CI databases are seeded with the portal on (hosted projects keep the migration default: off)');
+
 update private.app_settings set value = 'false'::jsonb where key = 'customer_portal_enabled';
 set local role anon;
 select is((select count(*)::int from public.portal_business('portal-gate')), 0,
@@ -24,8 +27,6 @@ set local role anon;
 select is((select count(*)::int from public.portal_business('portal-gate')), 1,
   'with the switch on, the business portal is reachable');
 reset role;
-select is((select value from private.app_settings where key = 'customer_portal_enabled'), 'true'::jsonb,
-  'local and CI databases are seeded with the portal on (hosted projects keep the migration default: off)');
 
 select * from finish();
 rollback;
