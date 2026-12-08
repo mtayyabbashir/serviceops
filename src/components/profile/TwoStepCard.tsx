@@ -10,6 +10,10 @@ import {
   type EnrollStart,
 } from '@/modules/identity/mfa-actions';
 
+/** Factors are stored as "Authenticator 2026-12-08T10:15" (names must be unique); show the plain kind. */
+const factorName = (name: string) =>
+  /^Authenticator \d{4}-\d{2}-\d{2}T/.test(name) ? 'Authenticator app' : name;
+
 export interface FactorView {
   id: string;
   name: string;
@@ -69,7 +73,7 @@ export function TwoStepCard({
           {factors.map((f) => (
             <li key={f.id} className="setting-row">
               <span>
-                <strong>{f.name}</strong>
+                <strong>{factorName(f.name)}</strong>
                 <span>Added {new Date(f.createdAt).toLocaleDateString('en-PK')}</span>
               </span>
               <span className="head-btns">

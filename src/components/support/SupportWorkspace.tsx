@@ -10,6 +10,9 @@ import {
   local,
 } from '@/modules/support/schema';
 import { getClaims } from '@/modules/tenancy/context';
+import { humanize } from '@/lib/format';
+
+const PRIORITY_ORDER = ['urgent', 'high', 'medium', 'low'];
 
 export type SupportQuery = {
   status?: string;
@@ -536,42 +539,44 @@ export async function SupportWorkspace({
           <div className="section-gap" />
           <Card
             title="SLA and escalation rules"
-            subtitle="Elapsed minutes, 24/7. Changes apply to future tickets; waiting for customer does not pause the clock."
+            subtitle="Times are in minutes (60 = 1 hour, 1440 = 1 day), counted around the clock. Changes apply to new tickets; waiting for the customer does not pause the clock."
           >
-            {(slas?.data ?? []).map((s) => (
-              <SupportForm
-                key={s.priority + ':' + s.version}
-                op="sla_save"
-                label={'Save ' + s.priority + ' SLA'}
-                fixed={{ priority: s.priority, version: s.version }}
-              >
-                <strong>{s.priority}</strong>
-                <label>
-                  First response (minutes)
-                  <input
-                    name="responseMinutes"
-                    type="number"
-                    className="input"
-                    required
-                    min={5}
-                    max={10080}
-                    defaultValue={s.response_minutes}
-                  />
-                </label>
-                <label>
-                  Resolution (minutes)
-                  <input
-                    name="resolutionMinutes"
-                    type="number"
-                    className="input"
-                    required
-                    min={5}
-                    max={43200}
-                    defaultValue={s.resolution_minutes}
-                  />
-                </label>
-              </SupportForm>
-            ))}
+            {[...(slas?.data ?? [])]
+              .sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority))
+              .map((s) => (
+                <SupportForm
+                  key={s.priority + ':' + s.version}
+                  op="sla_save"
+                  label={'Save ' + s.priority + ' SLA'}
+                  fixed={{ priority: s.priority, version: s.version }}
+                >
+                  <strong>{humanize(s.priority)} priority</strong>
+                  <label>
+                    First response (minutes)
+                    <input
+                      name="responseMinutes"
+                      type="number"
+                      className="input"
+                      required
+                      min={5}
+                      max={10080}
+                      defaultValue={s.response_minutes}
+                    />
+                  </label>
+                  <label>
+                    Resolution (minutes)
+                    <input
+                      name="resolutionMinutes"
+                      type="number"
+                      className="input"
+                      required
+                      min={5}
+                      max={43200}
+                      defaultValue={s.resolution_minutes}
+                    />
+                  </label>
+                </SupportForm>
+              ))}
           </Card>
         </>
       ) : null}

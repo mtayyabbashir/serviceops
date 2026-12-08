@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-08 · UI: collapsible sections (industry packs, plan editors) look like the rest of the app, and "Edit rule" / "Manage plan" in tables are compact links; checkbox lists are spaced out; support SLA rules are listed urgent to low with readable names and an hours/days hint; two-step verification shows "Authenticator app" instead of a timestamp.
 - 2026-12-08 · Activity log: things customers did themselves in the customer portal show the customer ("Sara Khan (online customer)", or "Online customer" for staff without access to customer records) instead of "Former member", on screen and in the CSV export.
 - 2026-12-08 · UI: tables wider than their card show a soft edge shadow so it is clear they scroll sideways; the roster page shows date-specific shifts and leave at full width (no cut-off columns or actions); the quick-booking page breadcrumb reads "Quick booking".
 - 2026-12-08 · **Staff screens readable for business owners**: dropdowns, tables and buttons show words instead of stored codes ("Appointment status changed", "No show", "Mute CRM"); analytics hides internal IDs after service, branch and provider names unless two share a name, and its chart axis uses whole numbers; platform plan prices are entered in rupees; plain forms across the workspace use the standard field style; empty tables, unavailable areas and pages that need two-step verification explain what to do next.
