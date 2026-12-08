@@ -66,9 +66,11 @@ The Supabase Free plan has no managed backups. `.github/workflows/backup.yml` ta
 **One-time setup (Product Owner):**
 
 1. On your own computer, run `age-keygen -o serviceops-backup-key.txt`. The file is the **private key**: keep it offline (password manager or an encrypted USB drive, plus a second copy). Without it no backup can ever be read; with it anyone can read every backup.
-2. Copy the line that starts with `age1…` (the public key) into the repository secret `BACKUP_AGE_RECIPIENT`.
-3. Put the production database connection string (Supabase dashboard → Connect → Session pooler, with the database password) into the repository secret `BACKUP_DB_URL`.
+2. In GitHub, Settings → Environments → New environment `backup`; under Deployment branches choose "Selected branches" and allow only `main`. Secrets stored here cannot be read by a workflow run from another branch.
+3. In that environment add the secret `BACKUP_AGE_RECIPIENT` (the line that starts with `age1…`, the public key) and the secret `BACKUP_DB_URL` (Supabase dashboard → Connect → Session pooler connection string, with the database password).
 4. Run the workflow once from Actions → backup → Run workflow and check that an artifact appears.
+
+**Watch it:** GitHub emails the account that last changed the workflow when a scheduled run fails, and disables scheduled workflows in a public repository after 60 days without repository activity (with an email warning first). Check the Actions tab weekly for a green `backup` run from the last day; re-enable the workflow if GitHub disabled it.
 
 The repository is public, so signed-in GitHub users can download the artifacts. They are ciphertext: unreadable without the private key, but their size and timing are visible. For an extra layer, a later change can upload to private storage instead.
 
@@ -78,7 +80,7 @@ The repository is public, so signed-in GitHub users can download the artifacts. 
 RESTORE_DB_URL='<empty target project, session pooler URL>' AGE_IDENTITY=serviceops-backup-key.txt scripts/restore-db.sh serviceops-<stamp>.tar.gz.age
 ```
 
-The script verifies checksums, refuses a target that already has tables in `public`, restores roles, schema, migration history and data in one transaction, then recreates the cron jobs. Afterwards point the app's environment at the restored project, or copy data back as part of the incident plan below.
+The script verifies checksums, refuses a target that already has tables in `public` (or that it cannot reach), restores roles, schema, migration history and data in one transaction, then recreates the cron jobs **paused**, so no worker runs before the queues are checked (incident step 4). Their original definitions and states are written to `restored-cron-jobs.sql`; enable each with `select cron.alter_job(<jobid>, active := true);` when ready. Afterwards point the app's environment at the restored project, or copy data back as part of the incident plan below.
 
 **Restore drill, 2026-12-08 (local):** a backup of the local development database (82 migrations) was restored into a second, empty local Supabase stack. All 130 tables in the four schemas had identical row counts; policies (107), functions (292), triggers (63), RLS-enabled tables (98) and cron jobs (3) matched; restoring into a non-empty target was refused; a wrong key failed cleanly. Repeat the drill against a real hosted backup once production exists.
 
