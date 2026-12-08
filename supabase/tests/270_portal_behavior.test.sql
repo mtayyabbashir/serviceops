@@ -48,13 +48,16 @@ begin
  if not public.portal_auth_eligible(slug,u::text||'@portal-test.invalid','recovery') then raise exception 'customer recovery eligibility failed'; end if;
  if public.portal_auth_eligible(slug,owner_id::text||'@portal-test.invalid','recovery') or public.portal_auth_eligible(slug,owner_id::text||'@portal-test.invalid','signup') then raise exception 'staff identity accepted'; end if;
  execute 'set local role authenticated';
+ execute 'reset role';
+ -- A business record already carries this caller's verified email (SEC-PORTAL-01: email, not phone, routes to review).
+ insert into public.customers(id,tenant_id,full_name,phone_e164,email) values(existing,t,'Existing customer','+923001234568',other::text||'@portal-test.invalid');
+ execute 'set local role authenticated';
  perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','aal','aal1')::text,true);
  if public.portal_register(slug,'Other customer','+923001234567')<>'review_required' then raise exception 'existing identity claimed'; end if;
  if public.portal_dashboard(slug)->>'registered'<>'false' then raise exception 'history leaked'; end if;
  begin perform public.portal_command(slug,gen_random_uuid(),jsonb_build_object('op','cancel','appointmentId',ap,'version',2)); raise exception 'other customer access accepted'; exception when insufficient_privilege then null; end;
  execute 'reset role';
  -- An existing customer cannot gain history before an independent staff identity review.
- insert into public.customers(id,tenant_id,full_name,phone_e164,email) values(existing,t,'Existing customer','+923001234568',other::text||'@portal-test.invalid');
  update public.portal_link_requests set phone='+923001234568' where tenant_id=t and user_id=other;
  select id into rid from public.portal_link_requests where tenant_id=t and user_id=other;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',owner_id,'role','authenticated','aal','aal2')::text,true);
