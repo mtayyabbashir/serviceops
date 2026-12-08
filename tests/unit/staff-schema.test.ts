@@ -130,13 +130,13 @@ describe('D-16 (b) booking conflict message', () => {
       bookings: [{ starts_at: '2026-12-09T07:00:00+00:00' }, { starts_at: '2026-12-09T13:30:00+00:00' }],
     });
     expect(bookingConflictMessage(details)).toBe(
-      'This would leave 3 upcoming bookings outside this person’s working time (Wed 9 Dec, 12:00; Wed 9 Dec, 18:30 and 1 more). Cancel or rebook them with another team member first.',
+      'This would leave 3 upcoming bookings outside this person’s working time (Wed 9 Dec, 12:00; Wed 9 Dec, 18:30 and 1 more). Move or cancel them first.',
     );
   });
   it('uses the singular for one booking', () => {
     const details = JSON.stringify({ count: 1, bookings: [{ starts_at: '2026-12-09T07:00:00+00:00' }] });
     expect(bookingConflictMessage(details)).toBe(
-      'This would leave 1 upcoming booking outside this person’s working time (Wed 9 Dec, 12:00). Cancel or rebook it with another team member first.',
+      'This would leave 1 upcoming booking outside this person’s working time (Wed 9 Dec, 12:00). Move or cancel it first.',
     );
   });
   it('falls back to the plain message for missing or malformed detail', () => {

@@ -32,6 +32,10 @@ select ('a3500000-0000-0000-0000-0000000000f' || n)::uuid, 'a3500000-0000-0000-0
   now() + make_interval(days => 1, hours => n), now() + make_interval(days => 1, hours => n, mins => 30),
   now() + make_interval(days => 1, hours => n), now() + make_interval(days => 1, hours => n, mins => 30), 200000
 from generate_series(1, 3) n;
+-- Booking 2 has already started (a no-show is only allowed after the start).
+update public.appointments set starts_at = now() - interval '1 minute', ends_at = now() + interval '29 minutes',
+       occupied_from = now() - interval '1 minute', occupied_until = now() + interval '29 minutes'
+ where id = 'a3500000-0000-0000-0000-0000000000f2';
 
 create function pg_temp.as_admin() returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', 'a3500000-0000-0000-0000-000000000001',

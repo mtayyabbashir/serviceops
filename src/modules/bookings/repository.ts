@@ -3,6 +3,11 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { listServices } from '@/modules/catalog/repository';
 import type { Workspace } from '@/modules/tenancy/context';
 import { isModuleEnabled } from '@/modules/access/modules';
+import { addDays, localDateOf, zonedTimeToInstant } from '@/modules/staff/availability';
+import { dayParam } from './schema';
+
+/** Most rows one list shows; the date window keeps a busy day well under it. */
+export const BOOKING_LIST_LIMIT = 500;
 
 export interface BookingOption {
   id: string;
@@ -20,6 +25,8 @@ export interface BookingBranch extends BookingOption {
 }
 export interface BookingRow {
   id: string;
+  branchId: string;
+  staffId: string;
   startsAt: string;
   endsAt: string;
   status: string;
@@ -43,6 +50,17 @@ export interface BookingData {
   canCreate: boolean;
   canView: boolean;
   canChangeStatus: boolean;
+  canReschedule: boolean;
+  canCancel: boolean;
+  /** The listed window: `days` local days from `day` (YYYY-MM-DD) in `timeZone`. */
+  day: string;
+  days: number;
+  today: string;
+  /** Request time (ms) for time-dependent actions, so rendering stays pure. */
+  now: number;
+  timeZone: string;
+  /** True when the window held more than BOOKING_LIST_LIMIT bookings (the rest are not shown). */
+  truncated: boolean;
   /** Preparation checklists (industry module) are on for this deployment (D-15). */
   checklistsEnabled: boolean;
   canCreateCustomer: boolean;
@@ -55,6 +73,8 @@ interface StaffRecord {
 }
 interface AppointmentRecord {
   id: string;
+  branch_id: string;
+  staff_id: string;
   starts_at: string;
   ends_at: string;
   status: string;
@@ -66,9 +86,33 @@ interface AppointmentRecord {
   staff_profiles: { display_name: string } | null;
   branches: { name: string } | null;
 }
-export async function loadBookingData(workspace: Workspace): Promise<BookingData> {
+export async function loadBookingData(
+  workspace: Workspace,
+  window: { day?: string | undefined; days?: number } = {},
+): Promise<BookingData> {
   const supabase = await createSupabaseServerClient();
   const tenantId = workspace.tenant.id;
+  const zoneRes = await supabase
+    .from('branches')
+    .select('time_zone')
+    .eq('tenant_id', tenantId)
+    .eq('status', 'active')
+    .order('name')
+    .limit(1)
+    .maybeSingle();
+  if (zoneRes.error) throw new Error('Unable to load booking workspace');
+  const timeZone = zoneRes.data?.time_zone ?? 'Asia/Karachi';
+  const today = localDateOf(new Date(), timeZone);
+  const day = window.day && dayParam.safeParse(window.day).success ? window.day : today;
+  const days = Math.min(Math.max(window.days ?? 1, 1), 31);
+  let from: Date, to: Date;
+  try {
+    from = zonedTimeToInstant(day, 0, timeZone);
+    to = zonedTimeToInstant(addDays(day, days), 0, timeZone);
+  } catch {
+    from = zonedTimeToInstant(today, 0, timeZone);
+    to = zonedTimeToInstant(addDays(today, days), 0, timeZone);
+  }
   const canView =
     workspace.permissions.has('appointment.view') ||
     workspace.permissions.has('appointment.view_own') ||
@@ -94,12 +138,13 @@ export async function loadBookingData(workspace: Workspace): Promise<BookingData
       ? supabase
           .from('appointments')
           .select(
-            'id,starts_at,ends_at,status,version,price_paisa,source,customers(full_name),services(name),staff_profiles(display_name),branches(name)',
+            'id,branch_id,staff_id,starts_at,ends_at,status,version,price_paisa,source,customers(full_name),services(name),staff_profiles(display_name),branches(name)',
           )
           .eq('tenant_id', tenantId)
-          .gte('starts_at', new Date(Date.now() - 86400000 * 14).toISOString())
-          .order('starts_at', { ascending: false })
-          .limit(250)
+          .gte('starts_at', from.toISOString())
+          .lt('starts_at', to.toISOString())
+          .order('starts_at', { ascending: true })
+          .limit(BOOKING_LIST_LIMIT + 1)
           .overrideTypes<AppointmentRecord[], { merge: false }>()
       : Promise.resolve({ data: [] as AppointmentRecord[], error: null }),
   ]);
@@ -107,7 +152,9 @@ export async function loadBookingData(workspace: Workspace): Promise<BookingData
     throw new Error('Unable to load booking workspace');
   const canRecordPayment =
     workspace.permissions.has('payment.record') || workspace.permissions.has('finance.view');
-  const appointmentIds = (appointmentRes.data ?? []).map((a) => a.id);
+  const listed = (appointmentRes.data ?? []).slice(0, BOOKING_LIST_LIMIT);
+  const truncated = (appointmentRes.data ?? []).length > BOOKING_LIST_LIMIT;
+  const appointmentIds = listed.map((a) => a.id);
   const invoicesRes =
     canRecordPayment && appointmentIds.length
       ? await supabase
@@ -153,8 +200,10 @@ export async function loadBookingData(workspace: Workspace): Promise<BookingData
       name: s.display_name,
       branchIds: s.staff_branches.map((b) => b.branch_id),
     })),
-    appointments: (appointmentRes.data ?? []).map((a) => ({
+    appointments: listed.map((a) => ({
       id: a.id,
+      branchId: a.branch_id,
+      staffId: a.staff_id,
       startsAt: a.starts_at,
       endsAt: a.ends_at,
       status: a.status,
@@ -175,6 +224,16 @@ export async function loadBookingData(workspace: Workspace): Promise<BookingData
     canView,
     canRecordPayment: workspace.permissions.has('payment.record'),
     canChangeStatus: workspace.permissions.has('appointment.status.update'),
+    canReschedule: workspace.permissions.has('appointment.update'),
+    canCancel:
+      workspace.permissions.has('appointment.cancel') &&
+      workspace.permissions.has('appointment.status.update'),
+    day,
+    days,
+    today,
+    now: Date.now(),
+    timeZone,
+    truncated,
     checklistsEnabled: isModuleEnabled('checklists'),
     canCreateCustomer: workspace.permissions.has('customer.create'),
   };

@@ -5,42 +5,77 @@ import { CustomerPicker } from '@/components/customers/CustomerPicker';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { Badge, Button, Card, DataTable, EmptyState, PageHead, Stat } from '@/components/ui/primitives';
-import { bookAppointment, updateAppointmentStatus } from '@/modules/bookings/actions';
+import { bookAppointment, rescheduleAppointment, updateAppointmentStatus } from '@/modules/bookings/actions';
 import { recordAppointmentPayment } from '@/modules/payments/actions';
 import type { BookingData, BookingRow } from '@/modules/bookings/repository';
-import { zonedTimeToInstant, timeToMinutes } from '@/modules/staff/availability';
+import { addDays, localDateOf, zonedTimeToInstant, timeToMinutes } from '@/modules/staff/availability';
 
 type Mode = 'appointments' | 'quick' | 'frontdesk' | 'calendar';
-const transitions: Record<
-  string,
-  { label: string; status: 'checked_in' | 'in_service' | 'completed' | 'cancelled' | 'no_show' }[]
-> = {
-  confirmed: [
-    { label: 'Check in', status: 'checked_in' },
-    { label: 'No-show', status: 'no_show' },
-    { label: 'Cancel', status: 'cancelled' },
-  ],
-  checked_in: [
-    { label: 'Start service', status: 'in_service' },
-    { label: 'No-show', status: 'no_show' },
-    { label: 'Cancel', status: 'cancelled' },
-  ],
-  in_service: [{ label: 'Complete', status: 'completed' }],
-};
+type Target = 'confirmed' | 'checked_in' | 'in_service' | 'completed' | 'cancelled' | 'no_show';
+type Action = { label: string; status: Target; confirm?: string };
+/**
+ * The status actions offered for a booking. The database enforces the same rules (check-in only on the
+ * booking's day, no-show only after the start, cancel needs appointment.cancel); this only hides what
+ * would be refused.
+ */
+function actionsFor(
+  a: BookingRow,
+  today: string,
+  now: number,
+  timeZone: string,
+  canCancel: boolean,
+): Action[] {
+  const isToday = localDateOf(new Date(a.startsAt), timeZone) === today;
+  const started = new Date(a.startsAt).getTime() <= now;
+  const cancel: Action[] = canCancel
+    ? [
+        {
+          label: 'Cancel',
+          status: 'cancelled',
+          confirm: 'Cancel this appointment? Its unpaid invoice is voided.',
+        },
+      ]
+    : [];
+  const noShow: Action[] = started
+    ? [{ label: 'No-show', status: 'no_show', confirm: 'Mark this appointment as a no-show?' }]
+    : [];
+  switch (a.status) {
+    case 'confirmed':
+      return [
+        ...(isToday ? [{ label: 'Check in', status: 'checked_in' as const }] : []),
+        ...noShow,
+        ...cancel,
+      ];
+    case 'checked_in':
+      return [
+        { label: 'Start service', status: 'in_service' },
+        { label: 'Undo check-in', status: 'confirmed' },
+        ...noShow,
+        ...cancel,
+      ];
+    case 'in_service':
+      return [{ label: 'Complete', status: 'completed' }];
+    case 'no_show':
+      return isToday ? [{ label: 'Restore', status: 'confirmed' }] : [];
+    default:
+      return [];
+  }
+}
 function money(paisa: number) {
   return 'Rs ' + Math.round(paisa / 100).toLocaleString('en-PK');
 }
-function display(iso: string) {
+function display(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat('en-PK', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Asia/Karachi',
+    timeZone,
   }).format(new Date(iso));
 }
-function currentLocal() {
-  const dt = new Date(Date.now() + 60 * 60 * 1000);
+/** `YYYY-MM-DDTHH:mm` of an instant (default: an hour from now) in a time zone, for datetime-local. */
+function localInput(timeZone: string, at = new Date(Date.now() + 60 * 60 * 1000)) {
+  const dt = at;
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Karachi',
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -76,6 +111,49 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
   const [paymentReference, setPaymentReference] = useState('');
   const [paymentKey, setPaymentKey] = useState('');
   const [paymentError, setPaymentError] = useState('');
+  const [confirming, setConfirming] = useState<{ row: BookingRow; action: Action } | null>(null);
+  const [moving, setMoving] = useState<BookingRow | null>(null);
+  const [moveStaff, setMoveStaff] = useState('');
+  const [moveTime, setMoveTime] = useState('');
+  const [moveError, setMoveError] = useState('');
+  function openMove(a: BookingRow) {
+    const zone = data.branches.find((b) => b.id === a.branchId)?.timeZone ?? data.timeZone;
+    setMoving(a);
+    setMoveStaff(a.staffId);
+    setMoveTime(localInput(zone, new Date(a.startsAt)));
+    setMoveError('');
+  }
+  function submitMove(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!moving || pending) return;
+    const zone = data.branches.find((b) => b.id === moving.branchId)?.timeZone ?? data.timeZone;
+    let at: string;
+    try {
+      const [date, time] = moveTime.split('T');
+      at = zonedTimeToInstant(date!, timeToMinutes(time!), zone).toISOString();
+    } catch {
+      setMoveError('Enter a valid date and time.');
+      return;
+    }
+    setMoveError('');
+    start(async () => {
+      const result = await rescheduleAppointment({
+        tenant,
+        id: moving.id,
+        version: moving.version,
+        staffId: moveStaff,
+        startsAt: at,
+      });
+      if (!result.ok) {
+        setMoveError(result.error);
+        toast(result.error, true);
+        return;
+      }
+      toast('Appointment moved');
+      setMoving(null);
+      router.refresh();
+    });
+  }
   function openPayment(a: BookingRow) {
     setPaying(a);
     setPaymentError('');
@@ -164,10 +242,8 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
       router.refresh();
     });
   }
-  function changeStatus(
-    a: BookingRow,
-    status: 'checked_in' | 'in_service' | 'completed' | 'cancelled' | 'no_show',
-  ) {
+  function changeStatus(a: BookingRow, status: Target) {
+    setConfirming(null);
     start(async () => {
       const result = await updateAppointmentStatus({ tenant, id: a.id, status, version: a.version });
       if (!result.ok) {
@@ -258,7 +334,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
             type="datetime-local"
             required
             value={dateTime}
-            min={currentLocal().slice(0, 10) + 'T00:00'}
+            min={localInput(branch?.timeZone ?? data.timeZone).slice(0, 10) + 'T00:00'}
             onChange={(e) => setDateTime(e.target.value)}
           />
         </div>
@@ -306,13 +382,13 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
       </div>
     </form>
   );
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Karachi',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-  const todayCount = data.appointments.filter((a) => a.startsAt.slice(0, 10) === today).length;
+  const localDay = (a: BookingRow) => localDateOf(new Date(a.startsAt), data.timeZone);
+  const todays = data.appointments.filter((a) => localDay(a) === data.today);
+  const nav = (day: string) => `/app/${tenant}/${mode}?day=${day}`;
+  const windowLabel =
+    data.days === 1
+      ? new Intl.DateTimeFormat('en-PK', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(data.day))
+      : `${new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(data.day))} – ${new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(addDays(data.day, data.days - 1)))}`;
   return (
     <>
       <PageHead
@@ -354,11 +430,27 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
       ) : (
         <>
           <div className="grid three">
-            <Stat label="Listed appointments" value={data.appointments.length} icon="calendar" />
-            <Stat label="Today" value={todayCount} icon="clock" theme="blue" />
             <Stat
-              label="To check in"
-              value={data.appointments.filter((a) => a.status === 'confirmed').length}
+              label="Listed appointments"
+              value={data.appointments.length}
+              icon="calendar"
+              detail={windowLabel}
+            />
+            <Stat
+              label="Today"
+              value={
+                data.day <= data.today && data.today < addDays(data.day, data.days) ? todays.length : '—'
+              }
+              icon="clock"
+              theme="blue"
+            />
+            <Stat
+              label="To check in today"
+              value={
+                data.day <= data.today && data.today < addDays(data.day, data.days)
+                  ? todays.filter((a) => a.status === 'confirmed').length
+                  : '—'
+              }
               icon="users"
               theme="gold"
             />
@@ -370,23 +462,46 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
                 ? 'Live appointment board'
                 : (data.terminology?.visit ?? 'Appointment') + ' directory'
             }
-            subtitle="Real, tenant-isolated bookings from Supabase"
+            subtitle={windowLabel}
             extra={
-              <select
-                className="input"
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="all">All statuses</option>
-                {['confirmed', 'checked_in', 'in_service', 'completed', 'no_show', 'cancelled'].map((x) => (
-                  <option key={x} value={x}>
-                    {x.replace('_', ' ')}
-                  </option>
-                ))}
-              </select>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                <nav aria-label="Choose dates" style={{ display: 'flex', gap: 6 }}>
+                  <a className="btn xs" href={nav(addDays(data.day, -data.days))}>
+                    {data.days === 1 ? 'Previous day' : 'Previous week'}
+                  </a>
+                  <a
+                    className="btn xs"
+                    href={nav(data.today)}
+                    aria-current={data.day === data.today ? 'date' : undefined}
+                  >
+                    Today
+                  </a>
+                  <a className="btn xs" href={nav(addDays(data.day, data.days))}>
+                    {data.days === 1 ? 'Next day' : 'Next week'}
+                  </a>
+                </nav>
+                <select
+                  className="input"
+                  aria-label="Filter by status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="all">All statuses</option>
+                  {['confirmed', 'checked_in', 'in_service', 'completed', 'no_show', 'cancelled'].map((x) => (
+                    <option key={x} value={x}>
+                      {x.replace('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
             }
           >
+            {data.truncated ? (
+              <div className="info-box" role="status" style={{ marginBottom: 12 }}>
+                Showing the first {data.appointments.length} appointments for these dates. Choose a single day
+                to see the rest.
+              </div>
+            ) : null}
             {data.canView ? (
               <DataTable
                 columns={[
@@ -411,7 +526,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
                       <br />
                       <small className="subtle">{a.staff}</small>
                     </td>
-                    <td>{display(a.startsAt)}</td>
+                    <td>{display(a.startsAt, data.timeZone)}</td>
                     <td>
                       <Badge status={a.status} />
                     </td>
@@ -437,20 +552,33 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
                           </a>
                         ) : null}
                         {data.canChangeStatus
-                          ? transitions[a.status]?.map((action) => (
-                              <Button
-                                key={action.status}
-                                size="xs"
-                                variant={
-                                  action.status === 'cancelled' || action.status === 'no_show' ? '' : 'soft'
-                                }
-                                disabled={pending}
-                                onClick={() => changeStatus(a, action.status)}
-                              >
-                                {action.label}
-                              </Button>
-                            ))
+                          ? actionsFor(a, data.today, data.now, data.timeZone, data.canCancel).map(
+                              (action) => (
+                                <Button
+                                  key={action.status}
+                                  size="xs"
+                                  variant={
+                                    action.status === 'cancelled' || action.status === 'no_show' ? '' : 'soft'
+                                  }
+                                  disabled={pending}
+                                  onClick={() =>
+                                    action.confirm
+                                      ? setConfirming({ row: a, action })
+                                      : changeStatus(a, action.status)
+                                  }
+                                >
+                                  {action.label}
+                                </Button>
+                              ),
+                            )
                           : null}
+                        {data.canReschedule &&
+                        a.status === 'confirmed' &&
+                        new Date(a.startsAt).getTime() > data.now ? (
+                          <Button size="xs" variant="soft" disabled={pending} onClick={() => openMove(a)}>
+                            Move
+                          </Button>
+                        ) : null}
                         {data.canRecordPayment &&
                         a.balancePaisa > 0 &&
                         !['cancelled', 'no_show'].includes(a.status) ? (
@@ -458,7 +586,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
                             Record payment
                           </Button>
                         ) : null}
-                        {!data.canChangeStatus && !data.canRecordPayment ? (
+                        {!data.canChangeStatus && !data.canRecordPayment && !data.canReschedule ? (
                           <small className="subtle">View only</small>
                         ) : null}
                       </div>
@@ -481,6 +609,93 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
             onClose={() => setOpen(false)}
           >
             {form}
+          </Modal>
+          <Modal
+            open={confirming !== null}
+            title={confirming?.action.label ?? ''}
+            size="narrow"
+            subtitle={
+              confirming
+                ? `${confirming.row.customer} · ${display(confirming.row.startsAt, data.timeZone)}`
+                : ''
+            }
+            onClose={() => setConfirming(null)}
+          >
+            {confirming ? (
+              <>
+                <p>{confirming.action.confirm}</p>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+                  <Button variant="" onClick={() => setConfirming(null)}>
+                    Keep appointment
+                  </Button>
+                  <Button
+                    disabled={pending}
+                    onClick={() => changeStatus(confirming.row, confirming.action.status)}
+                  >
+                    {confirming.action.label}
+                  </Button>
+                </div>
+              </>
+            ) : null}
+          </Modal>
+          <Modal
+            open={moving !== null}
+            title="Move appointment"
+            size="narrow"
+            subtitle={moving ? `${moving.customer} · ${moving.service}` : ''}
+            onClose={() => setMoving(null)}
+          >
+            {moving ? (
+              <form onSubmit={submitMove} aria-label="Move appointment">
+                {moveError ? (
+                  <p role="alert" style={{ color: 'var(--red)' }}>
+                    {moveError}
+                  </p>
+                ) : null}
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="move-staff">{data.terminology?.provider ?? 'Service provider'}</label>
+                    <select
+                      id="move-staff"
+                      className="input"
+                      value={moveStaff}
+                      onChange={(e) => setMoveStaff(e.target.value)}
+                    >
+                      {data.staff
+                        .filter((s) => s.branchIds.includes(moving.branchId) || s.id === moving.staffId)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="move-time">New date and start time</label>
+                    <input
+                      id="move-time"
+                      className="input"
+                      type="datetime-local"
+                      required
+                      value={moveTime}
+                      onChange={(e) => setMoveTime(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="info-box" style={{ margin: '14px 0' }}>
+                  The booking keeps its invoice and history. Opening hours, the roster, leave and overlaps are
+                  checked again when you save.
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                  <Button variant="" onClick={() => setMoving(null)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={pending}>
+                    {pending ? 'Checking availability…' : 'Move appointment'}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
           </Modal>
           <Modal
             open={paying !== null}
