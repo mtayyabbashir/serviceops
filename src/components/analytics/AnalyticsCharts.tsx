@@ -103,6 +103,7 @@ export function AnalyticsCharts({ rows, from, to }: { rows: ReportRow[]; from: s
   // Round the axis up to a 1/2/5 step so the four gridlines show whole numbers (no "0.75 appointments").
   const step = niceStep(Math.max(1, ...items.map(amount)) / 4);
   const max = step * 4;
+  const barMax = Math.max(1, ...items.map(amount));
   const plot = { left: 58, top: 20, width: 602, height: 180 };
   const x = (i: number) =>
     plot.left + (items.length === 1 ? plot.width / 2 : (i * plot.width) / Math.max(1, items.length - 1));
@@ -219,13 +220,13 @@ export function AnalyticsCharts({ rows, from, to }: { rows: ReportRow[]; from: s
           {items.map((r) => (
             <div key={r.group_name} style={{ marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <span>{groupLabel(r, items)}</span>
+                <span>{groupLabel(r, source)}</span>
                 <strong>{reportValue(r)}</strong>
               </div>
               <div aria-hidden="true" style={{ height: 10, background: '#edf1f2', borderRadius: 5 }}>
                 <div
                   style={{
-                    width: Math.max(0, (amount(r) / max) * 100) + '%',
+                    width: Math.max(0, (amount(r) / barMax) * 100) + '%',
                     height: '100%',
                     background: '#087f78',
                     borderRadius: 5,
