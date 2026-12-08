@@ -82,7 +82,7 @@ select is(
         'create_invitation', 'invitable_roles', 'list_invitations', 'resend_invitation', 'revoke_invitation',  -- FEAT-006, reviewed: user.invite / user.view + delegation checked inside
         'assignable_roles', 'change_member_roles', 'member_directory',  -- FEAT-005, reviewed: role.assign + FEAT-006 delegation rules, user.view + visible memberships checked inside
         'save_staff_profile', 'save_staff_week', 'save_roster_exception', 'delete_roster_exception',  -- FEAT-012, reviewed: staff.manage / roster.manage with branch scope checked inside
-        'create_appointment', 'change_appointment_status', 'reschedule_appointment',  -- FEAT-014 in security review: booking and state-change RPCs
+        'create_appointment', 'change_appointment_status', 'reschedule_appointment', 'booking_availability',  -- FEAT-014 in security review: booking and state-change RPCs
         -- Explicit feature RPC candidates; independent review remains a release gate.
         'change_member_status', 'record_payment_refund', 'close_cash_day', 'finance_summary',
         'inventory_command', 'package_command', 'package_summary',

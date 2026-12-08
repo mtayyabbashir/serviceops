@@ -30,4 +30,13 @@ export const dayParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export function dayOf(params: { day?: string | string[] }): string | undefined {
   return typeof params.day === 'string' ? params.day : undefined;
 }
+/** Free start times of a service at a branch on one local day (optionally one provider). */
+export const availabilityInput = z.object({
+  tenant: z.string().min(2).max(100),
+  branchId: z.string().uuid(),
+  serviceId: z.string().uuid(),
+  day: dayParam,
+  staffId: z.string().uuid().optional(),
+});
+export type AvailabilitySlot = { staffId: string; startsAt: string };
 export type BookingInput = z.infer<typeof bookingInput>;

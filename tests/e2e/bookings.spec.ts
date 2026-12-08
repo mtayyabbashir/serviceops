@@ -148,3 +148,45 @@ test('a no-show asks for confirmation and can be restored the same day', async (
   );
   expect(restored).toEqual({ status: 'confirmed', invoice: 'open' });
 });
+
+test('free times show open slots per provider and fill the booking form', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  const f = await seedFixture(`ft${info.project.name.replace(/[^a-z0-9]/gi, '')}`);
+  await seedBooking(f, f.first.id, tomorrowAt('11:00'));
+  const [{ day }] = (await queryLocal<{ day: string }>(
+    `select to_char((now() at time zone 'Asia/Karachi')::date + 1, 'YYYY-MM-DD') as day`,
+  )) as [{ day: string }];
+
+  await signIn(page, PERSONA.receptionist);
+  await expect(page).toHaveURL(/\/app\/elmwood-dental/);
+  await page.goto('/app/elmwood-dental/quick-book');
+  const form = page.getByRole('form', { name: 'Create appointment' });
+  await form.getByLabel('Branch').selectOption(BRANCH);
+  await form.getByLabel('Service', { exact: true }).selectOption(f.serviceId);
+
+  const free = form.getByRole('region', { name: 'Free times' });
+  await free.getByLabel('Day').fill(day);
+  const first = free.getByRole('group', { name: f.first.display_name });
+  await expect(first.getByRole('button', { name: `${f.first.display_name} at 10:30` })).toBeVisible();
+  // 11:00 is booked; the 30-minute service cannot start at 10:45 or 11:15 either.
+  await expect(first.getByRole('button', { name: `${f.first.display_name} at 11:00` })).toHaveCount(0);
+  await expect(first.getByRole('button', { name: `${f.first.display_name} at 10:45` })).toHaveCount(0);
+  await expect(first.getByRole('button', { name: `${f.first.display_name} at 11:15` })).toHaveCount(0);
+  // The other provider is free then.
+  await expect(free.getByRole('button', { name: `${f.second.display_name} at 11:00` })).toBeVisible();
+
+  await first.getByRole('button', { name: `${f.first.display_name} at 11:30` }).click();
+  await expect(form.getByLabel(/provider|dentist/i)).toHaveValue(f.first.id);
+  await expect(form.getByLabel('Date and start time')).toHaveValue(`${day}T11:30`);
+
+  await form.getByRole('combobox', { name: /Search customers/ }).fill(f.customer);
+  await form.getByRole('option', { name: new RegExp(f.customer) }).click();
+  await form.getByRole('button', { name: 'Confirm appointment' }).click();
+  await expect(page.getByText('Booking confirmed and saved')).toBeVisible();
+  const booked = await queryLocal<{ local: string }>(
+    `select to_char(starts_at at time zone 'Asia/Karachi', 'HH24:MI') as local from public.appointments
+      where staff_id = $1 and status = 'confirmed' order by starts_at`,
+    [f.first.id],
+  );
+  expect(booked.map((b) => b.local)).toEqual(['11:00', '11:30']);
+});

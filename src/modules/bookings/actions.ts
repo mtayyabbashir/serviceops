@@ -2,7 +2,13 @@
 import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireWorkspace } from '@/modules/tenancy/context';
-import { bookingInput, rescheduleInput, statusInput } from './schema';
+import {
+  availabilityInput,
+  bookingInput,
+  rescheduleInput,
+  statusInput,
+  type AvailabilitySlot,
+} from './schema';
 
 export type BookingResult = { ok: true; id?: string } | { ok: false; error: string };
 const ERRORS: Record<string, string> = {
@@ -106,4 +112,32 @@ export async function rescheduleAppointment(input: unknown): Promise<BookingResu
   revalidatePath(`/app/${v.tenant}/frontdesk`);
   revalidatePath(`/app/${v.tenant}/calendar`);
   return { ok: true, id: v.id };
+}
+
+export type AvailabilityResult = { ok: true; slots: AvailabilitySlot[] } | { ok: false; error: string };
+/** Free start times for the booking form (advisory: create_appointment re-checks on save). */
+export async function loadAvailability(input: unknown): Promise<AvailabilityResult> {
+  const parsed = availabilityInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Choose a branch, service and day.' };
+  const v = parsed.data;
+  const ctx = await context(v.tenant, 'appointment.create');
+  if ('error' in ctx) return { ok: false, error: ctx.error ?? 'Not authorized.' };
+  const { data, error } = await ctx.supabase.rpc('booking_availability', {
+    p_tenant_id: ctx.workspace.tenant.id,
+    p_branch_id: v.branchId,
+    p_service_id: v.serviceId,
+    p_day: v.day,
+    ...(v.staffId ? { p_staff_id: v.staffId } : {}),
+  });
+  if (error) {
+    if (!ERRORS[error.message]) console.error('booking_availability failed', { code: error.code });
+    return {
+      ok: false,
+      error: error.message === 'invalid_start' ? 'Choose today or a later day.' : errorFor(error.message),
+    };
+  }
+  return {
+    ok: true,
+    slots: (data ?? []).map((r) => ({ staffId: r.staff_id, startsAt: r.starts_at })),
+  };
 }
