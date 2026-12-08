@@ -2327,7 +2327,7 @@ isOneToOne: false
                            },
 "booking_availability":
 { Args: { "p_branch_id": string,"p_day": string,"p_service_id": string,"p_staff_id"?: string,"p_tenant_id": string }; Returns: {
-              "staff_id": string,"starts_at": string
+              "staff_id": string,"starts_at": (string)[]
             }[]
                            },
 "bootstrap_platform_admin":

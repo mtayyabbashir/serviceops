@@ -138,6 +138,8 @@ export async function loadAvailability(input: unknown): Promise<AvailabilityResu
   }
   return {
     ok: true,
-    slots: (data ?? []).map((r) => ({ staffId: r.staff_id, startsAt: r.starts_at })),
+    slots: (data ?? []).flatMap((r) =>
+      (r.starts_at ?? []).map((startsAt) => ({ staffId: r.staff_id, startsAt })),
+    ),
   };
 }

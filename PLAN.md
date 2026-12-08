@@ -4,12 +4,12 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 
 ## Current status
 
-| Field                 | Value                                                                                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase                 | **Phase 3: implementation. Release stabilization: pilot core hardening (Phase 2)**                                                    |
-| Last updated          | 2026-12-08                                                                                                                            |
-| Current task          | Phase 2: medium security findings (PR #66: SEC-AUTH-03, SEC-PORTAL-01, SEC-AUTH-01, SEC-RPC-01)                                       |
-| Next recommended task | Availability grid for the front desk (KI-07), staging end-to-end acceptance of the pilot journeys, production release plan (approval) |
+| Field                 | Value                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Phase                 | **Phase 3: implementation. Release stabilization: pilot core hardening (Phase 2)**                                            |
+| Last updated          | 2026-12-08                                                                                                                    |
+| Current task          | Phase 2: free times (PR #67, KI-07), paid cancellations (PR #68, KI-06), Next.js 16.5 (PR #61); pilot acceptance on staging   |
+| Next recommended task | Pilot acceptance on staging (docs/PILOT_ACCEPTANCE.md), production release plan (needs Product Owner approval and D-08 email) |
 
 ## Pilot release 2026-12-08
 
@@ -20,7 +20,9 @@ Deployed to staging (https://serviceops-staging.vercel.app) from `main`: FEAT-00
 **Phase 2 (in progress):**
 
 - [x] FEAT-014 bookings: independent Stage 8 review done; fixes merged in PR #65 and migration applied to staging (staff reschedule/reassign, cancel permission, date-window lists, status guards with undo). Open: KI-06 refunds, KI-07 availability grid, KI-08 midnight end.
-- [~] Security: SEC-AUTH-03 mitigated (live session check; hosted retest pending); SEC-PORTAL-01 mitigated (portal closed in the database); SEC-AUTH-01 mitigated (hosted Auth limits); SEC-RPC-01 analysed and accepted; SEC-AUTH-02 fixed in code, hosted verification needs email (D-08).
+- [x] Security: SEC-AUTH-03 mitigated (live session check, merged in PR #66; staging verified 2026-12-08 with simulated live and revoked tokens against the hosted `auth.sessions`); SEC-PORTAL-01 mitigated (portal closed in the database on staging); SEC-AUTH-01 mitigated (hosted Auth limits); SEC-RPC-01 analysed and accepted; SEC-AUTH-02 fixed in code, hosted verification needs email (D-08).
+- [~] FEAT-014 follow-ups: free times per provider (PR #67, KI-07); paid cancellations and refunds (PR #68, KI-06; cancellation-fee policy needs a Product Owner decision).
+- [ ] Pilot acceptance on staging: checklist `docs/PILOT_ACCEPTANCE.md` (test accounts from Platform Console → Staging test users).
 - [ ] Product Owner: Resend account and sending domain DNS (D-08), production Supabase/Vercel projects and plan (SEC-INFRA-02 leaked-password protection needs a paid plan), GitHub plan for branch protection (SEC-INFRA-01).
 
 ## Release stabilization (2026-12-07)

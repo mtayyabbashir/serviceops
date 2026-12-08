@@ -3,7 +3,7 @@
 -- create_appointment accepts. Synthetic data only.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 insert into auth.users(id,email,aud,role) values
  ('e4000000-0000-4000-8000-000000000001','admin@av.test','authenticated','authenticated'),
@@ -80,9 +80,9 @@ create function pg_temp.as_user(p_sub text) returns void language sql as $$
  select set_config('request.jwt.claims',json_build_object('sub',p_sub,'role','authenticated','aal','aal1')::text,true);
 $$;
 create function pg_temp.slots(p_staff text, p_day int default 1) returns text[] language sql as $$
- select coalesce(array_agg(to_char(a.starts_at at time zone 'Asia/Karachi','HH24:MI') order by a.starts_at), '{}')
+ select coalesce(array_agg(to_char(t at time zone 'Asia/Karachi','HH24:MI') order by t), '{}')
    from public.booking_availability('e4010000-0000-4000-8000-000000000001','e4020000-0000-4000-8000-000000000001',
-        'e4060000-0000-4000-8000-000000000001', pg_temp.day(p_day), p_staff::uuid) a;
+        'e4060000-0000-4000-8000-000000000001', pg_temp.day(p_day), p_staff::uuid) a, unnest(a.starts_at) t;
 $$;
 grant execute on function pg_temp.at(int,text), pg_temp.day(int), pg_temp.as_user(text), pg_temp.slots(text,int) to authenticated;
 
@@ -98,8 +98,11 @@ select is(pg_temp.slots('e4070000-0000-4000-8000-000000000002'), '{}'::text[],
 select is((select count(distinct a.staff_id)::int from public.booking_availability('e4010000-0000-4000-8000-000000000001',
    'e4020000-0000-4000-8000-000000000001','e4060000-0000-4000-8000-000000000001', pg_temp.day(1)) a), 2,
   'without a provider filter every provider with free time is listed');
-select ok((select bool_and(a.starts_at >= now()) from public.booking_availability('e4010000-0000-4000-8000-000000000001',
-   'e4020000-0000-4000-8000-000000000001','e4060000-0000-4000-8000-000000000001', pg_temp.day(0)) a) is not false,
+select is((select count(*)::int from public.booking_availability('e4010000-0000-4000-8000-000000000001',
+   'e4020000-0000-4000-8000-000000000001','e4060000-0000-4000-8000-000000000001', pg_temp.day(1)) a), 2,
+  'one row per provider with free time (keeps large teams within the API row cap)');
+select ok((select bool_and(t >= now()) from public.booking_availability('e4010000-0000-4000-8000-000000000001',
+   'e4020000-0000-4000-8000-000000000001','e4060000-0000-4000-8000-000000000001', pg_temp.day(0)) a, unnest(a.starts_at) t) is not false,
   'today lists only times that have not passed');
 select throws_ok($$select pg_temp.slots('e4070000-0000-4000-8000-000000000001', -1)$$, 'P0001', 'invalid_start',
   'past days are refused');

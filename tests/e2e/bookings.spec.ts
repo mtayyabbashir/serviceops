@@ -41,13 +41,10 @@ async function seedFixture(label: string, hours: [string, string] = ['09:00', '2
       [TENANT, s.id, BRANCH, hours[0], hours[1]],
     );
   }
+  const phone = `+92300${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
   const [customer] = await queryLocal<{ id: string }>(
     `insert into public.customers (tenant_id, full_name, phone_e164) values ($1, $2, $3) returning id`,
-    [
-      TENANT,
-      `Booking Customer ${stamp}`,
-      `+92300${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`,
-    ],
+    [TENANT, `Booking Customer ${stamp}`, phone],
   );
   const first = staff.find((s) => s.display_name.startsWith('Dr First'))!;
   const second = staff.find((s) => s.display_name.startsWith('Dr Second'))!;
@@ -58,6 +55,8 @@ async function seedFixture(label: string, hours: [string, string] = ['09:00', '2
     second,
     customerId: customer!.id,
     customer: `Booking Customer ${stamp}`,
+    // Searches use the full number: name search ignores digits, and the stamp contains some.
+    phoneLocal: `0${phone.slice(3)}`,
   };
 }
 
@@ -149,6 +148,30 @@ test('a no-show asks for confirmation and can be restored the same day', async (
   expect(restored).toEqual({ status: 'confirmed', invoice: 'open' });
 });
 
+test('cancelling a paid booking says the payment needs a refund', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  const f = await seedFixture(`pd${info.project.name.replace(/[^a-z0-9]/gi, '')}`);
+  const id = await seedBooking(f, f.first.id, tomorrowAt('15:00'));
+  await queryLocal(
+    `update public.invoices set paid_paisa = 150000, status = 'paid' where appointment_id = $1`,
+    [id],
+  );
+  const [{ day }] = (await queryLocal<{ day: string }>(
+    `select to_char((now() at time zone 'Asia/Karachi')::date + 1, 'YYYY-MM-DD') as day`,
+  )) as [{ day: string }];
+
+  await signIn(page, PERSONA.receptionist);
+  await expect(page).toHaveURL(/\/app\/elmwood-dental/);
+  await page.goto(`/app/elmwood-dental/appointments?day=${day}`);
+  const row = page.getByRole('row').filter({ hasText: f.customer });
+  await row.getByRole('button', { name: 'Cancel' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Cancel' });
+  await expect(confirm).toContainText('Rs 1,500 was paid on it');
+  await expect(confirm).toContainText('refund it from Payments');
+  await confirm.getByRole('button', { name: 'Keep appointment' }).click();
+  await expect(confirm).toBeHidden();
+});
+
 test('free times show open slots per provider and fill the booking form', async ({ page }, info) => {
   test.setTimeout(60_000);
   const f = await seedFixture(`ft${info.project.name.replace(/[^a-z0-9]/gi, '')}`);
@@ -179,7 +202,7 @@ test('free times show open slots per provider and fill the booking form', async 
   await expect(form.getByLabel(/provider|dentist/i)).toHaveValue(f.first.id);
   await expect(form.getByLabel('Date and start time')).toHaveValue(`${day}T11:30`);
 
-  await form.getByRole('combobox', { name: /Search customers/ }).fill(f.customer);
+  await form.getByRole('combobox', { name: /Search customers/ }).fill(f.phoneLocal);
   await form.getByRole('option', { name: new RegExp(f.customer) }).click();
   await form.getByRole('button', { name: 'Confirm appointment' }).click();
   await expect(page.getByText('Booking confirmed and saved')).toBeVisible();

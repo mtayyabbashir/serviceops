@@ -1,8 +1,9 @@
 -- FEAT-014 KI-07: staff see a provider's free start times before booking instead of learning of a
 -- conflict when they save. Read-only helper for the booking form. Forward-only.
 --
--- public.booking_availability returns, for one branch, service and local day, the start times (15-minute
--- grid) at which each bookable provider of the branch could take the service. It applies the checks of
+-- public.booking_availability returns, for one branch, service and local day, one row per bookable provider
+-- of the branch with the start times (15-minute grid, ascending) at which they could take the service.
+-- One row per provider keeps the answer within the Data API row cap (max_rows) for large teams. It applies the checks of
 -- create_appointment, except the industry daily capacity is applied per provider rather than per slot:
 --   * branch opening hours and the provider's working windows (weekly hours, date rosters, leave),
 --     buffers included;
@@ -16,7 +17,7 @@
 
 create function public.booking_availability(p_tenant_id uuid, p_branch_id uuid, p_service_id uuid,
     p_day date, p_staff_id uuid default null)
-returns table (staff_id uuid, starts_at timestamptz)
+returns table (staff_id uuid, starts_at timestamptz[])
 language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := auth.uid();
@@ -89,7 +90,7 @@ begin
       from generate_series(v_open, v_close, interval '15 minutes') g(dt)
      where g.dt >= now() + make_interval(mins => coalesce(v_notice, 0))
   )
-  select distinct win.sid, grid.dt
+  select win.sid, array_agg(distinct grid.dt order by grid.dt)
     from grid join win on win.ws <= grid.f and win.we >= grid.e
    where grid.f >= v_open and grid.e <= v_close
      and (grid.f at time zone v_branch.time_zone)::date = p_day
@@ -109,7 +110,8 @@ begin
               from public.resources re
              where re.tenant_id = p_tenant_id and re.branch_id = p_branch_id
                and re.resource_type_id = sr.resource_type_id and re.status = 'active'))
-   order by 1, 2;
+   group by win.sid
+   order by 1;
 end;
 $$;
 comment on function public.booking_availability(uuid, uuid, uuid, date, uuid) is
