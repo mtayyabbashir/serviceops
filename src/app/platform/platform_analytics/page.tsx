@@ -27,6 +27,7 @@ export default async function PlatformAnalytics({
   return (
     <>
       <PageHead
+        eyebrow="SAAS ADMIN CONSOLE"
         title="Platform analytics"
         subtitle="Aggregate business adoption and operational indicators; no customer identities."
       />

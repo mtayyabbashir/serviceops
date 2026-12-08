@@ -33,12 +33,9 @@ export default async function SectionPage({ params }: { params: Params }) {
   }
   return (
     <>
-      <PageHead title={item.title} subtitle={`Delivered in Wave ${item.wave} of the roadmap`} />
-      <Card title={item.label} subtitle="Module not connected yet">
-        <EmptyState
-          title="Coming soon"
-          description={`This module is built in Wave ${item.wave}. Its approved design is preserved in the prototype and will be ported here unchanged.`}
-        />
+      <PageHead title={item.title} subtitle="Not available yet" />
+      <Card title={item.label}>
+        <EmptyState title="Coming soon" description="This area will be added in a later release." />
       </Card>
     </>
   );

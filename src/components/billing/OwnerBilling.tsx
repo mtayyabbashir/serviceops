@@ -1,17 +1,19 @@
-import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
+import { AccessRequired, Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitives';
 import { BillingForm } from './BillingForm';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ownerSchema, money, local, cycles } from '@/modules/billing/schema';
 import { humanize } from '@/lib/format';
 
-export async function OwnerBilling({ slug }: { slug: string }) {
+/** `profileHref` only from inside the workspace: a suspended business's profile page redirects back to billing. */
+export async function OwnerBilling({ slug, profileHref }: { slug: string; profileHref?: string }) {
   const db = await createSupabaseServerClient();
   const { data, error } = await db.rpc('saas_owner_view', { p_slug: slug });
   if (error)
     return (
-      <PageHead
-        title="Billing access unavailable"
-        subtitle="An authorized organization administrator with verified MFA is required."
+      <AccessRequired
+        title="Your subscription"
+        reason="Billing is available to business administrators with two-step verification on their account. Set it up from your profile, then sign in again to see your plan and invoices."
+        profileHref={profileHref}
       />
     );
   const result = ownerSchema.safeParse(data);
