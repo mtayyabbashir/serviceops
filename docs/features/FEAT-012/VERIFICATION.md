@@ -41,3 +41,17 @@ Screenshots of the roster page (desktop and mobile) and the edit-hours dialog re
 | m6  | Rate-limit disclosure                                                                           | SECURITY_REVIEW states refused calls don't consume the limit                                                                                   | docs                        |
 | m7  | Relinking exposed earlier leave reasons                                                         | relinking refused while the profile has leave history                                                                                          | pgTAP 090 "m7"              |
 | nit | Time zones, 24:00, no-op saves, inactive week, suspended branch, 500 rows, Approve confirmation | "today" from `tenants.time_zone`; 23:59 limit in DB; no-op skips version/audit; `staff_inactive`; documented; truncation notes; Approve dialog | pgTAP, E2E roster           |
+
+## D-16 (b) booking guard (2026-12-08, local)
+
+Run on branch `feat/d16b-roster-booking-guard` after `supabase db reset --local`.
+
+| Check                                    | Command / method                                                                            | Result                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| pgTAP (all)                              | `pnpm test:db`                                                                              | PASS: 46 files, 1042 assertions (`370_roster_booking_guard`: 17)                                                |
+| Unit                                     | `pnpm test`                                                                                 | 500/500                                                                                                         |
+| Lint / types                             | `pnpm lint`, `pnpm typecheck`, `pnpm db:types`                                              | 0 errors (2 pre-existing warnings), clean, no type drift                                                        |
+| Race: booking commits first              | two `psql` sessions; booking holds its transaction 3 s while the person's hours are deleted | roster change waits, then `booking_conflict`                                                                    |
+| Race: roster change commits first        | two `psql` sessions; hours deleted and held 3 s while a booking is inserted                 | booking waits, then `outside_staff_roster`; no booking stored                                                   |
+| PostgREST path (review finding 8)        | supabase-js as the e2e owner calls `save_staff_week` that would strand a committed booking  | `code P0001`, `message booking_conflict`, `details` = JSON with `count` and `starts_at`/`ends_at` only          |
+| E2E (full, on this container's Chromium) | `playwright test --trace off` (run before the review fixes)                                 | 212 passed, 17 skipped, 3 failed: visual snapshots only (2% pixel diff; baselines are from the CI Docker image) |
