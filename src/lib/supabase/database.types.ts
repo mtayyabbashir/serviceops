@@ -2325,6 +2325,11 @@ isOneToOne: false
               "action": string,"actor_type": string,"actor_user_id": string,"id": number,"ip": unknown,"metadata": Json,"occurred_at": string,"outcome": string,"request_id": string,"resource_id": string,"resource_type": string
             }[]
                            },
+"booking_availability":
+{ Args: { "p_branch_id": string,"p_day": string,"p_service_id": string,"p_staff_id"?: string,"p_tenant_id": string }; Returns: {
+              "staff_id": string,"starts_at": (string)[]
+            }[]
+                           },
 "bootstrap_platform_admin":
 { Args: { "p_user_id": string }; Returns: undefined
                            },

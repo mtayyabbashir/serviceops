@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-08 · **Bookings: free times (KI-07)**: the booking form shows each provider's free start times for the chosen service and day (working hours, leave, buffers, existing bookings, rooms/equipment and clinic daily limits applied); picking one fills the provider and time. Saving still re-checks everything.
 - 2026-12-08 · **Bookings: paid cancellations (KI-06)**: cancelling or marking no-show on a paid booking now says the payment stays recorded until it is refunded from Payments; once every payment on a cancelled or no-show booking is refunded, its invoice is void instead of being reported as owed.
 - 2026-12-08 · Security: signing out, signing out other sessions or a password reset now ends access at the next request instead of when the access token expires (SEC-AUTH-03); the customer portal is closed in the database until a platform operator enables it (SEC-PORTAL-01); staging Auth rate limits tightened (SEC-AUTH-01).
 - 2026-12-08 · **Bookings (FEAT-014 review)**: staff can move a booking to another time or provider (it keeps its invoice and history); cancelling needs the cancel permission; check-in only on the day, no-show only after the start, with confirmation, and both can be undone; the front desk and appointment lists show a chosen day or week instead of the latest 250 bookings; staff bookings can no longer be labelled online; providers book only themselves.
