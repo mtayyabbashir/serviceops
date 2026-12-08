@@ -3,15 +3,16 @@ import { BillingForm } from './BillingForm';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ownerSchema, money, local, cycles } from '@/modules/billing/schema';
 
-export async function OwnerBilling({ slug }: { slug: string }) {
+/** `profileHref` only from inside the workspace: a suspended business's profile page redirects back to billing. */
+export async function OwnerBilling({ slug, profileHref }: { slug: string; profileHref?: string }) {
   const db = await createSupabaseServerClient();
   const { data, error } = await db.rpc('saas_owner_view', { p_slug: slug });
   if (error)
     return (
       <AccessRequired
         title="Your subscription"
-        reason="Billing is available to business administrators with two-step verification on their account. Set it up and sign in again to see your plan and invoices."
-        profileHref={'/app/' + slug + '/profile'}
+        reason="Billing is available to business administrators with two-step verification on their account. Set it up from your profile, then sign in again to see your plan and invoices."
+        profileHref={profileHref}
       />
     );
   const result = ownerSchema.safeParse(data);
