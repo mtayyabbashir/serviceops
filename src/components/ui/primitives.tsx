@@ -121,16 +121,17 @@ export function DataTable({
   children,
   rowCount,
   emptyTitle = 'Nothing to show',
+  emptyDescription = 'Add records or change your current filters.',
   caption,
 }: {
   columns: readonly string[];
   children: ReactNode;
   rowCount: number;
   emptyTitle?: string;
+  emptyDescription?: string;
   caption?: string;
 }) {
-  if (rowCount === 0)
-    return <EmptyState title={emptyTitle} description="Add records or change your current filters." />;
+  if (rowCount === 0) return <EmptyState title={emptyTitle} description={emptyDescription} />;
   return (
     // Focusable labelled region so keyboard users can scroll wide tables (axe: scrollable-region-focusable).
     <div className="table-wrap" tabIndex={0} role="region" aria-label={caption ?? 'Data table'}>

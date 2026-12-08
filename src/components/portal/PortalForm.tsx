@@ -23,7 +23,11 @@ export function PortalForm({
           {pending ? 'Please wait…' : label}
         </button>
       </fieldset>
-      {state.message ? <p role="status">{state.message}</p> : null}
+      {state.message ? (
+        <div className={(state.ok ? 'info-box' : 'alert-strip') + ' portal-status'} role="status">
+          {state.message}
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -80,7 +84,11 @@ export function BookingAction({
           {pending ? 'Saving…' : label}
         </button>
       </fieldset>
-      <p role="status">{message}</p>
+      {message ? (
+        <div className="info-box portal-status" role="status">
+          {message}
+        </div>
+      ) : null}
     </form>
   );
 }
