@@ -23,7 +23,11 @@ export function PortalForm({
           {pending ? 'Please wait…' : label}
         </button>
       </fieldset>
-      {state.message ? <p role="status">{state.message}</p> : null}
+      {state.message ? (
+        <div className={(state.ok ? 'info-box' : 'alert-strip') + ' portal-status'} role="status">
+          {state.message}
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -43,6 +47,7 @@ export function BookingAction({
 }) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState('');
+  const [ok, setOk] = useState(false);
   const retry = useRef<{ data: string; key: string } | null>(null);
   const router = useRouter();
   return (
@@ -64,11 +69,13 @@ export function BookingAction({
           try {
             const result = await runPortalCommand(slug, key, payload);
             setMessage(result.message ?? '');
+            setOk(Boolean(result.ok));
             if (result.ok) {
               retry.current = null;
               router.refresh();
             }
           } catch {
+            setOk(false);
             setMessage('Request interrupted. Retry with the same values.');
           }
         });
@@ -80,7 +87,11 @@ export function BookingAction({
           {pending ? 'Saving…' : label}
         </button>
       </fieldset>
-      <p role="status">{message}</p>
+      {message ? (
+        <div className={(ok ? 'info-box' : 'alert-strip') + ' portal-status'} role="status">
+          {message}
+        </div>
+      ) : null}
     </form>
   );
 }

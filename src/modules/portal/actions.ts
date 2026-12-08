@@ -21,7 +21,8 @@ import {
   adminPayload,
 } from './schema';
 
-type State = { ok?: boolean; message?: string };
+// `email` echoes the caller's own normalised input on the neutral answer, so the next step can show it.
+type State = { ok?: boolean; message?: string; email?: string };
 const base = (slug: string) => '/portal/' + slug;
 
 export async function registerEmail(slug: string, _state: State, form: FormData): Promise<State> {
@@ -29,6 +30,7 @@ export async function registerEmail(slug: string, _state: State, form: FormData)
   const started = Date.now();
   const parsed = emailSchema.safeParse(form.get('email'));
   const neutral = {
+    email: parsed.success ? parsed.data : undefined,
     ok: true,
     message:
       'If registration is available for this email, a verification code will be sent. If you already have an account, sign in or reset your password.',
@@ -242,6 +244,7 @@ export async function requestPortalReset(slug: string, _state: State, form: Form
   const started = Date.now();
   const email = emailSchema.safeParse(form.get('email'));
   const neutral = {
+    email: email.success ? email.data : undefined,
     ok: true,
     message:
       'If an eligible customer account exists, a recovery code will be sent. Staff and MFA-enabled accounts should use the regular password recovery process.',

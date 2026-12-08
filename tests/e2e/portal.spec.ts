@@ -13,22 +13,25 @@ test('customer can register, sign in and recover a password using local Mailpit'
   const password = 'Local portal test password 2026';
   const nextPassword = 'Local portal recovered password 2026';
   await clearMailbox(email);
+  // Recovery for an address with no account looks exactly like the real thing (no enumeration).
+  await page.goto(portal + '/forgot-password');
+  await page.getByLabel('Email address').fill('nobody.' + Date.now() + '@elmwood.test');
+  await page.getByRole('button', { name: 'Send recovery code' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'a 6-digit code is on its way' })).toBeVisible();
   await page.goto(portal);
-  await expect(page.getByRole('heading', { name: 'Customer sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.getByRole('link', { name: 'Create an account' }).click();
-  const request = page
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Send verification code' }) });
-  await request.getByLabel('Email').fill(email);
-  await request.getByRole('button', { name: 'Send verification code' }).click();
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+  await page.getByLabel('Email address').fill(email);
+  await page.getByRole('button', { name: 'Send verification code' }).click();
+  // The confirmation step is unmistakable and carries the email over (no second email field).
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: email })).toBeVisible();
   const verification = await waitForEmail(email, /Verify your ServiceOps customer account/);
-  const confirm = page
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Verify and register' }) });
-  await confirm.getByLabel('Email').fill(email);
-  await confirm.getByLabel('Verification code').fill(sixDigitCode(verification.Text));
-  await confirm.getByLabel('Password (12 characters minimum)').fill(password);
-  await confirm.getByRole('button', { name: 'Verify and register' }).click();
+  await page.getByLabel('Verification code').fill(sixDigitCode(verification.Text));
+  await page.getByLabel('Choose a password').fill(password);
+  await page.getByRole('button', { name: 'Verify and create account' }).click();
   await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible();
   await page.getByLabel('Full name').fill('Portal test customer ' + info.project.name);
   const phone = '+923' + String(Date.now()).slice(-9);
@@ -42,28 +45,24 @@ test('customer can register, sign in and recover a password using local Mailpit'
     ),
   ).toHaveLength(0);
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'My appointments' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
-  const recovery = page
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Send recovery code' }) });
-  await recovery.getByLabel('Email').fill(email);
-  await recovery.getByRole('button', { name: 'Send recovery code' }).click();
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+  await page.getByLabel('Email address').fill(email);
+  await page.getByRole('button', { name: 'Send recovery code' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   const recoveryMail = await waitForEmail(email, /Customer password recovery/);
-  const reset = page
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Reset password', exact: true }) });
-  await reset.getByLabel('Email').fill(email);
-  await reset.getByLabel('Recovery code').fill(sixDigitCode(recoveryMail.Text));
-  await reset.getByLabel('New password').fill(nextPassword);
-  await reset.getByRole('button', { name: 'Reset password', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Customer sign in' })).toBeVisible();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(nextPassword);
+  await page.getByLabel('Recovery code').fill(sixDigitCode(recoveryMail.Text));
+  await page.getByLabel('New password').fill(nextPassword);
+  await page.getByRole('button', { name: 'Reset password', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(nextPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'My appointments' })).toBeVisible();
 });

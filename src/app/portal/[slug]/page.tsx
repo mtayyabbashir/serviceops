@@ -9,6 +9,7 @@ import { PortalForm, BookingAction } from '@/components/portal/PortalForm';
 import { completeProfile, portalLogout } from '@/modules/portal/actions';
 import { catalogSchema, dashboardSchema, money, localTime } from '@/modules/portal/service';
 import { Badge, Card, DataTable, PageHead } from '@/components/ui/primitives';
+import { PortalAppShell } from '@/components/portal/PortalAppShell';
 
 export default async function CustomerPortal({
   params,
@@ -42,15 +43,19 @@ export default async function CustomerPortal({
   const data = parsed.data;
   const logout = (
     <form action={portalLogout.bind(null, slug)}>
-      <button className="btn" type="submit">
+      <button className="btn sm" type="submit">
         Sign out
       </button>
     </form>
   );
   if (!data.registered)
     return (
-      <>
-        <PageHead title={business[0]!.name} subtitle="Complete your customer profile" actions={logout} />
+      <PortalAppShell businessName={business[0]!.name} signOut={logout}>
+        <PageHead
+          eyebrow="Welcome"
+          title="Complete your profile"
+          subtitle="One last step before you can book."
+        />
         <Card title="Your details">
           <p>
             If you already have a customer record, the business must verify your identity before connecting
@@ -67,7 +72,7 @@ export default async function CustomerPortal({
             </label>
           </PortalForm>
         </Card>
-      </>
+      </PortalAppShell>
     );
   const result = await db.rpc('portal_catalog', { p_slug: slug });
   const catalog = catalogSchema.safeParse(result.data);
@@ -108,8 +113,12 @@ export default async function CustomerPortal({
     data.invoices.some((i) => i.appointment_id === a.id && i.status === 'open' && i.paid_paisa === 0);
   const href = '/portal/' + slug;
   return (
-    <>
-      <PageHead title={business[0]!.name} subtitle={'Welcome, ' + data.profile.name} actions={logout} />
+    <PortalAppShell businessName={business[0]!.name} customerName={data.profile.name} signOut={logout}>
+      <PageHead
+        eyebrow="Customer portal"
+        title={'Welcome, ' + (data.profile.name.trim().split(/\s+/)[0] || data.profile.name)}
+        subtitle="Book a visit, manage your appointments and see your invoices."
+      />
       <Card
         title={reschedule ? 'Choose replacement time' : 'Book an appointment'}
         subtitle="Available times are checked again when you confirm. Only online-bookable services without required deposits are shown."
@@ -157,7 +166,7 @@ export default async function CustomerPortal({
                 defaultValue={validDay.success ? validDay.data : undefined}
               />
             </label>
-            <button className="btn" type="submit">
+            <button className="btn primary" type="submit">
               Find available times
             </button>
           </form>
@@ -235,6 +244,8 @@ export default async function CustomerPortal({
         <DataTable
           columns={['Service / provider', 'Branch', 'Start (PKT)', 'Status', 'Actions']}
           rowCount={data.appointments.length}
+          emptyTitle="No appointments yet"
+          emptyDescription="Book your first visit above. Your upcoming and past appointments will appear here."
         >
           {data.appointments.map((a) => (
             <tr key={a.id}>
@@ -274,6 +285,8 @@ export default async function CustomerPortal({
         <DataTable
           columns={['Invoice', 'Total', 'Paid', 'Balance', 'Status', 'Payment request']}
           rowCount={data.invoices.length}
+          emptyTitle="No invoices yet"
+          emptyDescription="Invoices for your appointments will appear here."
         >
           {data.invoices.map((i) => (
             <tr key={i.id}>
@@ -310,97 +323,103 @@ export default async function CustomerPortal({
           ))}
         </DataTable>
       </Card>
-      <div className="section-gap" />
-      <Card
-        title="My packages and memberships"
-        subtitle="Latest 100 purchases, if the package module is available."
-      >
-        <DataTable columns={['Plan', 'Remaining', 'Expiry', 'Status']} rowCount={data.packages.length}>
-          {data.packages.map((p) => (
-            <tr key={p.id}>
-              <td>{p.plan_name}</td>
-              <td>
-                {p.sessions_remaining} / {p.sessions_total}
-              </td>
-              <td>{p.expires_on}</td>
-              <td>
-                <Badge status={p.status} />
-              </td>
-            </tr>
-          ))}
-        </DataTable>
-      </Card>
-      <div className="section-gap" />
-      <Card
-        title="Purchase packages and memberships"
-        subtitle="Request a purchase after arranging payment with the business. Packages activate only after staff independently verify funds."
-      >
-        <DataTable
-          columns={['Plan', 'Sessions', 'Validity', 'Price', 'Action']}
-          rowCount={checkout.data.plans.length}
-        >
-          {checkout.data.plans.map((p) => (
-            <tr key={p.id}>
-              <td>{p.name}</td>
-              <td>{p.sessions}</td>
-              <td>{p.validity_days} days</td>
-              <td>{money(p.price_paisa)}</td>
-              <td>
-                {!pendingTarget('package', p.id) && catalog.data.branches.length ? (
-                  <details>
-                    <summary>Request purchase</summary>
-                    <CheckoutForm
-                      slug={slug}
-                      target={{
-                        kind: 'package',
-                        targetId: p.id,
-                        version: p.version,
-                        amountPaisa: p.price_paisa,
-                      }}
-                      branches={catalog.data.branches}
-                    />
-                  </details>
-                ) : (
-                  <p>Pending request or no available branch</p>
-                )}
-              </td>
-            </tr>
-          ))}
-        </DataTable>
-      </Card>
-      <div className="section-gap" />
-      <Card
-        title="My payment requests"
-        subtitle="Submitting a receipt does not charge your account or mark the invoice paid."
-      >
-        <DataTable
-          columns={['Type', 'Amount', 'Method', 'Status', 'Action']}
-          rowCount={checkout.data.requests.length}
-        >
-          {checkout.data.requests.map((r) => (
-            <tr key={r.id}>
-              <td>{r.kind}</td>
-              <td>{money(r.amount_paisa)}</td>
-              <td>{r.method}</td>
-              <td>
-                <Badge status={r.status} />
-              </td>
-              <td>{r.status === 'pending' ? <CancelCheckout slug={slug} id={r.id} /> : null}</td>
-            </tr>
-          ))}
-        </DataTable>
-      </Card>
-      <div className="section-gap" />
-      <Card title="Mobile verification">
-        <p>
-          {phoneStatus.error
-            ? 'Status unavailable'
-            : phoneStatus.data
-              ? 'Verified mobile number'
-              : 'Mobile number not verified'}
-        </p>
-        {!phoneStatus.data && process.env.PORTAL_SMS_ENABLED === 'true' ? (
-          <>
+      {data.packages.length ? (
+        <>
+          <div className="section-gap" />
+          <Card
+            title="My packages and memberships"
+            subtitle="Latest 100 purchases, if the package module is available."
+          >
+            <DataTable columns={['Plan', 'Remaining', 'Expiry', 'Status']} rowCount={data.packages.length}>
+              {data.packages.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.plan_name}</td>
+                  <td>
+                    {p.sessions_remaining} / {p.sessions_total}
+                  </td>
+                  <td>{p.expires_on}</td>
+                  <td>
+                    <Badge status={p.status} />
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          </Card>
+        </>
+      ) : null}
+      {checkout.data.plans.length ? (
+        <>
+          <div className="section-gap" />
+          <Card
+            title="Purchase packages and memberships"
+            subtitle="Request a purchase after arranging payment with the business. Packages activate only after staff independently verify funds."
+          >
+            <DataTable
+              columns={['Plan', 'Sessions', 'Validity', 'Price', 'Action']}
+              rowCount={checkout.data.plans.length}
+            >
+              {checkout.data.plans.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.name}</td>
+                  <td>{p.sessions}</td>
+                  <td>{p.validity_days} days</td>
+                  <td>{money(p.price_paisa)}</td>
+                  <td>
+                    {!pendingTarget('package', p.id) && catalog.data.branches.length ? (
+                      <details>
+                        <summary>Request purchase</summary>
+                        <CheckoutForm
+                          slug={slug}
+                          target={{
+                            kind: 'package',
+                            targetId: p.id,
+                            version: p.version,
+                            amountPaisa: p.price_paisa,
+                          }}
+                          branches={catalog.data.branches}
+                        />
+                      </details>
+                    ) : (
+                      <p>Pending request or no available branch</p>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          </Card>
+        </>
+      ) : null}
+      {checkout.data.requests.length ? (
+        <>
+          <div className="section-gap" />
+          <Card
+            title="My payment requests"
+            subtitle="Submitting a receipt does not charge your account or mark the invoice paid."
+          >
+            <DataTable
+              columns={['Type', 'Amount', 'Method', 'Status', 'Action']}
+              rowCount={checkout.data.requests.length}
+            >
+              {checkout.data.requests.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.kind}</td>
+                  <td>{money(r.amount_paisa)}</td>
+                  <td>{r.method}</td>
+                  <td>
+                    <Badge status={r.status} />
+                  </td>
+                  <td>{r.status === 'pending' ? <CancelCheckout slug={slug} id={r.id} /> : null}</td>
+                </tr>
+              ))}
+            </DataTable>
+          </Card>
+        </>
+      ) : null}
+      {process.env.PORTAL_SMS_ENABLED === 'true' && !phoneStatus.data ? (
+        <>
+          <div className="section-gap" />
+          <Card title="Verify your mobile number">
+            <p>{phoneStatus.error ? 'Status unavailable' : 'Your mobile number is not verified yet.'}</p>
             <PortalForm action={sendPhoneCode.bind(null, slug)} label="Send SMS code">
               <p>Code will be sent to {data.profile.phone}.</p>
             </PortalForm>
@@ -416,15 +435,14 @@ export default async function CustomerPortal({
                 />
               </label>
             </PortalForm>
-          </>
-        ) : !phoneStatus.data ? (
-          <p>SMS provider is not enabled.</p>
-        ) : null}
-      </Card>
+          </Card>
+        </>
+      ) : null}
       <div className="section-gap" />
       <Card title="My profile">
-        <p>
+        <p className="subtle">
           {data.profile.email} · {data.profile.phone}
+          {phoneStatus.data ? ' (verified)' : ''}
         </p>
         <BookingAction slug={slug} op="profile" label="Update name">
           <label>
@@ -432,11 +450,13 @@ export default async function CustomerPortal({
             <input name="name" className="input" defaultValue={data.profile.name} required maxLength={120} />
           </label>
         </BookingAction>
-        <p>Contact the business for verified contact-detail changes.</p>
-        <p>
-          <a href={'/portal/' + slug + '/forgot-password'}>Reset password</a>
+        <p className="subtle small">
+          To change your email or phone number, contact {business[0]!.name}. ·{' '}
+          <a className="auth-link" href={'/portal/' + slug + '/forgot-password'}>
+            Reset password
+          </a>
         </p>
       </Card>
-    </>
+    </PortalAppShell>
   );
 }
