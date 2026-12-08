@@ -522,3 +522,99 @@ body:has(.modal-backdrop) {
 .portal-content form > fieldset:not(.form-grid) > .btn {
   justify-self: start;
 }
+
+/* Workspace-wide form polish (UI audit 2026-12-08): many module forms wrap plain <label>Text<input/></label>
+   stacks in <fieldset>s. Give them the prototype .field look instead of browser defaults. */
+.content fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.content fieldset:not([class]) {
+  display: grid;
+  gap: 14px;
+}
+.content fieldset > legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: #516371;
+  font-weight: 680;
+  font-size: 11px;
+}
+.content
+  label:has(
+    > .input,
+    > .select,
+    > .textarea,
+    > select,
+    > textarea,
+    > input:not([type='checkbox']):not([type='radio']):not([type='hidden'])
+  ) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #516371;
+  font-weight: 680;
+  font-size: 11px;
+}
+.content label:has(> input[type='checkbox'], > input[type='radio']) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 560;
+  font-size: 12px;
+}
+.content label > select:not(.input):not(.select),
+.content label > textarea:not(.textarea):not(.input),
+.content
+  label
+  > input:not(.input):not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']) {
+  border: 1px solid #dce5e8;
+  background: white;
+  color: var(--ink);
+  border-radius: 8px;
+  min-height: 37px;
+  padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 450;
+  width: 100%;
+}
+.content label > input[type='file'] {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.content input[type='file']::file-selector-button {
+  height: 32px;
+  margin-right: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #3c4f5b;
+  font: inherit;
+  font-weight: 675;
+  cursor: pointer;
+}
+.content .form-grid > .btn,
+.content .form-grid > button,
+.content fieldset > .btn,
+.content fieldset > button,
+.content form > .btn,
+.content form > button {
+  justify-self: start;
+  align-self: end;
+}
+.content form + form,
+.content form > .btn + .btn {
+  margin-top: 0;
+}
+.content .head-btns form,
+.content .table-actions form {
+  display: inline-flex;
+}
+.badge {
+  text-transform: capitalize;
+}

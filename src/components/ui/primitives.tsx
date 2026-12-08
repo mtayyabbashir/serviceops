@@ -121,7 +121,7 @@ export function DataTable({
   children,
   rowCount,
   emptyTitle = 'Nothing to show',
-  emptyDescription = 'Add records or change your current filters.',
+  emptyDescription = 'Nothing has been added here yet.',
   caption,
 }: {
   columns: readonly string[];
@@ -173,5 +173,35 @@ export function Button({
       {icon ? <Icon name={icon} size={15} /> : null}
       {children}
     </button>
+  );
+}
+
+/**
+ * A page the signed-in person cannot use yet: say why in plain words and offer the next step
+ * (usually two-step verification on their profile) instead of an empty page.
+ */
+export function AccessRequired({
+  title,
+  reason,
+  profileHref,
+}: {
+  title: string;
+  reason: string;
+  profileHref?: string;
+}) {
+  return (
+    <>
+      <PageHead title={title} />
+      <Card title="You can’t open this page yet">
+        <p className="subtle">{reason}</p>
+        {profileHref ? (
+          <p>
+            <a className="btn primary" href={profileHref + '#security'}>
+              Set up two-step verification
+            </a>
+          </p>
+        ) : null}
+      </Card>
+    </>
   );
 }
