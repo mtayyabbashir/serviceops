@@ -2,6 +2,7 @@ import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitiv
 import { RuleFields, WorkflowForm } from '@/components/workflows/WorkflowForm';
 import { requireWorkspace } from '@/modules/tenancy/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { humanize } from '@/lib/format';
 
 const local = (s: string) => new Date(s).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' });
 const statuses = ['queued', 'awaiting_approval', 'succeeded', 'failed', 'rejected', 'cancelled'];
@@ -119,8 +120,8 @@ export default async function WorkflowsPage({
                 <p>{branches.find((b) => b.id === r.branch_id)?.name ?? 'All branches'}</p>
               </td>
               <td>
-                {r.trigger_event}
-                <p>{r.event_value || 'Any'}</p>
+                {humanize(r.trigger_event)}
+                <p>{r.event_value ? humanize(r.event_value) : 'Any'}</p>
               </td>
               <td>
                 {r.action_kind === 'create_task' ? 'Create task' : 'Internal alert'}
@@ -173,7 +174,9 @@ export default async function WorkflowsPage({
             <select name="status" className="input" defaultValue={status}>
               <option value="">All statuses</option>
               {statuses.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {humanize(s)}
+                </option>
               ))}
             </select>
           </label>
@@ -199,7 +202,7 @@ export default async function WorkflowsPage({
                   <p>{String(snapshot.title ?? '')}</p>
                   <p>{String(snapshot.body ?? '')}</p>
                   <small>
-                    {r.trigger_event} · {r.event_value}
+                    {humanize(r.trigger_event)} · {humanize(r.event_value ?? '')}
                   </small>
                 </td>
                 <td>{local(r.scheduled_at)}</td>

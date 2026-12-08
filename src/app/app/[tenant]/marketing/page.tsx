@@ -2,6 +2,7 @@ import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitiv
 import { WhatsAppForm } from '@/components/whatsapp/WhatsAppForm';
 import { requireWorkspace } from '@/modules/tenancy/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { humanize } from '@/lib/format';
 
 export default async function MarketingPage({
   params,
@@ -136,7 +137,9 @@ export default async function MarketingPage({
             <select name="status" className="input" defaultValue={status}>
               <option value="all">All statuses</option>
               {statuses.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {humanize(s)}
+                </option>
               ))}
             </select>
           </label>

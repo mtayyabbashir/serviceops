@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { changeWorkflow, processWorkflows } from '@/modules/workflows/actions';
 import { events, eventConditions } from '@/modules/workflows/schema';
+import { humanize } from '@/lib/format';
 
 type Rule = {
   name?: string;
@@ -54,7 +55,9 @@ export function RuleFields({
           }}
         >
           {events.map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {humanize(v)}
+            </option>
           ))}
         </select>
       </label>
@@ -69,7 +72,9 @@ export function RuleFields({
         >
           <option value="">Any matching event</option>
           {eventConditions[event].map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {humanize(v)}
+            </option>
           ))}
         </select>
       </label>
@@ -114,7 +119,9 @@ export function RuleFields({
         Priority
         <select name="priority" className="input" defaultValue={rule?.priority ?? 'medium'}>
           {['low', 'medium', 'high', 'urgent'].map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {humanize(v)}
+            </option>
           ))}
         </select>
       </label>

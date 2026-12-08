@@ -388,7 +388,9 @@ export async function SupportWorkspace({
                       Rating
                       <select name="rating" className="input">
                         {[5, 4, 3, 2, 1].map((r) => (
-                          <option key={r}>{r}</option>
+                          <option key={r} value={r}>
+                            {r} of 5
+                          </option>
                         ))}
                       </select>
                     </label>

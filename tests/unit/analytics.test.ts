@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reportFilters } from '@/modules/analytics/schema';
-import { csvCell, coverage } from '@/modules/analytics/service';
+import { csvCell, coverage, groupLabel, type ReportRow } from '@/modules/analytics/service';
 
 describe('analytics reporting', () => {
   it('rejects invalid or excessive date ranges', () => {
@@ -21,5 +21,23 @@ describe('analytics reporting', () => {
         'finance',
       ),
     ).toBe(2);
+  });
+});
+
+describe('groupLabel', () => {
+  const row = (group_name: string, metric = 'completed', section = 'services') =>
+    ({ section, group_name, metric, value: 1, unit: 'count' }) as ReportRow;
+  it('hides the short ID when the name is unique', () => {
+    const rows = [row('Cleaning [1a2b3c4d]'), row('Whitening [9f8e7d6c]')];
+    expect(groupLabel(rows[0]!, rows)).toBe('Cleaning');
+  });
+  it('keeps the ID when two groups share a name', () => {
+    const rows = [row('Cleaning [1a2b3c4d]'), row('Cleaning [9f8e7d6c]')];
+    expect(groupLabel(rows[1]!, rows)).toBe('Cleaning [9f8e7d6c]');
+  });
+  it('shows status and method codes as words, other names unchanged', () => {
+    expect(groupLabel(row('no_show'), [])).toBe('No show');
+    expect(groupLabel(row('All selected'), [])).toBe('All selected');
+    expect(groupLabel(row('2026-12-08'), [])).toBe('2026-12-08');
   });
 });

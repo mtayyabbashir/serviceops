@@ -45,8 +45,8 @@ export default async function PortalAdminPage({ params }: { params: Promise<{ te
           </label>
         </PortalForm>
         <p>
-          New account registration also requires the platform PORTAL_SIGNUP_ENABLED switch and configured
-          email delivery.
+          New customers can create an account only when online sign-up is switched on for ServiceOps and email
+          delivery is working. Ask ServiceOps support if customers can’t sign up.
         </p>
       </Card>
       <div className="section-gap" />

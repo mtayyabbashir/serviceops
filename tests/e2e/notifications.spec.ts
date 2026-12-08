@@ -9,7 +9,7 @@ test('workspace member can open the notification centre and change a preference'
   await bell.click();
   const row = page
     .getByRole('row')
-    .filter({ has: page.getByRole('cell', { name: 'appointments', exact: true }) })
+    .filter({ has: page.getByRole('cell', { name: 'Appointments', exact: true }) })
     .filter({ has: page.getByRole('button', { name: /(?:Mute|Enable) appointments/ }) });
   const action = row.getByRole('button', { name: /(?:Mute|Enable) appointments/ });
   const label = await action.innerText();

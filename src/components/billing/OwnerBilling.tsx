@@ -2,6 +2,7 @@ import { AccessRequired, Badge, Card, DataTable, PageHead, Stat } from '@/compon
 import { BillingForm } from './BillingForm';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ownerSchema, money, local, cycles } from '@/modules/billing/schema';
+import { humanize } from '@/lib/format';
 
 /** `profileHref` only from inside the workspace: a suspended business's profile page redirects back to billing. */
 export async function OwnerBilling({ slug, profileHref }: { slug: string; profileHref?: string }) {
@@ -91,7 +92,9 @@ export async function OwnerBilling({ slug, profileHref }: { slug: string; profil
                   Cycle
                   <select name="cycle" className="input">
                     {cycles.map((c) => (
-                      <option key={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {humanize(c)}
+                      </option>
                     ))}
                   </select>
                 </label>
