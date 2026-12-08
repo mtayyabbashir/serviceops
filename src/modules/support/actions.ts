@@ -3,8 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { commandInput } from './schema';
+import { requireModule } from '@/modules/access/require-module';
 
 export async function changeSupport(input: unknown): Promise<{ ok: boolean; message: string }> {
+  requireModule('support');
   const p = commandInput.safeParse(input);
   if (!p.success) return { ok: false, message: 'Check the required fields and permitted values.' };
   const db = await createSupabaseServerClient();

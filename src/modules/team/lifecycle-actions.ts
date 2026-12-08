@@ -35,6 +35,8 @@ export async function changeMemberStatus(input: unknown): Promise<{ ok: boolean;
       ok: false,
       error: 'Change denied or unavailable. Verify your access and two-step verification.',
     };
+  if (data === 'last_admin')
+    return { ok: false, error: 'The business must keep at least one active Business Admin.' };
   if (data !== 'updated')
     return {
       ok: false,

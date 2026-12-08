@@ -3,8 +3,10 @@ import { revalidatePath } from 'next/cache';
 import { requirePlatformAdmin } from '@/modules/platform/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { billingInput, changeInput } from './schema';
+import { requireModule } from '@/modules/access/require-module';
 
 export async function billingCommand(input: unknown) {
+  requireModule('billing');
   const p = billingInput.safeParse(input);
   if (!p.success) return { ok: false, message: 'Check required fields, amount and confirmation.' };
   await requirePlatformAdmin('/platform/plans');
@@ -34,6 +36,7 @@ export async function billingCommand(input: unknown) {
 }
 
 export async function requestPlanChange(input: unknown) {
+  requireModule('billing');
   const p = changeInput.safeParse(input);
   if (!p.success) return { ok: false, message: 'Choose a valid plan and billing cycle.' };
   const db = await createSupabaseServerClient();

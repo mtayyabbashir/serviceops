@@ -1,4 +1,8 @@
 import type { NextConfig } from 'next';
+import { assertValidModulesSetting } from './src/modules/access/modules';
+
+// D-15: a typo in SERVICEOPS_MODULES fails the build instead of shipping.
+assertValidModulesSetting(process.env.SERVICEOPS_MODULES);
 
 const isProductionDeployment = process.env.VERCEL_ENV === 'production';
 

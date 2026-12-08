@@ -6,10 +6,12 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireWorkspace } from '@/modules/tenancy/context';
 import { checkoutInput } from './checkout-schema';
 import { slugSchema } from './schema';
+import { requireModule } from '@/modules/access/require-module';
 
 type Result = { ok?: boolean; message: string };
 
 export async function submitCheckout(slug: string, key: string, input: unknown): Promise<Result> {
+  requireModule('portal');
   const parsed = checkoutInput.safeParse(input);
   if (!slugSchema.safeParse(slug).success || !z.uuid().safeParse(key).success || !parsed.success)
     return { message: 'Check the payment method and reference.' };
@@ -26,6 +28,7 @@ export async function submitCheckout(slug: string, key: string, input: unknown):
 }
 
 export async function cancelCheckout(slug: string, id: string): Promise<Result> {
+  requireModule('portal');
   if (!slugSchema.safeParse(slug).success || !z.uuid().safeParse(id).success)
     return { message: 'Invalid request.' };
   const db = await createSupabaseServerClient();
@@ -37,6 +40,7 @@ export async function cancelCheckout(slug: string, id: string): Promise<Result> 
 }
 
 export async function reviewCheckout(slug: string, _state: Result | object, form: FormData): Promise<Result> {
+  requireModule('portal');
   const parsed = z
     .discriminatedUnion('op', [
       z.object({ op: z.literal('reject'), id: z.uuid() }),

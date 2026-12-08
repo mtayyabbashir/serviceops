@@ -5,6 +5,7 @@ import { SettingsForm } from '@/components/settings/SettingsForm';
 import { getBusinessProfile, holdsBusinessWide } from '@/modules/settings/repository';
 import { isMedicalIndustry } from '@/modules/settings/schema';
 import { requireWorkspace } from '@/modules/tenancy/context';
+import { isModuleEnabled } from '@/modules/access/modules';
 
 export const metadata: Metadata = { title: 'Business settings' };
 
@@ -25,6 +26,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ tenan
   return (
     <SettingsForm
       tenant={tenant}
+      hiddenToggles={[
+        ...(isModuleEnabled('notifications') ? [] : ['notifications']),
+        ...(isModuleEnabled('portal') ? [] : ['allow_online']),
+      ]}
       version={business.settingsVersion}
       medical={isMedicalIndustry(business.industry)}
       identity={{

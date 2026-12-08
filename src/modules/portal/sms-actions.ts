@@ -10,6 +10,7 @@ import { emailFingerprint } from '@/modules/identity/hash';
 import { dashboardSchema } from './service';
 import { slugSchema } from './schema';
 import { verifyRequest } from './sms';
+import { requireModule } from '@/modules/access/require-module';
 
 type State = { ok?: boolean; message?: string };
 async function context(slug: string) {
@@ -25,6 +26,7 @@ async function context(slug: string) {
   return { user: auth.data.user.id, phone: d.profile.phone, admin: createSupabaseAdminClient() };
 }
 export async function sendPhoneCode(slug: string, _state: State, _form: FormData): Promise<State> {
+  requireModule('portal');
   try {
     const c = await context(slug);
     if (
@@ -53,6 +55,7 @@ export async function sendPhoneCode(slug: string, _state: State, _form: FormData
   }
 }
 export async function confirmPhoneCode(slug: string, _state: State, form: FormData): Promise<State> {
+  requireModule('portal');
   const code = z
     .string()
     .regex(/^\d{4,10}$/)
