@@ -27,17 +27,25 @@ function actionsFor(
 ): Action[] {
   const isToday = localDateOf(new Date(a.startsAt), timeZone) === today;
   const started = new Date(a.startsAt).getTime() <= now;
+  // A paid booking keeps its payment until it is refunded from Payments (D-16 a, KI-06).
+  const paidNote =
+    a.paidPaisa > 0
+      ? ` ${money(a.paidPaisa)} was paid on it: the payment stays recorded until you refund it from Payments.`
+      : '';
   const cancel: Action[] = canCancel
     ? [
         {
           label: 'Cancel',
           status: 'cancelled',
-          confirm: 'Cancel this appointment? Its unpaid invoice is voided.',
+          confirm:
+            a.paidPaisa > 0
+              ? `Cancel this appointment?${paidNote}`
+              : 'Cancel this appointment? Its unpaid invoice is voided.',
         },
       ]
     : [];
   const noShow: Action[] = started
-    ? [{ label: 'No-show', status: 'no_show', confirm: 'Mark this appointment as a no-show?' }]
+    ? [{ label: 'No-show', status: 'no_show', confirm: `Mark this appointment as a no-show?${paidNote}` }]
     : [];
   switch (a.status) {
     case 'confirmed':

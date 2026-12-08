@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-08 · **Bookings: paid cancellations (KI-06)**: cancelling or marking no-show on a paid booking now says the payment stays recorded until it is refunded from Payments; once every payment on a cancelled or no-show booking is refunded, its invoice is void instead of being reported as owed.
 - 2026-12-08 · **Bookings (FEAT-014 review)**: staff can move a booking to another time or provider (it keeps its invoice and history); cancelling needs the cancel permission; check-in only on the day, no-show only after the start, with confirmation, and both can be undone; the front desk and appointment lists show a chosen day or week instead of the latest 250 bookings; staff bookings can no longer be labelled online; providers book only themselves.
 - 2026-12-08 · Pilot policy D-16 (b): approving leave, changing weekly hours or date rosters, deactivating a staff profile, removing their branch or suspending a branch is refused when it would leave upcoming bookings outside the person's working time. The message lists the booking times, so they can be cancelled or rebooked first. Bookings racing a roster change are re-checked at commit.
 - 2026-12-07 · Fix (FEAT-011 D11-7): deleting a service or resource used by bookings or packages now archives/retires it instead of failing on a foreign key; package plans no longer keep ids of deleted services.
