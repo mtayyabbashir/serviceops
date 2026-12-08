@@ -1,5 +1,5 @@
 const BOOKING_CONFLICT =
-  'This would leave upcoming bookings outside this person’s working time. Cancel or rebook them with another team member first.';
+  'This would leave upcoming bookings outside this person’s working time. Move or cancel them first.';
 
 /** Maps the stable error keys raised by the FEAT-012 database functions to user-facing text. */
 const MESSAGES: Record<string, string> = {
@@ -71,7 +71,7 @@ export function bookingConflictMessage(details: string | null | undefined): stri
       .map((d) => WHEN.format(d));
     if (!count || !times.length) return BOOKING_CONFLICT;
     const more = count > times.length ? ` and ${count - times.length} more` : '';
-    return `This would leave ${count} upcoming ${count === 1 ? 'booking' : 'bookings'} outside this person’s working time (${times.join('; ')}${more}). Cancel or rebook ${count === 1 ? 'it' : 'them'} with another team member first.`;
+    return `This would leave ${count} upcoming ${count === 1 ? 'booking' : 'bookings'} outside this person’s working time (${times.join('; ')}${more}). Move or cancel ${count === 1 ? 'it' : 'them'} first.`;
   } catch {
     return BOOKING_CONFLICT;
   }

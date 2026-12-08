@@ -105,6 +105,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   // Appointment and payment events (FEAT-014, FEAT-016)
   'appointment.created': 'Created an appointment',
   'appointment.status_changed': 'Changed appointment status',
+  'appointment.rescheduled': 'Moved an appointment',
   'access.membership_status.changed': 'Changed team member access status',
   'access.member_roles.changed': 'Changed a team member’s roles',
   'access.member_roles.change_denied': 'Team member role change refused',

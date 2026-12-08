@@ -2769,6 +2769,33 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"reschedule_appointment":
+{ Args: { "p_id": string,"p_staff_id": string,"p_starts_at": string,"p_version": number }; Returns: {
+              "branch_id": string,
+"created_at": string,
+"created_by": string | null,
+"customer_id": string,
+"ends_at": string,
+"id": string,
+"notes": string | null,
+"occupied_from": string,
+"occupied_until": string,
+"price_paisa": number,
+"service_id": string,
+"source": string,
+"staff_id": string,
+"starts_at": string,
+"status": string,
+"tenant_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "appointments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "resend_invitation":
 { Args: { "p_invitation_id": string }; Returns: string
                            },
