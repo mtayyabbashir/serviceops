@@ -35,8 +35,19 @@ select gen_random_uuid(),'f0100000-0000-4000-8000-000000000001',('f0200000-0000-
   from generate_series(-300,100) d cross join generate_series(1,30) p cross join generate_series(0,11) k
   cross join lateral (select ((((now() at time zone 'Asia/Karachi')::date + d) + time '10:00' + k*interval '30 min') at time zone 'Asia/Karachi') t) tt
   join cust on cust.rn = 1 + ((d+300)*360 + p*12 + k) % 30000;
+-- One invoice per booking: paid for completed, void for cancelled/no-show, open for upcoming.
+insert into public.invoices(tenant_id,appointment_id,branch_id,customer_id,total_paisa,paid_paisa,status,created_at)
+select a.tenant_id,a.id,a.branch_id,a.customer_id,a.price_paisa,
+       case a.status when 'completed' then a.price_paisa else 0 end,
+       case a.status when 'completed' then 'paid' when 'confirmed' then 'open' else 'void' end, a.starts_at
+  from public.appointments a where a.tenant_id='f0100000-0000-4000-8000-000000000001'
+on conflict (appointment_id) do nothing;
+insert into public.payment_records(tenant_id,invoice_id,amount_paisa,method,idempotency_key,recorded_by,created_at)
+select i.tenant_id,i.id,i.paid_paisa,case when i.created_at::time < '13:00' then 'cash' else 'card' end,gen_random_uuid(),'f0000000-0000-4000-8000-000000000001',i.created_at
+  from public.invoices i where i.tenant_id='f0100000-0000-4000-8000-000000000001' and i.paid_paisa>0
+   and not exists (select 1 from public.payment_records p where p.invoice_id=i.id);
 set session_replication_role = origin;
-analyze public.appointments; analyze public.customers;
+analyze public.appointments; analyze public.customers; analyze public.invoices; analyze public.payment_records;
 select (select count(*) from public.appointments where tenant_id='f0100000-0000-4000-8000-000000000001') appts,
        (select count(*) from public.customers where tenant_id='f0100000-0000-4000-8000-000000000001') customers;
 insert into public.service_branches(tenant_id,service_id,branch_id) select 'f0100000-0000-4000-8000-000000000001', s.id, b.id from public.services s, public.branches b where s.tenant_id='f0100000-0000-4000-8000-000000000001' and b.tenant_id=s.tenant_id on conflict do nothing;

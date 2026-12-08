@@ -4,7 +4,7 @@
 -- here the shape is pinned and the new set function is checked. Synthetic data.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(11);
 
 select is(
   (select coalesce(array_agg(c.relname||'.'||p.polname order by 1), '{}')
@@ -14,6 +14,11 @@ select is(
           ~ 'private\.has_(branch_)?permission\([a-z_.]+,'
       and not (c.relname = 'notifications' and p.polname = 'notification_read')),
   '{}'::text[], 'no policy evaluates has_permission/has_branch_permission per row (only notification_read, by recipient)');
+
+select ok(pg_get_viewdef('public.finance_transactions'::regclass) !~ 'has_(branch_)?permission\(',
+  'finance_transactions checks the permitted set once per query, not per row');
+select ok((select prosrc !~ 'has_(branch_)?permission\(' from pg_proc where oid = 'public.finance_summary'::regproc),
+  'finance_summary checks the permitted set once per query, not per row');
 
 select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc
             where oid = 'private.tenant_branch_ids_with_permission(text)'::regprocedure),

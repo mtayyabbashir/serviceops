@@ -2,6 +2,7 @@
 -- LOCAL DATABASE ONLY (turns off admin MFA and clears the test user's rate limits).
 -- Run: docker exec -i supabase_db_serviceops psql -U postgres -X -q -tA < scripts/perf/measure.sql
 update private.app_settings set value='false'::jsonb where key='admin_mfa_required';
+set statement_timeout = '120s';
 create or replace function pg_temp.bench(p_label text, p_sql text, n int default 30) returns text language plpgsql as $$
 declare j json; t numeric[] := '{}'; rows bigint;
 begin
@@ -32,6 +33,11 @@ union all select pg_temp.bench('front desk day list (one branch)', $q$
 union all select pg_temp.bench('dashboard: upcoming 7 days count', $q$
  select count(*) from public.appointments where tenant_id='f0100000-0000-4000-8000-000000000001'
    and status in ('confirmed','checked_in','in_service') and starts_at >= now() and starts_at < now()+interval '7 days' $q$)
+union all select pg_temp.bench('finance_summary (this month)', $q$
+ select * from public.finance_summary('f0100000-0000-4000-8000-000000000001', date_trunc('month', now())::date, now()::date) $q$, 5)
+union all select pg_temp.bench('finance_transactions, last 30 days', $q$
+ select count(*), sum(amount_paisa) from public.finance_transactions where tenant_id='f0100000-0000-4000-8000-000000000001'
+   and created_at >= now() - interval '30 days' $q$, 10)
 union all select pg_temp.bench('dashboard: active customers count', $q$
  select count(*) from public.customers where tenant_id='f0100000-0000-4000-8000-000000000001' and status='active' $q$)
 union all select pg_temp.bench('customer directory page 1 (no search)', $q$

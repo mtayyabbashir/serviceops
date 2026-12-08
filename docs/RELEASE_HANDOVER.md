@@ -31,17 +31,19 @@ Hosted catalogue review confirmed all 92 exposed definer functions have empty se
 
 ## C. Performance and concurrency
 
-**Load check, 2026-12-08 (local, PostgreSQL 17, warm).** A synthetic tenant (3 branches, 30 providers, 30,000 customers, 144,360 appointments over 13 months; `scripts/perf/seed.sql`) was queried as a signed-in business admin with RLS on (`scripts/perf/measure.sql`, 30 runs after 3 warm-ups, planning plus execution, database time only: PostgREST and network are not included). It found that 30 RLS policies evaluated the permission helpers once per row; migration `20261208060000` evaluates the permitted sets once per query.
+**Load check, 2026-12-08 (local, PostgreSQL 17, warm).** A synthetic tenant (3 branches, 30 providers, 30,000 customers, 144,360 appointments over 13 months; `scripts/perf/seed.sql`) was queried as a signed-in business admin with RLS on (`scripts/perf/measure.sql`, 30 runs after 3 warm-ups, planning plus execution, database time only: PostgREST and network are not included). It found that 30 RLS policies, the `finance_transactions` view and `finance_summary` evaluated the permission helpers once per row; migrations `20261208060000` and `20261208070000` evaluate the permitted sets once per query. Payments and invoices were seeded for the finance rows (one invoice per booking, one payment per completed booking).
 
-| Query                                             | Before p50 / p95 (ms)       | After p50 / p95 (ms)        |
-| ------------------------------------------------- | --------------------------- | --------------------------- |
-| Dashboard: upcoming bookings, next 7 days (count) | 10,557.7 / 10,918.5         | 5.2 / 5.3                   |
-| Booking list, one week (251 rows, 4 joins)        | 1,106.5 / 1,145.4           | 25.6 / 27.0                 |
-| Front desk, one branch, one day                   | 498.2 / 515.5               | 6.9 / 7.0                   |
-| Customer history (one customer)                   | 23.9 / 24.6                 | 7.3 / 7.8                   |
-| Booking availability (10 providers, one day)      | 43.5 / 46.0                 | 43.2 / 47.3                 |
-| Customer directory page 1 / name search           | 20.3 / 20.6 and 23.5 / 23.6 | 19.9 / 29.0 and 23.4 / 24.4 |
-| `search_customers` by phone / by name             | 2.3 / 2.4 and 4.0 / 4.2     | 2.4 / 2.5 and 4.0 / 4.0     |
+| Query                                                       | Before p50 / p95 (ms)             | After p50 / p95 (ms)        |
+| ----------------------------------------------------------- | --------------------------------- | --------------------------- |
+| Dashboard: upcoming bookings, next 7 days (count)           | 10,557.7 / 10,918.5               | 5.2 / 5.3                   |
+| Booking list, one week (251 rows, 4 joins)                  | 1,106.5 / 1,145.4                 | 25.6 / 27.0                 |
+| Front desk, one branch, one day                             | 498.2 / 515.5                     | 6.9 / 7.0                   |
+| Finance dashboard (`finance_summary`, this month)           | over 300,000 (cancelled at 5 min) | 114.7 / 115.5               |
+| Payments and refunds, last 30 days (`finance_transactions`) | over 300,000 (cancelled at 5 min) | 123.9 / 136.4               |
+| Customer history (one customer)                             | 23.9 / 24.6                       | 7.3 / 7.8                   |
+| Booking availability (10 providers, one day)                | 43.5 / 46.0                       | 43.2 / 47.3                 |
+| Customer directory page 1 / name search                     | 20.3 / 20.6 and 23.5 / 23.6       | 19.9 / 29.0 and 23.4 / 24.4 |
+| `search_customers` by phone / by name                       | 2.3 / 2.4 and 4.0 / 4.2           | 2.4 / 2.5 and 4.0 / 4.0     |
 
 These are database timings on a developer container, not end-to-end latency; the hosted pilot targets below still need measuring on the production plan.
 
