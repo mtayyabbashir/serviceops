@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireWorkspace } from '@/modules/tenancy/context';
-import { bookingInput, statusInput } from './schema';
+import { bookingInput, rescheduleInput, statusInput } from './schema';
 
 export type BookingResult = { ok: true; id?: string } | { ok: false; error: string };
 const ERRORS: Record<string, string> = {
@@ -22,6 +22,14 @@ const ERRORS: Record<string, string> = {
   industry_checklist_incomplete: 'Complete the appointment preparation checklist before starting service.',
   industry_rebooking_required: 'Cancel and rebook to reset the preparation checklist.',
   rate_limited: 'Too many attempts. Try again later.',
+  invalid_input: 'Check the booking details and try again.',
+  check_in_not_today: 'Only today’s appointments can be checked in.',
+  no_show_too_early: 'An appointment can be marked as a no-show only after its start time.',
+  restore_not_today: 'A no-show can be restored only on the day of the appointment.',
+  restore_package_booking:
+    'This visit used a package session that was already returned. Book a new appointment instead.',
+  package_reserved_appointment_cannot_change:
+    'This appointment uses a package session, so it can’t be moved. Cancel it and book again.',
 };
 function errorFor(message: string) {
   return ERRORS[message] ?? 'The operation could not be completed. Please refresh and try again.';
@@ -63,7 +71,10 @@ export async function updateAppointmentStatus(input: unknown): Promise<BookingRe
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'Invalid appointment action.' };
   const v = parsed.data;
-  const ctx = await context(v.tenant, 'appointment.status.update');
+  const ctx = await context(
+    v.tenant,
+    v.status === 'cancelled' ? 'appointment.cancel' : 'appointment.status.update',
+  );
   if ('error' in ctx) return { ok: false, error: ctx.error ?? 'Not authorized.' };
   const { error } = await ctx.supabase.rpc('change_appointment_status', {
     p_id: v.id,
@@ -74,4 +85,25 @@ export async function updateAppointmentStatus(input: unknown): Promise<BookingRe
   revalidatePath(`/app/${v.tenant}/appointments`);
   revalidatePath(`/app/${v.tenant}/frontdesk`);
   return { ok: true };
+}
+export async function rescheduleAppointment(input: unknown): Promise<BookingResult> {
+  const parsed = rescheduleInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Choose a provider and a valid date and time.' };
+  const v = parsed.data;
+  const ctx = await context(v.tenant, 'appointment.update');
+  if ('error' in ctx) return { ok: false, error: ctx.error ?? 'Not authorized.' };
+  const { error } = await ctx.supabase.rpc('reschedule_appointment', {
+    p_id: v.id,
+    p_version: v.version,
+    p_starts_at: v.startsAt,
+    p_staff_id: v.staffId,
+  });
+  if (error) {
+    if (!ERRORS[error.message]) console.error('reschedule_appointment failed', { code: error.code });
+    return { ok: false, error: errorFor(error.message) };
+  }
+  revalidatePath(`/app/${v.tenant}/appointments`);
+  revalidatePath(`/app/${v.tenant}/frontdesk`);
+  revalidatePath(`/app/${v.tenant}/calendar`);
+  return { ok: true, id: v.id };
 }

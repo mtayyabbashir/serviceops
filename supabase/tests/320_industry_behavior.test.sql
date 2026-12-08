@@ -41,6 +41,10 @@ begin
  raise exception 'online bypass';
  exception when sqlstate 'P0001' then if sqlerrm<>'industry_online_disabled' then raise;end if;end;
  insert into public.appointments(tenant_id,branch_id,customer_id,service_id,staff_id,starts_at,ends_at,occupied_from,occupied_until,price_paisa,status,source,created_by) values(t,b,c,s,staff,dt+interval '3 hours',dt+interval '210 minutes',dt+interval '3 hours',dt+interval '210 minutes',500000,'confirmed','reception',u) returning id into a;
+ -- Check-in is only allowed on the booking's day: move it to now, bypassing the notice rule it already passed.
+ alter table public.appointments disable trigger industry_booking_guard;
+ update public.appointments set starts_at=now(),ends_at=now()+interval '30 minutes',occupied_from=now(),occupied_until=now()+interval '30 minutes' where id=a;
+ alter table public.appointments enable trigger industry_booking_guard;
  if (select count(*) from public.industry_appointment_checks where appointment_id=a)<>2 or exists(select 1 from public.industry_appointment_checks where appointment_id=a2) then raise exception 'snapshot incorrect';end if;
  execute 'set local role authenticated';
  perform public.change_appointment_status(a,'checked_in',1);
