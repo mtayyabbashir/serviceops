@@ -73,3 +73,23 @@ export async function actorNames(
   if (error) throw new Error(`audit_actor_names failed: ${error.code}`);
   return new Map((data ?? []).map((r) => [r.user_id, r.display_name]));
 }
+
+/**
+ * Names of customer-portal accounts among the given actors ("Sara Khan (online customer)", or
+ * "Online customer" without customer.view), so things customers did themselves aren't shown as
+ * "Former member". Only for the ids passed (the actors on the current page).
+ */
+export async function customerActorNames(
+  supabase: Client,
+  tenantId: string,
+  userIds: readonly string[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(userIds)].slice(0, 1000);
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.rpc('audit_customer_actor_names', {
+    p_tenant_id: tenantId,
+    p_user_ids: ids,
+  });
+  if (error) throw new Error(`audit_customer_actor_names failed: ${error.code}`);
+  return new Map((data ?? []).map((r) => [r.user_id, r.display_name]));
+}

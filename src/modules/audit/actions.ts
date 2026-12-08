@@ -4,7 +4,7 @@ import { recordAccessDenied } from '@/modules/access/audit';
 import { consumeAttempt } from '@/modules/identity/security-events';
 import { getWorkspace } from '@/modules/tenancy/context';
 import { toCsv, type AuditEventRow } from './present';
-import { filterArgs } from './repository';
+import { customerActorNames, filterArgs } from './repository';
 import { auditFilterSchema, EXPORT_MAX_ROWS, exportInputSchema } from './schema';
 
 export interface ExportResult {
@@ -76,6 +76,15 @@ export async function exportAuditCsv(input: unknown): Promise<ExportResult> {
   const rows = all.slice(0, EXPORT_MAX_ROWS);
   const names = new Map<string, string>();
   for (const r of rows) if (r.actor_user_id && r.actor_name) names.set(r.actor_user_id, r.actor_name);
+  const unknown = rows
+    .map((r) => r.actor_user_id)
+    .filter((id): id is string => Boolean(id) && !names.has(id!));
+  try {
+    for (const [id, name] of await customerActorNames(supabase, workspace.tenant.id, unknown))
+      names.set(id, name);
+  } catch {
+    // Names are a convenience; the export still lists the actions.
+  }
 
   const stamp = new Date().toISOString().slice(0, 10);
   return {

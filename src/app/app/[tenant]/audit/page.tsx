@@ -4,7 +4,7 @@ import { Card, EmptyState, PageHead } from '@/components/ui/primitives';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { AUDIT_CATEGORIES } from '@/modules/audit/labels';
 import { toView } from '@/modules/audit/present';
-import { actorNames, searchAuditEvents } from '@/modules/audit/repository';
+import { actorNames, customerActorNames, searchAuditEvents } from '@/modules/audit/repository';
 import { auditFilterSchema, auditPageSchema, firstValues } from '@/modules/audit/schema';
 import { requireWorkspace } from '@/modules/tenancy/context';
 
@@ -45,11 +45,16 @@ export default async function AuditPage({
     searchAuditEvents(supabase, workspace.tenant.id, filters, cursor),
     actorNames(supabase, workspace.tenant.id),
   ]);
+  const unknown = page.rows
+    .map((r) => r.actor_user_id)
+    .filter((id): id is string => Boolean(id) && !names.has(id!));
+  const customers = await customerActorNames(supabase, workspace.tenant.id, unknown);
+  const everyone = new Map([...customers, ...names]);
 
   return (
     <AuditLog
       tenant={tenant}
-      events={page.rows.map((r) => toView(r, names))}
+      events={page.rows.map((r) => toView(r, everyone))}
       filters={filters}
       olderCursor={page.olderCursor}
       newerCursor={page.newerCursor}
