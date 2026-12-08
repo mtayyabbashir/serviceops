@@ -4,7 +4,7 @@
 -- here the shape is pinned and the new set function is checked. Synthetic data.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 select is(
   (select coalesce(array_agg(c.relname||'.'||p.polname order by 1), '{}')
@@ -45,6 +45,21 @@ select results_eq(
   'a branch manager gets exactly their own (tenant, branch) pair');
 select is((select count(*)::int from private.tenant_branch_ids_with_permission('platform.manage')), 0,
   'no pairs for a permission the user does not hold');
+select is((select count(*)::int
+   from public.permissions p
+   cross join (select t.id tid, b.id bid from public.tenants t cross join public.branches b
+                where t.id::text like 'e431%' and b.id::text like 'e432%'
+               union all select 'e4310000-0000-4000-8000-000000000001', null
+               union all select null, 'e4320000-0000-4000-8000-000000000001') x
+  where private.has_branch_permission(x.tid, x.bid, p.code) is distinct from
+        coalesce((x.tid, x.bid) in (select * from private.tenant_branch_ids_with_permission(p.code)), false)),
+  0, 'set form equals has_branch_permission for every permission, tenant and branch pair (nulls included)');
+select is((select count(*)::int
+   from public.permissions p
+   cross join (select id tid from public.tenants where id::text like 'e431%' union all select null) x
+  where private.has_permission(x.tid, p.code) is distinct from
+        coalesce(x.tid in (select private.tenant_ids_with_permission(p.code)), false)),
+  0, 'set form equals has_permission for every permission and tenant (null included)');
 reset role;
 
 select set_config('request.jwt.claims', json_build_object('sub','e4300000-0000-4000-8000-000000000002','role','authenticated')::text, true);
