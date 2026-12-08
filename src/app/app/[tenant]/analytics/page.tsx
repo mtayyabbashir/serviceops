@@ -4,7 +4,8 @@ import { requireWorkspace } from '@/modules/tenancy/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { reportFilters } from '@/modules/analytics/schema';
 import { loadReport } from '@/modules/analytics/repository';
-import { coverage, reportValue, type ReportRow } from '@/modules/analytics/service';
+import { coverage, groupLabel, reportValue, type ReportRow } from '@/modules/analytics/service';
+import { humanize } from '@/lib/format';
 import { isModuleEnabled } from '@/modules/access/modules';
 
 const day = (d: Date) =>
@@ -25,8 +26,8 @@ function MetricTable({ rows }: { rows: ReportRow[] }) {
     <DataTable columns={['Group', 'Metric', 'Value']} rowCount={rows.length}>
       {rows.map((r, i) => (
         <tr key={r.section + ':' + r.group_name + ':' + r.metric + ':' + i}>
-          <td>{r.group_name}</td>
-          <td>{r.metric}</td>
+          <td>{groupLabel(r, rows)}</td>
+          <td>{humanize(r.metric)}</td>
           <td>{reportValue(r)}</td>
         </tr>
       ))}

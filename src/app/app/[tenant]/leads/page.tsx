@@ -5,6 +5,7 @@ import { requireWorkspace } from '@/modules/tenancy/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { leadSources } from '@/modules/crm/schema';
 import type { Database } from '@/lib/supabase/database.types';
+import { humanize } from '@/lib/format';
 
 type Lead = Database['public']['Tables']['crm_leads']['Row'];
 type Stage = Database['public']['Tables']['crm_stages']['Row'];
@@ -234,7 +235,7 @@ export default async function LeadsPage({
               <input name="name" className="input" required maxLength={60} />
             </label>
             <label>
-              Position
+              Order in pipeline
               <input
                 name="position"
                 className="input"
@@ -285,7 +286,7 @@ export default async function LeadsPage({
                           />
                         </label>
                         <label>
-                          Position
+                          Order in pipeline
                           <input
                             name="position"
                             className="input"
@@ -476,7 +477,9 @@ export default async function LeadsPage({
                   Type
                   <select className="input" name="kind">
                     {['note', 'call', 'meeting', 'email', 'whatsapp'].map((s) => (
-                      <option key={s}>{s}</option>
+                      <option key={s} value={s}>
+                        {humanize(s)}
+                      </option>
                     ))}
                   </select>
                 </label>
@@ -531,7 +534,11 @@ export default async function LeadsPage({
       <div className="section-gap" />
       <Card
         title="Pending follow-ups"
-        subtitle={`Showing earliest 100 of ${followups.count ?? 0} pending follow-ups.`}
+        subtitle={
+          (followups.count ?? 0) > 100
+            ? `Showing the 100 most urgent of ${followups.count} pending follow-ups.`
+            : 'Follow-ups that are still to do, most urgent first.'
+        }
       >
         <DataTable
           columns={['Lead', 'Title', 'Due (PKT)', 'Status', 'Actions']}

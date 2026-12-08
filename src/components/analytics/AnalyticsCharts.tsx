@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Card } from '@/components/ui/primitives';
-import { coverage, reportValue, type ReportRow } from '@/modules/analytics/service';
+import { coverage, groupLabel, reportValue, type ReportRow } from '@/modules/analytics/service';
 
 const measures = [
   {
@@ -60,6 +60,12 @@ const measures = [
 const short = (v: number) =>
   new Intl.NumberFormat('en-PK', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 
+function niceStep(raw: number): number {
+  const power = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
+  const n = Math.max(raw, 1) / power;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * power;
+}
+
 export function AnalyticsCharts({ rows, from, to }: { rows: ReportRow[]; from: string; to: string }) {
   const enabled = measures.filter(
     (m) =>
@@ -94,7 +100,9 @@ export function AnalyticsCharts({ rows, from, to }: { rows: ReportRow[]; from: s
   }
   const items = daily ? days : [...source].sort((a, b) => Number(b.value) - Number(a.value)).slice(0, top);
   const amount = (r: ReportRow) => Number(r.value) / (r.unit === 'paisa' ? 100 : 1);
-  const max = Math.max(1, ...items.map(amount));
+  // Round the axis up to a 1/2/5 step so the four gridlines show whole numbers (no "0.75 appointments").
+  const step = niceStep(Math.max(1, ...items.map(amount)) / 4);
+  const max = step * 4;
   const plot = { left: 58, top: 20, width: 602, height: 180 };
   const x = (i: number) =>
     plot.left + (items.length === 1 ? plot.width / 2 : (i * plot.width) / Math.max(1, items.length - 1));
@@ -211,7 +219,7 @@ export function AnalyticsCharts({ rows, from, to }: { rows: ReportRow[]; from: s
           {items.map((r) => (
             <div key={r.group_name} style={{ marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <span>{r.group_name}</span>
+                <span>{groupLabel(r, items)}</span>
                 <strong>{reportValue(r)}</strong>
               </div>
               <div aria-hidden="true" style={{ height: 10, background: '#edf1f2', borderRadius: 5 }}>

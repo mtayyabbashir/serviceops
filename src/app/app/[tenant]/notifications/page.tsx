@@ -4,6 +4,13 @@ import { requireWorkspace } from '@/modules/tenancy/context';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { categories, priorities } from '@/modules/notifications/schema';
 import { notificationHref } from '@/modules/notifications/service';
+import { humanize } from '@/lib/format';
+
+/** "appointments" → "appointments", "crm" → "CRM": for "Mute …" button text. */
+const categoryLabel = (c: string) => {
+  const h = humanize(c);
+  return h === h.toUpperCase() ? h : h.charAt(0).toLowerCase() + h.slice(1);
+};
 
 export default async function NotificationsPage({
   params,
@@ -176,7 +183,7 @@ export default async function NotificationsPage({
             const on = enabled.get(c) ?? true;
             return (
               <tr key={c}>
-                <td>{c}</td>
+                <td>{humanize(c)}</td>
                 <td>
                   <Badge status={on ? 'enabled' : 'muted'} />
                 </td>
@@ -184,7 +191,7 @@ export default async function NotificationsPage({
                   <NotificationAction
                     tenant={tenant}
                     payload={{ op: 'preference', category: c, enabled: !on }}
-                    label={(on ? 'Mute ' : 'Enable ') + c}
+                    label={(on ? 'Mute ' : 'Enable ') + categoryLabel(c)}
                   />
                 </td>
               </tr>

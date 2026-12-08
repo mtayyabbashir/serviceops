@@ -2,6 +2,7 @@ import { Badge, Card, DataTable, PageHead, Stat } from '@/components/ui/primitiv
 import { BillingForm } from './BillingForm';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ownerSchema, money, local, cycles } from '@/modules/billing/schema';
+import { humanize } from '@/lib/format';
 
 export async function OwnerBilling({ slug }: { slug: string }) {
   const db = await createSupabaseServerClient();
@@ -89,7 +90,9 @@ export async function OwnerBilling({ slug }: { slug: string }) {
                   Cycle
                   <select name="cycle" className="input">
                     {cycles.map((c) => (
-                      <option key={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {humanize(c)}
+                      </option>
                     ))}
                   </select>
                 </label>

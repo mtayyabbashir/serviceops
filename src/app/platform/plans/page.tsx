@@ -5,6 +5,8 @@ import { loadDirectory } from '@/modules/platform/directory';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { cycles, features, methods, planCodes, summarySchema, money, local } from '@/modules/billing/schema';
 import type { Database } from '@/lib/supabase/database.types';
+import { humanize } from '@/lib/format';
+import { paisaToRupeesInput } from '@/modules/catalog/money';
 
 type Plan = Database['public']['Tables']['saas_plans']['Row'];
 function PlanFields({ code, plan }: { code: string; plan?: Plan }) {
@@ -16,27 +18,29 @@ function PlanFields({ code, plan }: { code: string; plan?: Plan }) {
         <input name="name" className="input" required defaultValue={plan?.name ?? code} maxLength={100} />
       </label>
       <label>
-        Monthly price (paisa)
+        Monthly price (PKR)
         <input
-          name="monthlyPaisa"
+          name="monthlyRupees"
           type="number"
           className="input"
           required
-          min={1}
-          max={1000000000}
-          defaultValue={plan?.monthly_paisa}
+          min={0.01}
+          max={10000000}
+          step={0.01}
+          defaultValue={paisaToRupeesInput(plan?.monthly_paisa)}
         />
       </label>
       <label>
-        Annual price (paisa)
+        Annual price (PKR)
         <input
-          name="annualPaisa"
+          name="annualRupees"
           type="number"
           className="input"
           required
-          min={1}
-          max={12000000000}
-          defaultValue={plan?.annual_paisa}
+          min={0.01}
+          max={120000000}
+          step={0.01}
+          defaultValue={paisaToRupeesInput(plan?.annual_paisa)}
         />
       </label>
       <label>
@@ -130,7 +134,9 @@ function PlanSelect({ plans, optional = false }: { plans: Plan[]; optional?: boo
         <select name="cycle" className="input">
           {optional ? <option value="">Requested or current cycle</option> : null}
           {cycles.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {humanize(c)}
+            </option>
           ))}
         </select>
       </label>
@@ -194,7 +200,7 @@ export default async function PlatformBilling({
       <div className="section-gap" />
       <Card
         title="Pricing plans"
-        subtitle="Prices are configurable in paisa (100 paisa = PKR 1). Changes apply to new invoices; existing paid terms retain their snapshot."
+        subtitle="Prices are in rupees. Changes apply to new invoices; customers keep the price of a term they have already paid for."
       >
         {planCodes.map((code) => {
           const p = planList.find((x) => x.code === code);
@@ -369,7 +375,9 @@ export default async function PlatformBilling({
                             Method
                             <select name="method" className="input">
                               {methods.map((m) => (
-                                <option key={m}>{m}</option>
+                                <option key={m} value={m}>
+                                  {humanize(m)}
+                                </option>
                               ))}
                             </select>
                           </label>

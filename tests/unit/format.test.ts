@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoneyPaisa, initials, statusClass } from '@/lib/format';
+import { formatMoneyPaisa, humanize, initials, statusClass } from '@/lib/format';
 
 describe('formatMoneyPaisa (money stored as integer paisa, BR-PY-07)', () => {
   it('formats whole rupees like the prototype', () => {
@@ -35,5 +35,17 @@ describe('statusClass', () => {
     expect(statusClass('no_show')).toBe('red');
     expect(statusClass('pending')).toBe('amber');
     expect(statusClass('whatever')).toBe('slate');
+  });
+});
+
+describe('humanize', () => {
+  it('turns stored codes into readable labels', () => {
+    expect(humanize('appointment.status_changed')).toBe('Appointment status changed');
+    expect(humanize('no_show')).toBe('No show');
+    expect(humanize('vip')).toBe('VIP');
+    expect(humanize('payment.recorded')).toBe('Payment recorded');
+    expect(humanize('jazzcash')).toBe('JazzCash');
+    expect(humanize('gross collections')).toBe('Gross collections');
+    expect(humanize('')).toBe('');
   });
 });

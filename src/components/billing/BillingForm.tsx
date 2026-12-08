@@ -30,8 +30,9 @@ export function BillingForm({
           Object.assign(p, {
             code: f('code'),
             name: f('name'),
-            monthlyPaisa: Number(f('monthlyPaisa')),
-            annualPaisa: Number(f('annualPaisa')),
+            // Rupees typed with at most two decimals; the server validates whole paisa.
+            monthlyPaisa: Math.round(Number(f('monthlyRupees')) * 100),
+            annualPaisa: Math.round(Number(f('annualRupees')) * 100),
             branchLimit: Number(f('branchLimit')),
             memberLimit: Number(f('memberLimit')),
             staffLimit: Number(f('staffLimit')),
