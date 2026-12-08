@@ -47,8 +47,6 @@ begin
  execute 'reset role';
  if not public.portal_auth_eligible(slug,u::text||'@portal-test.invalid','recovery') then raise exception 'customer recovery eligibility failed'; end if;
  if public.portal_auth_eligible(slug,owner_id::text||'@portal-test.invalid','recovery') or public.portal_auth_eligible(slug,owner_id::text||'@portal-test.invalid','signup') then raise exception 'staff identity accepted'; end if;
- execute 'set local role authenticated';
- execute 'reset role';
  -- A business record already carries this caller's verified email (SEC-PORTAL-01: email, not phone, routes to review).
  insert into public.customers(id,tenant_id,full_name,phone_e164,email) values(existing,t,'Existing customer','+923001234568',other::text||'@portal-test.invalid');
  execute 'set local role authenticated';
