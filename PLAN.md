@@ -31,7 +31,7 @@ Feature freeze: no new modules until the pilot core is verified. Modules outside
 - [ ] Branch protection on `main` (needs Product Owner approval of a GitHub plan with protection for private repositories)
 - [ ] Staging migration versions reconciled with the repository (hosted versions differ; see `docs/RELEASE_HANDOVER.md` §E)
 
-**Feature stage summary:** stage 10: FEAT-001…004, 008. Stage 8: FEAT-006, 007, 009…013. Code implemented, not independently reviewed or staged end to end: FEAT-014, 016…033. Not started: FEAT-005.
+**Feature stage summary:** stage 10: FEAT-001…004, 008. Stage 8: FEAT-006, 007, 009…013. Code implemented, not independently reviewed or staged end to end: FEAT-014, 016…033. FEAT-005: stage 8 (pilot scope).
 
 ## Phase checklist
 
@@ -64,7 +64,7 @@ Feature freeze: no new modules until the pilot core is verified. Modules outside
 5. [~] FEAT-008a Platform admin bootstrap + platform console (in review); FEAT-008b onboarding wizard after FEAT-006 (D-14)
 6. [~] FEAT-007 Email platform: provider interface, templates, outbox, worker, webhooks, Mailpit locally (locally verified on `feat/FEAT-007-email-platform`; Stage 8 review pending; Resend/SMTP setup needs D-08)
 7. [~] FEAT-006 Invitations: invite/resend/revoke, accept flows (new + existing user), expiry job (locally verified on `feat/FEAT-006-invitations`; Stage 8 review findings fixed; reconciliation job deferred)
-8. [ ] FEAT-005 User management: members list, status changes, last-admin guard, role changes
+8. [~] FEAT-005 User management: members list, status changes, last-admin guard, role changes (pilot scope built and locally verified; review + merge pending)
 9. [ ] FEAT-009 Audit viewer (port of Activity & audit): locally verified on `feat/FEAT-009-audit-viewer`, independent review findings fixed
 10. [ ] Security verification pass (cross-tenant suite, escalation, revocation, redirects), independent review
 11. [x] Staging setup: Supabase staging + Vercel (https://serviceops-staging.vercel.app); Resend keys pending (FEAT-007)

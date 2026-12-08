@@ -10,6 +10,8 @@ import { SLOT_MINUTES, type TenantSettings } from '@/modules/settings/schema';
 
 export interface SettingsFormProps {
   tenant: string;
+  /** Toggles of modules switched off for this deployment (D-15); their stored values are kept. */
+  hiddenToggles?: readonly string[];
   version: number;
   medical: boolean;
   identity: {
@@ -76,7 +78,15 @@ function Toggle({
 }
 
 /** Prototype `settingsPage()`, saved through the FEAT-010 database function. */
-export function SettingsForm({ tenant, version, medical, identity, profile, settings }: SettingsFormProps) {
+export function SettingsForm({
+  tenant,
+  version,
+  medical,
+  identity,
+  profile,
+  settings,
+  hiddenToggles = [],
+}: SettingsFormProps) {
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -257,7 +267,7 @@ export function SettingsForm({ tenant, version, medical, identity, profile, sett
                 {numberField('deposit_percent', 'Default deposit (%)', 0, 100)}
               </div>
               <div className="modal-divider" />
-              {TOGGLES.map(([key, title, caption]) => (
+              {TOGGLES.filter(([key]) => !hiddenToggles.includes(key)).map(([key, title, caption]) => (
                 <Toggle
                   key={key}
                   name={key}

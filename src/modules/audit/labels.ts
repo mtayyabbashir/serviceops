@@ -106,6 +106,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'appointment.created': 'Created an appointment',
   'appointment.status_changed': 'Changed appointment status',
   'access.membership_status.changed': 'Changed team member access status',
+  'access.member_roles.changed': 'Changed a team member’s roles',
+  'access.member_roles.change_denied': 'Team member role change refused',
   'payment.refunded': 'Recorded an authorized payment refund',
   'payment.cash_day_closed': 'Recorded a daily cash reconciliation',
   'inventory.changed': 'Changed inventory or purchase order',

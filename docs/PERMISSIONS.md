@@ -67,6 +67,8 @@ The Branch Manager's prototype access to refunds, inventory and marketing is pre
 
 ### Additional Branch Manager grants preserved from the prototype
 
+`appointment.view_own` (2026-12-07, FEAT-005): branch managers already see every appointment at their branch through `appointment.view`; holding the narrower code as well lets them invite and assign Service Providers at their branch under the no-escalation rule. At their branches nothing changes (every check is an OR with `appointment.view`). The one widening: a manager who is also a staff profile with bookings at another branch now sees those own bookings and their notifications, which is their own data.
+
 `service.manage`, `resource.manage`, `lead.manage`, `inventory.manage`, `package.manage`, `package.sell`, `analytics.view`, `task.manage`. `messaging.manage` (high privilege, business-wide) is **not** granted; a product decision is needed if Branch Managers should run campaigns (Wave 3). The exact grants of every system role are asserted by `supabase/tests/020_access_scope_and_integrity.test.sql`.
 
 ## 3. Delegation rules

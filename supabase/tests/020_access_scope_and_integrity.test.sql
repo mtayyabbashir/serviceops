@@ -79,7 +79,7 @@ create temporary view role_codes as
 create function pg_temp.sorted(text[]) returns text[] language sql as $$ select array_agg(x order by x) from unnest($1) x $$;
 
 select is((select codes from role_codes where key = 'branch_manager'), pg_temp.sorted(array[
-  'appointment.view','appointment.create','appointment.update','appointment.cancel','appointment.status.update','availability.view',
+  'appointment.view','appointment.view_own','appointment.create','appointment.update','appointment.cancel','appointment.status.update','availability.view',
   'calendar.view','frontdesk.view','customer.search_minimal','customer.view','customer.create','customer.update','customer.export',
   'payment.record','payment.refund','finance.view','staff.view','staff.manage','roster.manage','leave.request','leave.approve',
   'service.manage','resource.manage','lead.manage','inventory.manage','package.manage','package.sell','analytics.view',

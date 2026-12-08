@@ -428,7 +428,7 @@ export function BookingWorkspace({ tenant, data, mode }: { tenant: string; data:
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                        {data.canChangeStatus ? (
+                        {data.canChangeStatus && data.checklistsEnabled ? (
                           <a
                             className="btn soft xs"
                             href={'/app/' + tenant + '/appointment-checklist?appointment=' + a.id}
