@@ -3,7 +3,7 @@
 -- customer.view, never a staff member, never another tenant's customer.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email, aud, role) values
   ('a4500000-0000-0000-0000-0000000000a1', 'admin@acn.invalid', 'authenticated', 'authenticated'),
@@ -50,7 +50,11 @@ select is((select count(*)::int from public.audit_customer_actor_names('a4500000
 select is((select count(*)::int from public.audit_customer_actor_names('a4500000-0000-0000-0000-00000000000b',
   array['a4500000-0000-0000-0000-0000000000a4']::uuid[])), 0, 'nothing for a tenant the caller cannot audit');
 select is((select count(*)::int from public.audit_customer_actor_names('a4500000-0000-0000-0000-00000000000a',
-  (select array_agg(gen_random_uuid()) from generate_series(1, 1001)))), 0, 'at most 1000 ids');
+  array['a4500000-0000-0000-0000-0000000000a3']::uuid[] || (select array_agg(gen_random_uuid()) from generate_series(1, 1000)))), 0,
+  'more than 1000 ids: nothing, even for a real customer among them');
+select is((select count(*)::int from public.audit_customer_actor_names('a4500000-0000-0000-0000-00000000000a',
+  array['a4500000-0000-0000-0000-0000000000a3']::uuid[] || (select array_agg(gen_random_uuid()) from generate_series(1, 999)))), 1,
+  '1000 ids are answered');
 
 select set_config('request.jwt.claims', json_build_object('sub', 'a4500000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'aal', 'aal1')::text, true);
 select is((select count(*)::int from public.audit_customer_actor_names('a4500000-0000-0000-0000-00000000000a',

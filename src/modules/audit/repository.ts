@@ -84,12 +84,16 @@ export async function customerActorNames(
   tenantId: string,
   userIds: readonly string[],
 ): Promise<Map<string, string>> {
-  const ids = [...new Set(userIds)].slice(0, 1000);
-  if (ids.length === 0) return new Map();
-  const { data, error } = await supabase.rpc('audit_customer_actor_names', {
-    p_tenant_id: tenantId,
-    p_user_ids: ids,
-  });
-  if (error) throw new Error(`audit_customer_actor_names failed: ${error.code}`);
-  return new Map((data ?? []).map((r) => [r.user_id, r.display_name]));
+  const ids = [...new Set(userIds)];
+  const out = new Map<string, string>();
+  // The function answers at most 1000 ids per call; a large export can have more distinct actors.
+  for (let i = 0; i < ids.length; i += 1000) {
+    const { data, error } = await supabase.rpc('audit_customer_actor_names', {
+      p_tenant_id: tenantId,
+      p_user_ids: ids.slice(i, i + 1000),
+    });
+    if (error) throw new Error(`audit_customer_actor_names failed: ${error.code}`);
+    for (const r of data ?? []) out.set(r.user_id, r.display_name);
+  }
+  return out;
 }

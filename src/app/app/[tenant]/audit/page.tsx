@@ -41,14 +41,13 @@ export default async function AuditPage({
   const filters = auditFilterSchema.parse(raw);
   const cursor = auditPageSchema.parse(raw);
   const supabase = await createSupabaseServerClient();
-  const [page, names] = await Promise.all([
-    searchAuditEvents(supabase, workspace.tenant.id, filters, cursor),
+  const page = await searchAuditEvents(supabase, workspace.tenant.id, filters, cursor);
+  const actorIds = page.rows.map((r) => r.actor_user_id).filter((id): id is string => Boolean(id));
+  const [names, customers] = await Promise.all([
     actorNames(supabase, workspace.tenant.id),
+    // A convenience: if it fails, those actors show as "Former member" as before.
+    customerActorNames(supabase, workspace.tenant.id, actorIds).catch(() => new Map<string, string>()),
   ]);
-  const unknown = page.rows
-    .map((r) => r.actor_user_id)
-    .filter((id): id is string => Boolean(id) && !names.has(id!));
-  const customers = await customerActorNames(supabase, workspace.tenant.id, unknown);
   const everyone = new Map([...customers, ...names]);
 
   return (
