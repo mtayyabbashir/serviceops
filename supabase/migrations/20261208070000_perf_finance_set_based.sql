@@ -19,7 +19,7 @@ create or replace view public.finance_transactions with (security_invoker = true
     p.recorded_by AS actor_id,
     p.reference,
     NULL::text AS reason
-   FROM ((public.payment_records p
+   FROM (public.payment_records p
      JOIN public.invoices i ON (((i.tenant_id = p.tenant_id) AND (i.id = p.invoice_id))))
   WHERE ((i.tenant_id, i.branch_id) in (select * from private.tenant_branch_ids_with_permission('finance.view'::text)))
 UNION ALL
