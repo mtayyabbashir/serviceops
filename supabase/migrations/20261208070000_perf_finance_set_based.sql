@@ -19,8 +19,8 @@ create or replace view public.finance_transactions with (security_invoker = true
     p.recorded_by AS actor_id,
     p.reference,
     NULL::text AS reason
-   FROM (payment_records p
-     JOIN invoices i ON (((i.tenant_id = p.tenant_id) AND (i.id = p.invoice_id))))
+   FROM ((public.payment_records p
+     JOIN public.invoices i ON (((i.tenant_id = p.tenant_id) AND (i.id = p.invoice_id))))
   WHERE ((i.tenant_id, i.branch_id) in (select * from private.tenant_branch_ids_with_permission('finance.view'::text)))
 UNION ALL
  SELECT r.id,
@@ -35,9 +35,9 @@ UNION ALL
     r.authorized_by AS actor_id,
     p.reference,
     r.reason
-   FROM ((payment_refunds r
-     JOIN invoices i ON (((i.tenant_id = r.tenant_id) AND (i.id = r.invoice_id))))
-     JOIN payment_records p ON (((p.id = r.payment_id) AND (p.tenant_id = r.tenant_id))))
+   FROM ((public.payment_refunds r
+     JOIN public.invoices i ON (((i.tenant_id = r.tenant_id) AND (i.id = r.invoice_id))))
+     JOIN public.payment_records p ON (((p.id = r.payment_id) AND (p.tenant_id = r.tenant_id))))
   WHERE ((i.tenant_id, i.branch_id) in (select * from private.tenant_branch_ids_with_permission('finance.view'::text)));
 
 CREATE OR REPLACE FUNCTION public.finance_summary(p_tenant_id uuid, p_from date, p_to date)
