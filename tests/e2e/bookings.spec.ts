@@ -10,7 +10,7 @@ import { PERSONA, signIn } from './helpers';
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const BRANCH = '11111111-0000-4000-8000-0000000000b1';
 
-async function seedFixture(label: string) {
+async function seedFixture(label: string, hours: [string, string] = ['09:00', '20:00']) {
   const stamp = `${label}${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
   const [cat] = await queryLocal<{ id: string }>(
     `insert into public.service_categories (tenant_id, name) values ($1, $2) returning id`,
@@ -37,8 +37,8 @@ async function seedFixture(label: string) {
     );
     await queryLocal(
       `insert into public.staff_working_hours (tenant_id, staff_id, branch_id, weekday, starts_at, ends_at)
-       select $1, $2, $3, d, '09:00', '20:00' from generate_series(1, 7) d`,
-      [TENANT, s.id, BRANCH],
+       select $1, $2, $3, d, $4::time, $5::time from generate_series(1, 7) d`,
+      [TENANT, s.id, BRANCH, hours[0], hours[1]],
     );
   }
   const [customer] = await queryLocal<{ id: string }>(
@@ -117,7 +117,8 @@ test('a receptionist moves a booking to another provider and time', async ({ pag
 
 test('a no-show asks for confirmation and can be restored the same day', async ({ page }, info) => {
   test.setTimeout(60_000);
-  const f = await seedFixture(`ns${info.project.name.replace(/[^a-z0-9]/gi, '')}`);
+  // Works all day, so a booking that started a few minutes ago is inside the roster whatever the time.
+  const f = await seedFixture(`ns${info.project.name.replace(/[^a-z0-9]/gi, '')}`, ['00:00', '23:59']);
   const id = await seedBooking(f, f.first.id, `now() - interval '5 minutes'`);
 
   await signIn(page, PERSONA.receptionist);
