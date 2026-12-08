@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+- 2026-12-08 · Operations: daily encrypted database backups for the Supabase Free plan (`backup` workflow, inactive until its secrets are set), with a restore script; drill restored all 130 tables with identical row counts. Production plan for a USD 0 budget (`docs/PRODUCTION_PLAN.md`).
 - 2026-12-08 · Performance: permission checks in 30 database access policies run once per request instead of once per row. On a synthetic business with 144,000 bookings the dashboard went from about 10.6 s to 5 ms and the week booking list from 1.1 s to 26 ms; the finance dashboard and payments list, which did not finish within 5 minutes, now take about 0.1 s.
 - 2026-12-08 · Roles: assigning a role now locks it, so a role cannot change scope or be archived at the same moment it is assigned and end up attached inconsistently (KI-04).
 - 2026-12-08 · **Bookings: free times (KI-07)**: the booking form shows each provider's free start times for the chosen service and day (working hours, leave, buffers, existing bookings, rooms/equipment and clinic daily limits applied); picking one fills the provider and time. Saving still re-checks everything.

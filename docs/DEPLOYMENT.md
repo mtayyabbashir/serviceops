@@ -42,7 +42,7 @@ Workflow hardening: `permissions: contents: read` by default; third-party action
 ## 5. Release procedure (production)
 
 1. All checks green on `main`; CHANGELOG updated; release notes list migrations.
-2. Readiness: confirm the latest Supabase daily backup (Pro) and take a manual logical dump for risky migrations.
+2. Readiness: confirm the latest backup (Supabase daily backup on Pro; on Free, the encrypted `backup` workflow run, see the operations runbook) and take a manual logical dump (`scripts/backup-db.sh`) for risky migrations.
 3. Migrations: `supabase db push` to **staging**, then smoke test, then to **production** (operator-run, with Product Owner approval; never `db reset` remotely). Migrations are backward compatible with the currently deployed app (expand → migrate → contract).
 4. Deploy: promote the staged Vercel deployment.
 5. Smoke tests: login, invitation dry run to a test address, booking read, error rates.
