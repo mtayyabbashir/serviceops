@@ -9,7 +9,7 @@ declare
   m uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); cat uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid();
   ap uuid:=gen_random_uuid(); ap2 uuid:=gen_random_uuid();
   plan_id uuid; purchase_id uuid; refunded_id uuid; renewed_id uuid; request_key uuid:=gen_random_uuid(); use_id uuid;
-  payload jsonb; report record; start_at timestamptz:=now()+interval '1 day';
+  payload jsonb; report record; start_at timestamptz:=now()+interval '1 minute'; -- today: check-in is only allowed on the booking's day
 begin
   begin
     insert into auth.users(id,email,aud,role) values(u,u::text||'@package-test.invalid','authenticated','authenticated'),
