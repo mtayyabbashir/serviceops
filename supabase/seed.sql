@@ -19,6 +19,7 @@ $$;
 -- Local development only: seeded admins have no authenticator, so the D-07 admin MFA requirement
 -- (default ON in every real environment) is switched off here. E2E tests switch it on to test it.
 update private.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';
+update private.app_settings set value = 'true'::jsonb where key = 'customer_portal_enabled';  -- local/CI only: the portal stays off on hosted projects until SEC-PORTAL-01 is resolved
 
 -- Tenants ----------------------------------------------------------------------------------------
 -- Business settings (FEAT-010): every key is validated by the tenants_settings_valid constraint.

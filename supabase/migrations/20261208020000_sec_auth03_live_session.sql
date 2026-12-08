@@ -1,0 +1,48 @@
+-- SEC-AUTH-03 (release handover): an access token stayed usable until it expired after its session was
+-- revoked (sign-out, "sign out other sessions", password reset, an administrator removing sessions),
+-- because authorization read only the token's claims. Forward-only.
+--
+-- Every authenticated data path already goes through private.mfa_satisfied() (restrictive RLS policies,
+-- private.active_tenant_ids() and therefore every permission helper, and the definer RPCs) or through
+-- private.session_aal() (aal2-only operations, platform access). Both now also require the token's
+-- session to still exist in auth.sessions and be within its not_after limit, so revocation takes effect
+-- at the next request instead of at token expiry.
+--
+-- Tokens without a session_id claim are not user sessions (service role, the anon key, database tests
+-- that set claims directly); they are unaffected. Supabase Auth always issues session_id for user
+-- sessions, and a token cannot be forged without the project's signing key.
+
+create function private.session_live() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case
+    when auth.jwt() ->> 'session_id' is null then true
+    else exists (
+      select 1 from auth.sessions s
+       where s.id = (auth.jwt() ->> 'session_id')::uuid
+         and s.user_id = auth.uid()
+         and (s.not_after is null or s.not_after > now()))
+  end;
+$$;
+comment on function private.session_live() is
+  'SECURITY DEFINER (reads auth.sessions): true when the caller''s token belongs to a session that still exists. SEC-AUTH-03.';
+revoke all on function private.session_live() from public, anon;
+grant execute on function private.session_live() to authenticated, service_role;
+
+create or replace function private.session_aal() returns text
+language sql stable set search_path = '' as $$
+  select case when private.session_live() then coalesce(auth.jwt() ->> 'aal', '') else '' end;
+$$;
+
+create or replace function private.mfa_satisfied() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.session_live()
+     and (private.session_aal() = 'aal2' or not private.has_verified_factor());
+$$;
+
+-- Platform access read the aal claim directly; route it through the session-aware helper.
+create or replace function private.is_platform_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.session_aal() = 'aal2'
+     and private.has_verified_factor()
+     and exists (select 1 from public.platform_admins pa where pa.user_id = auth.uid() and pa.revoked_at is null);
+$$;

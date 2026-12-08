@@ -4,12 +4,24 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 
 ## Current status
 
-| Field                 | Value                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| Phase                 | **Phase 3: implementation. Release stabilization: feature freeze, Phase 0 (CI and codebase trust)**   |
-| Last updated          | 2026-12-07                                                                                            |
-| Current task          | Phase 0: green security workflow, branch protection, dependency PRs, staging migration reconciliation |
-| Next recommended task | Phase 1/2: pilot scope sign-off, then FEAT-005 user management and FEAT-014 bookings to stage 10      |
+| Field                 | Value                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase                 | **Phase 3: implementation. Release stabilization: pilot core hardening (Phase 2)**                                                    |
+| Last updated          | 2026-12-08                                                                                                                            |
+| Current task          | Phase 2: FEAT-014 booking review fixes (PR #65), medium security findings (SEC-AUTH-03, SEC-PORTAL-01, SEC-AUTH-01, SEC-RPC-01)       |
+| Next recommended task | Availability grid for the front desk (KI-07), staging end-to-end acceptance of the pilot journeys, production release plan (approval) |
+
+## Pilot release 2026-12-08
+
+Deployed to staging (https://serviceops-staging.vercel.app) from `main`: FEAT-005 user management (pilot scope), pilot finance policies (D-16 a), catalog reference counts, D-16 (b) roster/booking guard. Staging migrations applied through the Management API (`docs/DEPLOYMENT.md`), up to `20261208000000`.
+
+**Phase 1 (done):** PR #53 (Phase 0), #54, #55, #57, #62 (FEAT-005) merged through release PR #63; #64 (D-16 b) merged. CI green on every merge (quality, db, e2e, gitleaks, CodeQL, audit).
+
+**Phase 2 (in progress):**
+
+- [~] FEAT-014 bookings: independent Stage 8 review done; fixes in PR #65 (staff reschedule/reassign, cancel permission, date-window lists, status guards with undo). Open: KI-06 refunds, KI-07 availability grid, KI-08 midnight end.
+- [~] Security: SEC-AUTH-03 resolved (live session check); SEC-PORTAL-01 mitigated (portal closed in the database); SEC-AUTH-01 mitigated (hosted Auth limits); SEC-RPC-01 analysed and accepted; SEC-AUTH-02 fixed in code, hosted verification needs email (D-08).
+- [ ] Product Owner: Resend account and sending domain DNS (D-08), production Supabase/Vercel projects and plan (SEC-INFRA-02 leaked-password protection needs a paid plan), GitHub plan for branch protection (SEC-INFRA-01).
 
 ## Release stabilization (2026-12-07)
 
