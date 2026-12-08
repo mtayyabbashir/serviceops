@@ -44,9 +44,9 @@ Feature freeze: no new modules until the pilot core is verified. Modules outside
 - [x] Issue #25 (types drift): guard passes in CI and locally
 - [x] Browser suite and restore drill green on `main` (the 4 mobile failures in the 2026-12-02 handover are resolved)
 - [x] Dependabot: majors no longer grouped with routine bumps; `@types/node` held to the Node 22 runtime
-- [ ] PR #52 closed (TypeScript 7 breaks typescript-eslint); PR #51 rebased and merged after green CI
-- [ ] Branch protection on `main` (needs Product Owner approval of a GitHub plan with protection for private repositories)
-- [ ] Staging migration versions reconciled with the repository (hosted versions differ; see `docs/RELEASE_HANDOVER.md` §E)
+- [x] PR #52 closed (TypeScript 7 breaks typescript-eslint); PR #51 rebased and merged after green CI
+- [ ] Branch protection on `main`: the repository is public since 2026-12-08 (free CI and protection); the ruleset is set by the owner in GitHub settings (required checks quality, db, e2e, gitleaks, codeql, audit)
+- [x] Staging migration versions reconciled with the repository (checked 2026-12-08: 79 hosted versions match the 79 repository files exactly)
 
 **Feature stage summary:** stage 10: FEAT-001…004, 008. Stage 8: FEAT-006, 007, 009…013. Code implemented, not independently reviewed or staged end to end: FEAT-014, 016…033. FEAT-005: stage 8 (pilot scope).
 
