@@ -8,7 +8,7 @@ Overall implementation plan and live status. Feature-level detail lives in `docs
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Phase                 | **Phase 3: implementation. Release stabilization: pilot core hardening (Phase 2)**                                                    |
 | Last updated          | 2026-12-08                                                                                                                            |
-| Current task          | Phase 2: FEAT-014 booking review fixes (PR #65), medium security findings (SEC-AUTH-03, SEC-PORTAL-01, SEC-AUTH-01, SEC-RPC-01)       |
+| Current task          | Phase 2: medium security findings (PR #66: SEC-AUTH-03, SEC-PORTAL-01, SEC-AUTH-01, SEC-RPC-01)                                       |
 | Next recommended task | Availability grid for the front desk (KI-07), staging end-to-end acceptance of the pilot journeys, production release plan (approval) |
 
 ## Pilot release 2026-12-08
@@ -19,7 +19,7 @@ Deployed to staging (https://serviceops-staging.vercel.app) from `main`: FEAT-00
 
 **Phase 2 (in progress):**
 
-- [~] FEAT-014 bookings: independent Stage 8 review done; fixes in PR #65 (staff reschedule/reassign, cancel permission, date-window lists, status guards with undo). Open: KI-06 refunds, KI-07 availability grid, KI-08 midnight end.
+- [x] FEAT-014 bookings: independent Stage 8 review done; fixes merged in PR #65 and migration applied to staging (staff reschedule/reassign, cancel permission, date-window lists, status guards with undo). Open: KI-06 refunds, KI-07 availability grid, KI-08 midnight end.
 - [~] Security: SEC-AUTH-03 mitigated (live session check; hosted retest pending); SEC-PORTAL-01 mitigated (portal closed in the database); SEC-AUTH-01 mitigated (hosted Auth limits); SEC-RPC-01 analysed and accepted; SEC-AUTH-02 fixed in code, hosted verification needs email (D-08).
 - [ ] Product Owner: Resend account and sending domain DNS (D-08), production Supabase/Vercel projects and plan (SEC-INFRA-02 leaked-password protection needs a paid plan), GitHub plan for branch protection (SEC-INFRA-01).
 
