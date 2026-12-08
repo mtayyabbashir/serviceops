@@ -342,7 +342,7 @@ export function RosterManager({
       </Card>
       <div className="section-gap" />
 
-      <div className="grid two">
+      <div className="grid">
         <Card
           title="Date-specific roster"
           subtitle="Overrides regular weekly working hours on selected dates"

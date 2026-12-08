@@ -76,6 +76,7 @@ select is(
         'audit_events_search',  -- FEAT-009, reviewed: SECURITY INVOKER, RLS on audit_events decides
         'search_customers', 'create_customer', 'update_customer', 'set_customer_status', 'anonymise_customer', 'export_customers',
         'audit_actor_names', 'export_audit_events',  -- FEAT-009, reviewed: audit.view checked inside (definer)
+        'audit_customer_actor_names',  -- UI audit 2026-12-08: audit.view inside, given ids only, name only with customer.view
         'my_platform_access', 'platform_tenant_directory', 'platform_update_tenant',  -- FEAT-008, reviewed: aal2 platform grant checked inside
         'my_catalog_access', 'save_service', 'remove_service', 'save_resource', 'remove_resource',  -- FEAT-011, reviewed: service.manage / resource.manage with branch scope checked inside
         'update_business_settings', 'save_branch', 'my_branch_scope',  -- FEAT-010, reviewed: settings.manage / branch.manage (business-wide) checked inside; my_branch_scope answers only about auth.uid()
