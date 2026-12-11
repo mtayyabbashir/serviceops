@@ -6,7 +6,8 @@
 --  2. platform_assign_demo_user: restricted to the three synthetic staging businesses.
 --  3. change_member_status: per-user rate limit (60/h), returns 'rate_limited'.
 --  4. portal_admin approve: refuses a link request raised by the approver or by any member of
---     the business (no staff self-linking to a customer record).
+--     the business (any membership status), and refuses an approver who set the record's email
+--     or phone in the last 30 days (separation of duties: edit the contact details or approve).
 --  5. portal_admin settings: switching the portal on or off is a business-wide setting and now
 --     needs settings.manage held organization-wide (docs/PERMISSIONS.md scope semantics).
 --  6. saas_request_change: authorizes and rate-limits before taking the tenant row lock.
@@ -276,6 +277,12 @@ begin
  if r.user_id=u or exists(select 1 from public.memberships m where m.tenant_id=p_tenant_id and m.user_id=r.user_id) then raise exception 'staff_account'; end if;
  select * into c from public.customers where tenant_id=p_tenant_id and id=(p_payload->>'customerId')::uuid and status='active' and lower(email::text)=r.email and phone_e164=r.phone for update;
  if not found or not exists(select 1 from auth.users where id=r.user_id and email_confirmed_at is not null and lower(email)=r.email) then raise exception 'identity_mismatch'; end if;
+ -- Separation of duties: whoever set this record's email or phone in the last 30 days (by creating
+ -- it or editing those fields) cannot also approve a login onto it; another staff member must.
+ if (c.created_by=u and c.created_at>now()-interval '30 days') or exists(select 1 from public.audit_events e
+     where e.tenant_id=p_tenant_id and e.action='customer.updated' and e.resource_type='customer' and e.resource_id=c.id::text
+       and e.actor_user_id=u and e.occurred_at>now()-interval '30 days' and e.metadata->'fields' ?| array['email','phone']) then
+   raise exception 'second_approver_required'; end if;
  insert into public.portal_accounts(tenant_id,user_id,customer_id,verified_email) values(p_tenant_id,r.user_id,c.id,r.email);
  end if;
  update public.portal_link_requests set status=case when op='approve' then 'approved' else 'rejected' end where id=r.id;

@@ -240,6 +240,11 @@ export async function portalAdmin(slug: string, _state: State, form: FormData): 
         message:
           'This request comes from a staff account. Staff logins cannot be linked to customer records.',
       };
+    if (error.message === 'second_approver_required')
+      return {
+        message:
+          'You recently set this customer’s email or phone, so another staff member must approve this link.',
+      };
     return { message: 'Operation refused. Check permissions, MFA and matching identity.' };
   }
   revalidatePath('/app/' + slug + '/portal');
