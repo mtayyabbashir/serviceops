@@ -37,13 +37,20 @@ export default async function PortalAdminPage({ params }: { params: Promise<{ te
         <p>
           Customer portal: <a href={'/portal/' + tenant}>{'/portal/' + tenant}</a>
         </p>
-        <PortalForm action={action} label="Save settings">
-          <input type="hidden" name="op" value="settings" />
-          <label>
-            <input name="enabled" type="checkbox" defaultChecked={settings.data?.enabled ?? false} />
-            Enable customer self-service
-          </label>
-        </PortalForm>
+        {w.permissions.has('settings.manage') ? (
+          <PortalForm action={action} label="Save settings">
+            <input type="hidden" name="op" value="settings" />
+            <label>
+              <input name="enabled" type="checkbox" defaultChecked={settings.data?.enabled ?? false} />
+              Enable customer self-service
+            </label>
+          </PortalForm>
+        ) : (
+          <p>
+            Customer self-service is {settings.data?.enabled ? 'switched on' : 'switched off'}. Only a
+            Business Admin can change this.
+          </p>
+        )}
         <p>
           New customers can create an account only when online sign-up is switched on for ServiceOps and email
           delivery is working. Ask ServiceOps support if customers can’t sign up.

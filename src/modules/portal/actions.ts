@@ -234,7 +234,14 @@ export async function portalAdmin(slug: string, _state: State, form: FormData): 
   const w = await requireWorkspace(slug, '/app/' + slug + '/portal');
   const db = await createSupabaseServerClient();
   const { error } = await db.rpc('portal_admin', { p_tenant_id: w.tenant.id, p_payload: p.data });
-  if (error) return { message: 'Operation refused. Check permissions, MFA and matching identity.' };
+  if (error) {
+    if (error.message === 'staff_account')
+      return {
+        message:
+          'This request comes from a staff account. Staff logins cannot be linked to customer records.',
+      };
+    return { message: 'Operation refused. Check permissions, MFA and matching identity.' };
+  }
   revalidatePath('/app/' + slug + '/portal');
   return { ok: true, message: 'Saved.' };
 }
