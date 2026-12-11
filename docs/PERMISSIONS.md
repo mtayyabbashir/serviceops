@@ -63,7 +63,7 @@ The Branch Manager's prototype access to refunds, inventory and marketing is pre
 - Data that belongs to the whole business (customers, the service catalogue, packages, leads) is not split by branch. A branch-scoped grant of `customer.export` therefore exports the business's customers, as the matrix approves.
 - Grants on a **suspended branch** confer nothing.
 - Catalogue (FEAT-011): every active member reads services and prices; resources are visible only in branches where the reader holds a role. A branch-scoped `service.manage` changes only services offered exclusively within its branches (D11-3); `resource.manage` applies to the resource's branch.
-- Business-wide settings and branch changes (`settings.manage`, `branch.manage`) count only when held through an **organization-scoped** role (FEAT-010 D10-3), like role management (D4-9).
+- Business-wide settings and branch changes (`settings.manage`, `branch.manage`) count only when held through an **organization-scoped** role (FEAT-010 D10-3), like role management (D4-9). This includes switching the customer portal on or off (SEC-DB-01, 2026-12-11).
 
 ### Additional Branch Manager grants preserved from the prototype
 
