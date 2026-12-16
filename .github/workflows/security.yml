@@ -48,7 +48,7 @@ jobs:
       # Private repositories need the paid GitHub Code Security add-on to upload results to the
       # code-scanning dashboard. Instead: analyze without uploading, fail on any finding, and keep the
       # SARIF report as an artifact. (Switch to upload once Code Security is enabled, if ever approved.)
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           upload: never
           output: codeql-results
